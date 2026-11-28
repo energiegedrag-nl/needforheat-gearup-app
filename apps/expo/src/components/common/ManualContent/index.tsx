@@ -1,15 +1,18 @@
-import { useTheme } from '@rneui/themed';
+import { Text, useTheme } from '@rneui/themed';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Linking, ScrollView } from 'react-native';
+import { Linking, ScrollView, StyleSheet } from 'react-native';
 import RenderHtml, { defaultSystemFonts } from 'react-native-render-html';
 import { decode } from 'html-entities';
 
 import RemoteErrorView from './_remoteErrorView';
 import RemoteLoadingView from './_remoteLoadingView';
 
+import EnergyBackdrop from '@/components/elements/EnergyBackdrop';
 import useLayoutWidth from '@/hooks/useLayoutWidth';
 import useOpenManualPage from '@/hooks/useOpenManualPage';
 import { originOf, resolveUrl } from '@/lib/manualLinks';
+import { splitManualTitle } from '@/lib/manualHtml';
+import { BRAND_NAME } from '@/lib/theme';
 
 // The app's fonts must be registered, or RenderHtml drops them and draws headings in the system font, smaller and
 // unlike the titles on the other screens.
@@ -63,6 +66,8 @@ export default function ManualContent({ manualUrl = '', languageHeader = '' }: M
     [pageUrl, manualUrl, openManualPage]
   );
   const [htmlContent, setHtmlContent] = useState<string | null>(null);
+  // The page title goes into the brand banner, as on the web (FAQ, info, privacy); the rest of the page below it.
+  const page = useMemo(() => (htmlContent ? splitManualTitle(htmlContent) : null), [htmlContent]);
   const [error, setError] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -107,18 +112,55 @@ export default function ManualContent({ manualUrl = '', languageHeader = '' }: M
     >
       {loading ? (
         <RemoteLoadingView />
-      ) : error || !htmlContent ? (
+      ) : error || !page ? (
         <RemoteErrorView />
       ) : (
-        <RenderHtml
-          source={{ html: htmlContent, baseUrl: pageUrl || manualUrl }}
-          contentWidth={width}
-          baseStyle={baseStyle}
-          tagsStyles={tagsStyles}
-          systemFonts={SYSTEM_FONTS}
-          renderersProps={renderersProps}
-        />
+        <>
+          {page.title ? (
+            <EnergyBackdrop style={styles.banner}>
+              <Text style={styles.bannerBrand}>{BRAND_NAME.toUpperCase()}</Text>
+              <Text style={styles.bannerTitle} accessibilityRole="header">
+                {page.title}
+              </Text>
+            </EnergyBackdrop>
+          ) : null}
+          <RenderHtml
+            source={{ html: page.body, baseUrl: pageUrl || manualUrl }}
+            contentWidth={width}
+            baseStyle={baseStyle}
+            tagsStyles={tagsStyles}
+            systemFonts={SYSTEM_FONTS}
+            renderersProps={renderersProps}
+          />
+        </>
       )}
     </ScrollView>
   );
 }
+
+// The banner of the manual pages on the web (tools/style.css in needforheat-manuals): the brand gradient, the brand
+// name small and in capitals, the title large and white below it. The same in light and dark mode.
+const styles = StyleSheet.create({
+  banner: {
+    width: '100%',
+    borderRadius: 20,
+    marginTop: 12,
+    marginBottom: 8,
+    paddingHorizontal: 20,
+    paddingTop: 28,
+    paddingBottom: 22,
+  },
+  bannerBrand: {
+    fontFamily: 'RobotoMedium',
+    fontSize: 13,
+    letterSpacing: 1,
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginBottom: 6,
+  },
+  bannerTitle: {
+    fontFamily: 'RobotoBlack',
+    fontSize: 28,
+    lineHeight: 34,
+    color: '#FFFFFF',
+  },
+});

@@ -22,6 +22,9 @@ export const BRAND = {
   spark: brandFile.brand.accent,
 };
 
+/** The brand's name ("Energiegedrag"), as above the title in the banner of the manual pages. */
+export const BRAND_NAME: string = brandFile.name;
+
 export type ColorScheme = "light" | "dark";
 
 declare module "@rneui/themed" {

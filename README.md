@@ -21,7 +21,7 @@ This repository contains the source code for the GearUp version of the NeedForHe
 - [Credits](#credits)
 
 ## General info
-The app is meant to be activated automatically by clicking on an e-mail invitation on your smartphone that contains a Firebase Dynamic Link, which automatically selects the proper app from the proper app store and activates the user's account using the account activation token in the Firebase Dynamic Link.
+The app is activated with a personal invitation link (`https://energiegedrag.nl/nfh/…`), made per participant in the [Energiegedrag Cockpit](https://github.com/energiegedrag-nl/energiegedrag-cockpit) and sent by mail or on paper as a QR code. On Android the link opens the app directly (App Link) and activates the participant's pseudonymous account; no names or e-mail addresses are stored on the server.
 
 The user is then asked to proceed by scanning, one-by-one, the QR-code that is attached to each NFH measurement device that has been sent to the home address of the user. \
 For each device scanned, the proper device installation instructions are retrieved from the NeedForHeat server and presented. The app then connects with the device, which then scans for available wifi networks. The user is asked to select their home wifi network from the list of available networks and supply the password for that network. \
@@ -60,34 +60,28 @@ For adding or updating a language or translation see [Translating - Getting Star
 ## Features
 
 ### **Ready and field tested:**
-- Account activation using Firebase Dynamic Links.
-- Provisioning of NeedForHeat measurement devices.
-  - Scanning of QR codes of any NeedForHeat measurement device.
-  - Present device-specific installation instructions provided by the API.
-  - Connect via Bluetooth Low Energy (BLE) to a NeedForHeat measurement device to provision internet connectivity.
-  - Verification of successful device provisioning by checking for a device heartbeat.
-- Multi-language support.
+- Account activation with a personal invitation link from the Cockpit (Android App Link, also as QR code on paper).
+- Provisioning of NeedForHeat measurement devices:
+  - scanning the QR code of a device (QR v1 and v2, `NFH:` with a 64-bit proof of possession; typing errors are tolerated);
+  - device-specific installation instructions from the manual server, in the app's language;
+  - Bluetooth Low Energy (BLE) connection to provision the home Wi-Fi network (WPA2 and WPA2/WPA3 mixed);
+  - choice of test or production server, sent to the device;
+  - verification of successful provisioning by waiting for the first measurement, with the same four steps as on the device's screen ("Koppelen").
+- Dutch and English, following the phone or chosen in the app; manuals, FAQ and privacy pages open in the app's language.
+- Light and dark mode (following the phone or chosen in the app), also passed on to the manual pages; one brand file for colours, icon and name, shared with the manuals and the Cockpit (see [BRANDING.md](BRANDING.md)).
+- Info, FAQ and privacy links of the participant's campaign (default: the generic pages on the manual server).
 
 ### **Ready but not field tested:**
-- **DataSourceList**
-  - Setup a list of items that need to be completed for a campaign.
-- **Monitoring**
-  - Get a GREEN, YELLOW, or RED status depending on how late uploads are for a DataSource.
-  - See how long it takes until the next upload should happen.
-  - Send a notification locally if a DataSource is RED.
-- **EnergyQueries**
-  - **WeatherInterpolationLocation**
-    - Use a map to put a marker on your home and calculate the WeatherZone.
-  - **BuildingProfile**
-    - Use a map to get your home address and perform calculations using BAG APIs.
+- **Data source list and monitoring**
+  - The campaign's list of data sources to complete, with progress, and per source whether data arrives on time or late (from its upload schedule), with a local notification when a source is late.
+  - Tap a connected device to see its latest measurements.
+- **Energy queries**
+  - **Weather zone (from location)**: put a marker on the home on a map (MapLibre with OpenStreetMap data, no Google services); the app sends only an H3 cell at level 5 after a random offset (σ ≈ 10 km) that is fixed per installation.
+  - **Heat signature (from address)**: computed in the app (local-first) from public data (BAG via PDOK, 3DBAG, EP-online with a key entered at run time); only rounded results are sent.
+  - Tap a completed energy query to see what was sent, and when.
 
 ### **To-Do**
-- **Technical Debt**
-  - **Replace Firebase Dynamic Links**: Firebase Dynamic Links is deprecated and will be sunset on August 25, 2025 ([Firebase FAQ](https://firebase.google.com/support/dynamic-links-faq)). Consider using React Native's `Linking.getInitialURL()` combined with website content to handle account activation invites.
-  - **Target Android 15 (API Level 35)**: Update the app to target Android 15 (API Level 35) by August 31, 2025, to comply with Google Play’s requirement for apps to target within one year of the latest Android release. Current target is Android 14 (API Level 34). Deadline for updates is August 31, 2025, with an option to request an extension until November 1, 2025 ([Google Play Policy](https://support.google.com/googleplay/android-developer/answer/11926878)).
-
-- **Functional Improvements**
-  - see [TODO-DESIRED.md](TODO-DESIRED.md).
+See [TODO.md](TODO.md).
 
 ## License
 This software is available under the [Apache 2.0 license](./LICENSE), Copyright 2023 [Research group Energy Transition, Windesheim University of Applied Sciences](https://windesheim.nl/energietransitie)

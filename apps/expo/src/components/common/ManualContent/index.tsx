@@ -1,7 +1,7 @@
 import { useTheme } from '@rneui/themed';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, ScrollView } from 'react-native';
-import RenderHtml from 'react-native-render-html';
+import RenderHtml, { defaultSystemFonts } from 'react-native-render-html';
 import { decode } from 'html-entities';
 
 import RemoteErrorView from './_remoteErrorView';
@@ -10,6 +10,10 @@ import RemoteLoadingView from './_remoteLoadingView';
 import useLayoutWidth from '@/hooks/useLayoutWidth';
 import useOpenManualPage from '@/hooks/useOpenManualPage';
 import { originOf, resolveUrl } from '@/lib/manualLinks';
+
+// The app's fonts must be registered, or RenderHtml drops them and draws headings in the system font, smaller and
+// unlike the titles on the other screens.
+const SYSTEM_FONTS = [...defaultSystemFonts, 'RobotoRegular', 'RobotoMedium', 'RobotoBold'];
 
 type ManualContentProps = {
   manualUrl?: string;
@@ -20,16 +24,23 @@ export default function ManualContent({ manualUrl = '', languageHeader = '' }: M
   const [onLayout, width] = useLayoutWidth();
   const { theme } = useTheme();
   // The manual's HTML in the app's colours, readable in light and dark mode.
-  const baseStyle = useMemo(() => ({ color: theme.colors.text, fontSize: 16, lineHeight: 24 }), [theme]);
-  const tagsStyles = useMemo(
-    () => ({
-      a: { color: theme.colors.tint },
-      h1: { color: theme.colors.text },
-      h2: { color: theme.colors.text },
-      h3: { color: theme.colors.text },
-    }),
+  // Headings as the titles on the other screens (RobotoBold, 24 for the page title); fontWeight stays normal because
+  // the weight is in the font itself (a bold weight on top would make Android fall back to another font).
+  const baseStyle = useMemo(
+    () => ({ color: theme.colors.text, fontFamily: 'RobotoRegular', fontSize: 16, lineHeight: 24 }),
     [theme]
   );
+  const tagsStyles = useMemo(() => {
+    const heading = { color: theme.colors.text, fontFamily: 'RobotoBold', fontWeight: 'normal' as const };
+    return {
+      a: { color: theme.colors.tint },
+      h1: { ...heading, fontSize: 24, lineHeight: 30, marginTop: 16, marginBottom: 8 },
+      h2: { ...heading, fontSize: 19, lineHeight: 25, marginTop: 20, marginBottom: 6 },
+      h3: { ...heading, fontSize: 16, lineHeight: 22, marginTop: 16, marginBottom: 4 },
+      strong: { fontFamily: 'RobotoBold', fontWeight: 'normal' as const },
+      b: { fontFamily: 'RobotoBold', fontWeight: 'normal' as const },
+    };
+  }, [theme]);
   const [pageUrl, setPageUrl] = useState<string>('');
   const openManualPage = useOpenManualPage();
   // Links in a manual are often relative (../../../faq/): they are resolved against the page's final address. Pages
@@ -104,6 +115,7 @@ export default function ManualContent({ manualUrl = '', languageHeader = '' }: M
           contentWidth={width}
           baseStyle={baseStyle}
           tagsStyles={tagsStyles}
+          systemFonts={SYSTEM_FONTS}
           renderersProps={renderersProps}
         />
       )}

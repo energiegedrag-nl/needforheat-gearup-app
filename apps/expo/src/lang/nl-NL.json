@@ -236,6 +236,18 @@
           }
         }
       },
+      "uploaded_screen": {
+        "title": "Verzonden gegevens",
+        "sent_at": "Verzonden op {{date}}",
+        "latest_at": "Nieuwste meting: {{date}}",
+        "empty": "De server heeft (nog) geen gegevens van deze vraag.",
+        "empty_device": "De server heeft van dit apparaat de afgelopen twee dagen geen metingen.",
+        "back_button": "Ga terug",
+        "yes": "ja",
+        "no": "nee",
+        "thermal_inertia": "Thermische inertie (τ)",
+        "time_zone": "Tijdzone"
+      },
       "energy_query": {
         "information_screen": {
           "title": "Toelichting",
@@ -257,7 +269,8 @@
         },
         "weather_location_result_screen": {
           "title": "Te verzenden weerzone",
-          "subtitle": "Dit is de weerzone voor uw woning. Voor uw privacy verschuiven we de locatie willekeurig (meestal minder dan 10 tot 20 km), dus uw huis hoeft er niet precies in te liggen. Ligt deze zone in uw regio?",
+          "time_zone": "Tijdzone van uw telefoon: {{timeZone}} (wordt meegestuurd)",
+          "subtitle": "Voor uw privacy is uw locatie een stukje verschoven. Ligt deze zone in uw regio?",
           "send_button": "Ja (verzenden)",
           "back_button": "Nee (opnieuw)",
           "marker": "Geselecteerde locatie",
@@ -278,7 +291,7 @@
         },
         "weather_location_posted_screen": {
           "title": "Verzonden weerzone",
-          "subtitle": "U heeft onderstaande weerzone verzonden op",
+          "sent_at": "Verzonden op {{date}}",
           "back_button": "Ga terug"
         },
         "location_permission": {
@@ -370,6 +383,12 @@
       "settings_screen": {
         "title": "Instellingen",
         "app_language": "Taal selecteren",
+        "appearance": {
+          "title": "Weergave",
+          "system": "Zoals de telefoon",
+          "light": "Licht",
+          "dark": "Donker"
+        },
         "wifi_passwords": {
           "title": "Opgeslagen wifiwachtwoorden verwijderen",
           "message": "Weet u het zeker? Na het verwijderen van de opgeslagen wifiwachtwoorden uit deze app zult u bij het koppelen van een nieuw meetapparaatje het wifiwachtwoord opnieuw moeten intypen.",
@@ -473,6 +492,12 @@
     }
   },
   "components": {
+    "timeline": {
+      "busy": "{{elapsed}} s bezig",
+      "left": "{{elapsed}} s · nog ± {{left}} s",
+      "almost": "{{elapsed}} s · bijna klaar",
+      "longer": "{{elapsed}} s · duurt langer dan normaal"
+    },
     "wifi_network_list": {
       "empty_collection": "Geen wifinetwerken gevonden."
     },
@@ -502,6 +527,7 @@
     "retry": "Opnieuw proberen",
     "back_to_home": "Terug naar home",
     "go_back": "Ga terug",
+    "explanation": "Uitleg",
     "password": "Wachtwoord",
     "error": "Fout",
     "unknown_error": "Er is een onbekende fout opgetreden.",

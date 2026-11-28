@@ -1,20 +1,27 @@
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Button, Icon, makeStyles, useTheme } from "@rneui/themed";
+import { Button, Icon, makeStyles, useTheme, Text } from "@rneui/themed";
 import * as Burnt from "burnt";
 import { FeatureCollection } from "geojson";
 import { cellToBoundary, CoordPair } from "h3-js";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import * as SecureStore from "expo-secure-store";
+import { Alert, View } from "react-native";
+import { getTimeZone } from "react-native-localize";
 import { TouchableOpacity } from "react-native-gesture-handler";
 
-import { postEnergyQuery } from "@/api/energyquery";
 import Box from "@/components/elements/Box";
 import OpenMap, { GeoJsonOverlay, OpenMapRef } from "@/components/map/OpenMap";
+import usePostEnergyQuery from "@/hooks/energyquery/usePostEnergyQuery";
 import useTranslation from "@/hooks/translation/useTranslation";
 import { EnergyQuery } from "@/types/api";
 import { UserLocation } from "@/types/energyquery";
 import { HomeStackParamList } from "@/types/navigation";
+import { fetchTimeZone } from "@/utils/timezone";
 import { getNoiseOffset, NoiseOffset, weatherCell, weatherCellCentre } from "@/utils/weatherLocation";
+import { withAlpha } from "@/lib/theme";
+
+/** Decimals of the uploaded latitude and longitude. */
+const COORDINATE_DECIMALS = 3;
 
 type WeatherLocationResultScreenProps = NativeStackScreenProps<HomeStackParamList, "WeatherLocationResultScreen">;
 
@@ -22,10 +29,13 @@ export default function WeatherLocationResultScreen({ navigation, route }: Weath
   const { location, dataSource } = route.params;
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const postEnergyQuery = usePostEnergyQuery();
   const style = useStyles();
   const refMap = useRef<OpenMapRef>(null);
   const [locationState, setLocationState] = useState<UserLocation>(location);
   const [disableButtons, setDisableButtons] = useState<boolean>(false);
+  // The phone's time zone is sent with the weather zone: show it before sending.
+  const timeZone = getTimeZone();
 
   //H3: level 5 after a random offset (σ ≈ 10 km) that is drawn once per installation; see utils/weatherLocation.
   const [offset, setOffset] = useState<NoiseOffset | null>(null);
@@ -67,6 +77,15 @@ export default function WeatherLocationResultScreen({ navigation, route }: Weath
     }
 
     const currentLocaleTimeInUnix = Math.floor(Date.now() / 1000);
+    // The time zone of the phone goes with the weather zone (both say where the home is, coarsely).
+    await SecureStore.setItemAsync("timeZone", timeZone);
+    fetchTimeZone(); // update in RAM
+    const measurements = [
+      // The centre of the (shifted) weather cell; 3 decimals (about 100 m) is far finer than the cell.
+      { value: resultLocation[0].toFixed(COORDINATE_DECIMALS), property: { name: "latitude" }, time: currentLocaleTimeInUnix },
+      { value: resultLocation[1].toFixed(COORDINATE_DECIMALS), property: { name: "longitude" }, time: currentLocaleTimeInUnix },
+      { value: timeZone, property: { name: "device_timezone__tmz" }, time: currentLocaleTimeInUnix },
+    ];
 
     const energyQuery: EnergyQuery = {
       energy_query_type: {
@@ -74,26 +93,11 @@ export default function WeatherLocationResultScreen({ navigation, route }: Weath
       },
       uploads: [
         {
-          measurements: [
-            {
-              value: resultLocation[0].toString(),
-              property: {
-                name: "latitude",
-              },
-              time: currentLocaleTimeInUnix,
-            },
-            {
-              value: resultLocation[1].toString(),
-              property: {
-                name: "longitude",
-              },
-              time: currentLocaleTimeInUnix,
-            },
-          ],
+          measurements,
           instance_id: dataSource.item.ID,
           instance_type: "energy_query_type",
           device_time: currentLocaleTimeInUnix,
-          size: 2,
+          size: measurements.length,
         },
       ],
     };
@@ -193,6 +197,9 @@ export default function WeatherLocationResultScreen({ navigation, route }: Weath
           <Text style={style.subtitle}>
             {t("screens.home_stack.energy_query.weather_location_result_screen.subtitle")}
           </Text>
+          <Text style={style.timeZone}>
+            {t("screens.home_stack.energy_query.weather_location_result_screen.time_zone", { timeZone })}
+          </Text>
         </View>
         <View style={style.mapcontainer}>
           <OpenMap
@@ -203,17 +210,17 @@ export default function WeatherLocationResultScreen({ navigation, route }: Weath
           >
             <GeoJsonOverlay
               geojson={cellBoundariesGeoJson}
-              strokeColor="#3388ff"
+              strokeColor={theme.colors.tint}
               strokeWidth={3}
-              fillColor="rgba(51, 136, 255, 0.2)"
+              fillColor={withAlpha(theme.colors.tint, 0.2)}
             />
           </OpenMap>
           <View style={style.zoomControls}>
             <TouchableOpacity onPress={handleZoomIn} style={style.zoomButton}>
-              <Icon name="add" color="white" size={30} />
+              <Icon name="add" color={theme.colors.onPrimary} size={30} />
             </TouchableOpacity>
             <TouchableOpacity onPress={handleZoomOut} style={style.zoomButton}>
-              <Icon name="remove" color="white" size={30} />
+              <Icon name="remove" color={theme.colors.onPrimary} size={30} />
             </TouchableOpacity>
           </View>
         </View>
@@ -223,12 +230,12 @@ export default function WeatherLocationResultScreen({ navigation, route }: Weath
             containerStyle={{ flex: 1, marginLeft: theme.spacing.md }}
             disabled={disableButtons}
             title={t("screens.home_stack.energy_query.weather_location_result_screen.back_button") as string}
-            color="grey2"
+            type="outline"
             onPress={onBack}
             icon={{
               name: "arrow-back-circle-outline",
               type: "ionicon",
-              color: theme.colors.white,
+              color: theme.colors.tint,
             }}
           />
           <Button
@@ -240,7 +247,7 @@ export default function WeatherLocationResultScreen({ navigation, route }: Weath
             icon={{
               name: "cloud-upload-outline",
               type: "ionicon",
-              color: theme.colors.white,
+              color: theme.colors.onPrimary,
             }}
           />
         </Box>
@@ -283,6 +290,13 @@ const useStyles = makeStyles(theme => ({
     padding: 8,
     borderRadius: 5,
     marginBottom: 5,
+  },
+  timeZone: {
+    textAlign: "center",
+    fontSize: 14,
+    color: theme.colors.grey1,
+    marginTop: 4,
+    marginBottom: 8,
   },
   subtitle: {
     justifyContent: "center",

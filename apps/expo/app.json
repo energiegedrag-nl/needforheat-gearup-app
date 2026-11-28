@@ -3,16 +3,16 @@
     "name": "NeedForHeat GearUp",
     "slug": "needforheat-gearup",
     "scheme": "nfh",
-    "version": "3.4.0",
+    "version": "4.2.0",
     "jsEngine": "hermes",
-    "privacy": "hidden",
+    "newArchEnabled": false,
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#071330"
     },
     "updates": {
       "fallbackToCacheTimeout": 0
@@ -47,7 +47,7 @@
       "icon": "./assets/icon.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#071330"
       },
       "package": "nl.energiegedrag.app",
       "permissions": [
@@ -82,7 +82,7 @@
       [
         "expo-notifications",
         {
-          "color": "#ee3135"
+          "color": "#1D4FE0"
         }
       ],
       "react-native-wifi-reborn",
@@ -92,15 +92,26 @@
         "expo-build-properties",
         {
           "android": {
-            "compileSdkVersion": 34,
-            "targetSdkVersion": 34,
-            "minSdkVersion": 23
+            "compileSdkVersion": 36,
+            "targetSdkVersion": 36,
+            "minSdkVersion": 24
           }
         }
       ],
       "expo-font",
       "expo-localization",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "react-native-permissions",
+        {
+          "iosPermissions": [
+            "Bluetooth",
+            "Camera",
+            "LocationWhenInUse",
+            "Notifications"
+          ]
+        }
+      ]
     ]
   }
 }

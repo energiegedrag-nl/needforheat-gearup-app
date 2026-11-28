@@ -1,3 +1,103 @@
+# [4.2.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.1.2...v4.2.0) (2026-11-28)
+
+
+### Features
+
+* handleidingen in licht/donker van de app; voortgang boven status op Databronnen ([828136f](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/828136f391bcf2d69de00087ab98a7578a401204))
+
+## [4.1.2](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.1.1...v4.1.2) (2026-11-28)
+
+
+### Bug Fixes
+
+* FAQ in de taal van de app, niet die van de telefoon ([beff52a](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/beff52a722160234fb5fb956cbac94309297ecd8))
+
+## [4.1.1](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.1.0...v4.1.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* weerzone tweede keer veel te ver ingezoomd ([a11ea33](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/a11ea332c87c8218fbe36e6ec02c68aa84d0fa44))
+
+# [4.1.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.0.0...v4.1.0) (2026-11-28)
+
+
+### Bug Fixes
+
+* geen tijdzone achter de verzenddatum van de weerzone ([adca366](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/adca36650f10591e87001d78c3db890592e27506))
+* underlayColor bestaat niet op ListItem.Swipeable ([4a7e24d](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/4a7e24dae5ca7aba15771ea6948768b073a31c7c))
+
+
+### Features
+
+* brand.json als enige plek voor de huisstijl ([0165206](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/0165206237a37d034fb2026312f3953f6c3ac811))
+* kortere kop op schermen met verzonden gegevens ([f64676f](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/f64676fabb371f0ae76e415394a3a269c387c4b8))
+* Volt-ontwerp met licht en donker thema ([24aacda](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/24aacda0683412afea196b05a98ff4a39cd70333))
+
+# [4.0.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v3.8.0...v4.0.0) (2026-11-27)
+
+
+### Bug Fixes
+
+* bottom sheet refs typed as BottomSheetModalMethods (bottom-sheet 5.2) ([d2559ab](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/d2559abedb351ad8a7ac6c0d007e087f0ec28097))
+* **deps:** drop the unused @react-native-vector-icons/ionicons ([f1d8d32](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/f1d8d32aa4d868b1654bd36d8b28ac407e9a3eed))
+* typecheck, lint and expo-doctor on Expo SDK 54 ([84b1333](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/84b1333bcf7879bb5b50289dbe5cdb25c1ea0a24))
+* types and APIs after React 19, RN 0.81 and the library upgrades ([5e12617](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/5e1261763130a4adf7fb68d815f7256e5eac936b))
+
+
+### Features
+
+* Expo SDK 54, React Native 0.81 and Android 16 (API 36) ([22bcfcd](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/22bcfcdfa99c90445f475594c631b16cdb166c3a))
+
+
+### BREAKING CHANGES
+
+* Android 6 (API 23) is no longer supported; the app now needs Android 7
+(API 24) or newer. The minimum iOS version rises to 15.1 (Expo SDK 54).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JjieB2cnz3zJsMRgxVcgeS
+
+# [3.8.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v3.7.0...v3.8.0) (2026-11-25)
+
+
+### Bug Fixes
+
+* feedback on the 3.7.0 APK (timeline text, map start, refresh, explanation) ([76d1d6b](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/76d1d6b3629ad19154d52817ecc26fa60b89e35d))
+
+
+### Features
+
+* **energy-query:** the question at once, its explanation behind a question mark in the header ([59c3900](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/59c39003811c2891b2992d1d4b6096d90aa72123))
+
+# [3.7.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v3.6.0...v3.7.0) (2026-11-25)
+
+
+### Features
+
+* **look:** neutral energiegedrag.nl look instead of the Windesheim style ([d61f27c](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/d61f27cd72f0431cab71b19eca47edfc29929f86))
+
+# [3.6.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v3.5.0...v3.6.0) (2026-11-25)
+
+
+### Features
+
+* **timeline:** numbered circles for steps not started; progress bar for slow steps ([7acab16](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/7acab16bcbbe311ac860798008f151f774ef93df))
+* **weather-location:** show the time zone that is sent with the weather zone ([6786bed](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/6786bedee4d5596c59177abcd86ce8a63e2c4c91))
+
+# [3.5.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v3.4.0...v3.5.0) (2026-11-25)
+
+
+### Features
+
+* **energy-query:** show what an energy query sent, and when ([5168595](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/5168595e6299bcaf5649bbefaca6f3e0bcc5de9d))
+* **energy-query:** time zone with the weather zone, τ with the heat signature ([0172f72](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/0172f72fa8dc20347ec36c8fd066175cc1721430))
+* **signature:** a wall between garages makes no neighbours (3DBAG LoD1.3) ([cb047ef](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/cb047efd0d06119e69158b6a388f27a8e76e0d6f)), closes [anonymate-nl/anonymate#96](https://github.com/anonymate-nl/anonymate/issues/96)
+* **uploaded:** display names from the server, and the latest measurements of a device ([d0fcb6a](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/d0fcb6ad98c680736650ff6ba8a338f045a5e6ed))
+* **uploaded:** thermal inertia τ = C/H, and H, C, τ, A_sol, A_inf first ([9ebf171](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/9ebf171a6d9b717db351728047156210a65d5b7b))
+* **uploaded:** use τ from the server when it is there ([7afc393](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/7afc39391d510deb2fed15ad73e2773817d6fd5e))
+* **weather-zone:** show the sent cell as about a tenth of the map ([058df1c](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/058df1cb329006ffa4276e07a15ecbaf01c7264b))
+
 # [3.4.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v3.3.2...v3.4.0) (2026-11-21)
 
 

@@ -3,6 +3,9 @@ import { useNavigation } from "@react-navigation/native";
 import { createNativeStackNavigator, NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import { Platform } from "react-native";
 
+import HelpHeaderButton from "@/components/common/HelpHeaderButton";
+import useStackScreenOptions from "./useStackScreenOptions";
+
 import useTranslation from "@/hooks/translation/useTranslation";
 import ActivateDeviceScreen from "@/screens/home/ActivateDeviceScreen";
 import AddDeviceScreen from "@/screens/home/AddDeviceScreen";
@@ -18,6 +21,7 @@ import WeatherLocationResultScreen from "@/screens/home/EnergyQuery/WeatherInter
 import HomeScreen from "@/screens/home/HomeScreen";
 import ProvisionScreen from "@/screens/home/ProvisionScreen";
 import QrScannerScreen from "@/screens/home/QrScannerScreen";
+import UploadedDataScreen from "@/screens/home/UploadedDataScreen";
 import SearchDeviceScreen from "@/screens/home/SearchDeviceScreen";
 import WifiOverviewScreen from "@/screens/home/WifiOverviewScreen";
 import { HomeStackParamList } from "@/types/navigation";
@@ -31,10 +35,11 @@ const disableNavigation: Partial<NativeStackNavigationOptions> = {
 
 export default function HomeRouter() {
   const { t } = useTranslation();
+  const screenOptions = useStackScreenOptions();
   const navigation = useNavigation();
 
   return (
-    <HomeStack.Navigator initialRouteName="HomeScreen">
+    <HomeStack.Navigator initialRouteName="HomeScreen" screenOptions={screenOptions}>
       <HomeStack.Screen
         name="HomeScreen"
         options={{ title: t("screens.device_overview.title") as string }}
@@ -113,27 +118,48 @@ export default function HomeRouter() {
       />
 
       {/* EnergyQuery */}
+      {/* A tap on an energy query opens the question at once; the explanation is behind the question mark in the
+          header. Back is allowed on the question itself, to cancel. */}
       <HomeStack.Screen
         name="InformationScreen"
-        options={{ title: t("screens.home_stack.energy_query.information_screen.title") as string, ...disableNavigation }}
+        options={{ title: t("screens.home_stack.energy_query.information_screen.title") as string }}
         component={InformationScreen}
       />
       <HomeStack.Screen
         name="HomeSelectScreen"
-        options={{ title: t("screens.home_stack.energy_query.homeselect_screen.title") as string, ...disableNavigation }}
+        options={({ navigation, route }) => ({
+          title: t("screens.home_stack.energy_query.homeselect_screen.title") as string,
+          headerRight: () => (
+            <HelpHeaderButton
+              onPress={() => navigation.navigate("InformationScreen", { dataSource: route.params.dataSource })}
+            />
+          ),
+        })}
         component={HomeSelectScreen}
       />
       <HomeStack.Screen
         name="HomeAddressSelectScreen"
-        options={{ title: t("screens.home_stack.energy_query.homeaddress_screen.title") as string, ...disableNavigation }}
+        options={({ navigation, route }) => ({
+          title: t("screens.home_stack.energy_query.homeaddress_screen.title") as string,
+          headerRight: () => (
+            <HelpHeaderButton
+              onPress={() => navigation.navigate("InformationScreen", { dataSource: route.params.dataSource })}
+            />
+          ),
+        })}
         component={HomeAddressSelectScreen}
       />
       <HomeStack.Screen
         name="WeatherLocationResultScreen"
-        options={{
+        options={({ navigation, route }) => ({
           title: t("screens.home_stack.energy_query.weather_location_result_screen.title") as string,
           ...disableNavigation,
-        }}
+          headerRight: () => (
+            <HelpHeaderButton
+              onPress={() => navigation.navigate("InformationScreen", { dataSource: route.params.dataSource })}
+            />
+          ),
+        })}
         component={WeatherLocationResultScreen}
       />
       <HomeStack.Screen
@@ -143,6 +169,14 @@ export default function HomeRouter() {
           ...disableNavigation,
         }}
         component={WeatherLocationPostedScreen}
+      />
+      <HomeStack.Screen
+        name="UploadedDataScreen"
+        options={{
+          title: t("screens.home_stack.uploaded_screen.title") as string,
+          ...disableNavigation,
+        }}
+        component={UploadedDataScreen}
       />
       <HomeStack.Screen
         name="BuildingProfileProgressScreen"

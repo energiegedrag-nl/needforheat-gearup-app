@@ -8,9 +8,11 @@ import useDevices from "@/hooks/device/useDevices";
 import useTranslation from "@/hooks/translation/useTranslation";
 import { DataSourceType } from "@/types/api";
 import { capitalizeFirstLetter, getManualUrl } from "@/utils/tools";
+import { ListItemTouchableOpacity } from "@/lib/listItemTouchables";
+import useSheetStyle from "@/hooks/theme/useSheetStyle";
 
 type DeviceBottomSheetProps = {
-  bottomSheetRef: React.RefObject<BottomSheetModalMethods>;
+  bottomSheetRef: React.RefObject<BottomSheetModalMethods | null>;
   deviceName?: string;
   onDeviceId?: (id: number) => void;
   onDeviceIdentifier: (name: string) => void;
@@ -29,6 +31,7 @@ export default function DeviceBottomSheet({
   onDisplayName,
   onDeviceId,
 }: DeviceBottomSheetProps) {
+  const sheetStyle = useSheetStyle();
   const { data: devices } = useDevices();
   const { resolvedLanguage } = useTranslation();
   const [deviceDataResponses, setDeviceDataResponses] = useState<DeviceDataResponse[]>([]);
@@ -95,6 +98,7 @@ export default function DeviceBottomSheet({
 
   return (
     <BottomSheetModal
+      {...sheetStyle}
       snapPoints={["25%", "70%"]}
       ref={bottomSheetRef}
       enablePanDownToClose
@@ -102,7 +106,7 @@ export default function DeviceBottomSheet({
     >
       <BottomSheetScrollView>
         {deviceDataResponses?.map(device => (
-          <ListItem key={device.id} onPress={() => onPress(device.id)} Component={TouchableOpacity}>
+          <ListItem key={device.id} onPress={() => onPress(device.id)} Component={ListItemTouchableOpacity}>
             <Text bold={checkId === device.id}>{capitalizeFirstLetter(device.name)}</Text>
           </ListItem>
         ))}

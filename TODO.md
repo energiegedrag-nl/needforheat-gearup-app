@@ -24,6 +24,7 @@ Items that touch several repositories are written out in full in one *lead* repo
 
 ## Later: features and ideas
 
+- [ ] <a id="web"></a>**Local-first web version (PWA).** Everything except provisioning works in the browser, and the invitation link would be the app itself (no stores, no lost token). Provisioning: Web Bluetooth in Chrome/Edge; iPhone needs the native app, the Bluefy browser, or a SoftAP fallback on the device that participants with Bluetooth never see. Next step: a Web Bluetooth provisioning spike. Details: [docs/local-first-web.md](docs/local-first-web.md). Also affects: needforheat-generic-firmware (SoftAP fallback), energiegedrag-cockpit (spike).
 - [ ] <a id="equx"></a>**Energy query usability.** Map starts at the GPS position at street level and asks for permission when needed (without permission: no automatic centring unless asked); address search and confirmation (MapLibre/PDOK); centre the map at once on a valid address change; a working "locate me" while editing an address; the address stays put while zooming.
 - [ ] <a id="usertest"></a>**Test with users.** Run a small test with colleagues using a campaign with only the two energy queries (weather location and building profile).
 - [ ] <a id="consent"></a>**Informed consent in the app.** Optional consent step per campaign, without storing personal data on the server.

@@ -7,7 +7,6 @@ Items that touch several repositories are written out in full in one *lead* repo
 ## Now: needed to run at home this winter
 
 - [ ] <a id="expo"></a>**Upgrade Expo SDK 54 to the current SDK, and build for iOS.** The app runs on SDK 54 (React Native 0.81) and targets Android SDK 36, as Google Play requires. Still to do: the current SDK (57, React Native 0.86: New Architecture only, so check each native module: provisioning library, MapLibre, QR scanner), a provisioning library that ships its own config plugin, iOS/TestFlight builds, and a release key in the repository secrets before distributing through the stores (the *Android APK* workflow builds without an Expo account).
-- [ ] → Hardware test of v3.4.0 on the living room module — see [needforheat-living-room-module-firmware](https://github.com/energiegedrag-nl/needforheat-living-room-module-firmware/blob/main/TODO.md#hwtest)
 
 ## Soon: robustness and correctness
 

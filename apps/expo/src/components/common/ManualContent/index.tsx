@@ -1,6 +1,7 @@
 import { Text, useTheme } from '@rneui/themed';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Linking, ScrollView, StyleSheet } from 'react-native';
+import { defaultSpacing } from '@rneui/base';
+import { Linking, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import RenderHtml, { defaultSystemFonts } from 'react-native-render-html';
 import { decode } from 'html-entities';
 
@@ -8,7 +9,6 @@ import RemoteErrorView from './_remoteErrorView';
 import RemoteLoadingView from './_remoteLoadingView';
 
 import EnergyBackdrop from '@/components/elements/EnergyBackdrop';
-import useLayoutWidth from '@/hooks/useLayoutWidth';
 import useOpenManualPage from '@/hooks/useOpenManualPage';
 import { originOf, resolveUrl } from '@/lib/manualLinks';
 import { splitManualTitle } from '@/lib/manualHtml';
@@ -24,7 +24,9 @@ type ManualContentProps = {
 };
 
 export default function ManualContent({ manualUrl = '', languageHeader = '' }: ManualContentProps) {
-  const [onLayout, width] = useLayoutWidth();
+  // The screens put ManualContent in a padded Box; the page runs to the edges of the window, as on the web, with
+  // its own margin for the text.
+  const width = useWindowDimensions().width - 2 * PAGE_MARGIN;
   const { theme } = useTheme();
   // The manual's HTML in the app's colours, readable in light and dark mode.
   // Headings as the titles on the other screens (RobotoBold, 24 for the page title); fontWeight stays normal because
@@ -101,15 +103,7 @@ export default function ManualContent({ manualUrl = '', languageHeader = '' }: M
   }, [manualUrl, languageHeader]);
 
   return (
-    <ScrollView
-      style={{ width: '100%', marginLeft: '0%', paddingRight: '0%', paddingLeft: '0%' }}
-      contentContainerStyle={{
-        alignItems: 'center',
-        minHeight: '90%',
-        paddingHorizontal: '5%',
-      }}
-      persistentScrollbar
-    >
+    <ScrollView style={styles.page} contentContainerStyle={styles.pageContent} persistentScrollbar>
       {loading ? (
         <RemoteLoadingView />
       ) : error || !page ? (
@@ -124,31 +118,48 @@ export default function ManualContent({ manualUrl = '', languageHeader = '' }: M
               </Text>
             </EnergyBackdrop>
           ) : null}
-          <RenderHtml
-            source={{ html: page.body, baseUrl: pageUrl || manualUrl }}
-            contentWidth={width}
-            baseStyle={baseStyle}
-            tagsStyles={tagsStyles}
-            systemFonts={SYSTEM_FONTS}
-            renderersProps={renderersProps}
-          />
+          <View style={styles.body}>
+            <RenderHtml
+              source={{ html: page.body, baseUrl: pageUrl || manualUrl }}
+              contentWidth={width}
+              baseStyle={baseStyle}
+              tagsStyles={tagsStyles}
+              systemFonts={SYSTEM_FONTS}
+              renderersProps={renderersProps}
+            />
+          </View>
         </>
       )}
     </ScrollView>
   );
 }
 
-// The banner of the manual pages on the web (tools/style.css in needforheat-manuals): the brand gradient, the brand
-// name small and in capitals, the title large and white below it. The same in light and dark mode.
+/** Margin of the text, as the pages on the web (1.25rem). */
+const PAGE_MARGIN = 20;
+/** Padding of the Box the screens put ManualContent in (theme: Box padded). */
+const SCREEN_PADDING = defaultSpacing.md;
+
+// The banner of the manual pages on the web (tools/style.css in needforheat-manuals): the full width, right under the
+// header, the brand gradient, the brand name small and in capitals, the title large and white below it. The same in
+// light and dark mode.
 const styles = StyleSheet.create({
+  page: {
+    alignSelf: 'stretch',
+    marginHorizontal: -SCREEN_PADDING,
+    marginTop: -SCREEN_PADDING,
+  },
+  pageContent: {
+    paddingBottom: 8,
+  },
+  body: {
+    paddingHorizontal: PAGE_MARGIN,
+  },
   banner: {
     width: '100%',
-    borderRadius: 20,
-    marginTop: 12,
     marginBottom: 8,
-    paddingHorizontal: 20,
-    paddingTop: 28,
-    paddingBottom: 22,
+    paddingHorizontal: PAGE_MARGIN,
+    paddingTop: 32,
+    paddingBottom: 26,
   },
   bannerBrand: {
     fontFamily: 'RobotoMedium',
@@ -159,8 +170,8 @@ const styles = StyleSheet.create({
   },
   bannerTitle: {
     fontFamily: 'RobotoBlack',
-    fontSize: 28,
-    lineHeight: 34,
+    fontSize: 30,
+    lineHeight: 36,
     color: '#FFFFFF',
   },
 });

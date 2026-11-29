@@ -10,7 +10,8 @@ import { BRAND } from "@/lib/theme";
 export default function EnergyBackdrop({ style, children, ...rest }: ViewProps) {
   return (
     <View style={[styles.container, style]} {...rest}>
-      <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
+      {/* Explicit size: without it the drawing kept its default size and did not cover a tall backdrop. */}
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
           <LinearGradient id="energy" x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor={BRAND.midnight} />

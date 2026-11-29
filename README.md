@@ -69,12 +69,14 @@ For adding or updating a language or translation see [Translating - Getting Star
   - verification of successful provisioning by waiting for the first measurement, with the same four steps as on the device's screen ("Koppelen").
 - Dutch and English, following the phone or chosen in the app; manuals, FAQ and privacy pages open in the app's language.
 - Light and dark mode (following the phone or chosen in the app), also passed on to the manual pages; one brand file for colours, icon and name, shared with the manuals and the Cockpit (see [BRANDING.md](BRANDING.md)).
+- Manuals open inside the app with the brand banner and the app's fonts.
 - Info, FAQ and privacy links of the participant's campaign (default: the generic pages on the manual server).
 
 ### **Ready but not field tested:**
 - **Data source list and monitoring**
   - The campaign's list of data sources to complete, with progress, and per source whether data arrives on time or late (from its upload schedule), with a local notification when a source is late.
   - Tap a connected device to see its latest measurements.
+  - The last known data is shown at once from a local cache, while new data is fetched.
 - **Energy queries**
   - **Weather zone (from location)**: put a marker on the home on a map (MapLibre with OpenStreetMap data, no Google services); the app sends only an H3 cell at level 5 after a random offset (σ ≈ 10 km) that is fixed per installation.
   - **Heat signature (from address)**: computed in the app (local-first) from public data (BAG via PDOK, 3DBAG, EP-online with a key entered at run time); only rounded results are sent.

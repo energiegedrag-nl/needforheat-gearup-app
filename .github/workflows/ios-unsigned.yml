@@ -45,11 +45,9 @@ jobs:
           SCHEME="${WORKSPACE%.xcworkspace}"
           echo "Workspace $WORKSPACE, scheme $SCHEME"
           set -o pipefail
-          # Explicit modules (Xcode 16) do not find Swift packages added to Pods (MapLibre: "Module 'MapLibre' not found").
           xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="" \
-            CLANG_ENABLE_EXPLICIT_MODULES=NO \
             build | tail -n 200
       - name: Package IPA
         run: |

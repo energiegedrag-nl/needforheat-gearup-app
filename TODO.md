@@ -6,7 +6,7 @@ Items that touch several repositories are written out in full in one *lead* repo
 
 ## Now: needed to run at home this winter
 
-- [ ] <a id="expo"></a>**Upgrade Expo SDK 54 to the current SDK, and build for iOS.** The app runs on SDK 54 (React Native 0.81) and targets Android SDK 36, as Google Play requires. Still to do: the current SDK (57, React Native 0.86: New Architecture only, so check each native module: provisioning library, MapLibre, QR scanner), a provisioning library that ships its own config plugin, iOS/TestFlight builds, and a release key in the repository secrets before distributing through the stores (the *Android APK* workflow builds without an Expo account).
+- [ ] <a id="expo"></a>**Upgrade Expo SDK 54 to the current SDK, and build for iOS.** The app runs on SDK 54 (React Native 0.81) and targets Android SDK 36, as Google Play requires. Still to do: the current SDK (57, React Native 0.86: New Architecture only, so check each native module: provisioning library, MapLibre, QR scanner), a provisioning library that ships its own config plugin, iOS/TestFlight builds, and a release key in the repository secrets before distributing through the stores (the *Android APK* workflow builds without an Expo account). Take two major library upgrades along and test them: **zod** 3.21 → 4 (schema validation in 4 files; zod 4 changed error messages and some APIs) and **i18next** 22 → 26 with a matching **react-i18next** (now 14; check `useTranslation`, the language detector `lib/languageDetector.ts` and the plural and interpolation rules).
 
 ## Soon: robustness and correctness
 

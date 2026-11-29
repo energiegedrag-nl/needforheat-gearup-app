@@ -1,3 +1,18 @@
+# [4.3.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.2.0...v4.3.0) (2026-11-29)
+
+
+### Bug Fixes
+
+* koppen in handleidingen in de app-lettertypen (zoals de titels op andere schermen) ([378660b](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/378660b0a16efb0cc7434635f5080c7bf5bd3158))
+* merkbanner in de app over de volle breedte en volledig gevuld, zoals op het web ([5a52aff](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/5a52affe978e10f8b89bd48496c7b63bb4ba4d97))
+* merkverloop meet zich op en vult de hele banner, ook achter de titel ([a19ef8b](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/a19ef8b3d82ca24b3d67fbb45ac43cb1eec1f3ee))
+* titel van de handleiding als platte tekst zonder tagresten (CodeQL) ([1466da6](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/1466da6ee9d482b4e91648044aa82d2338915a99))
+
+
+### Features
+
+* handleidingen in de app openen met de merkbanner, zoals op het web ([568748f](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/568748f7557931ca1df7c124d57ed4461f1bf121))
+
 # [4.2.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.1.2...v4.2.0) (2026-11-28)
 
 

@@ -12,6 +12,7 @@ describe("splitManualTitle", () => {
 
   it("keeps the text of a title with markup", () => {
     expect(splitManualTitle('<h1 id="t">Slimme <em>meter</em>\n  module</h1>').title).toBe("Slimme meter module");
+    expect(splitManualTitle("<h1>a<<b>b>c</h1>").title).toBe("ac");
   });
 
   it("leaves a page without a title alone", () => {

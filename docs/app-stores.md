@@ -52,6 +52,11 @@ organisation does not have.
       Universal Link (no Firebase Dynamic Links, which Google shut down in August 2025). Put `assetlinks.json` (with
       the Play app signing certificate fingerprint) and `apple-app-site-association` (with the Apple Team ID) on
       energiegedrag.nl, and check that a link opens the store when the app is not installed.
+- [ ] Invitation after installing (PR #75): on Google Play the token comes along as install referrer, so the
+      invitation page links to `https://play.google.com/store/apps/details?id=nl.energiegedrag.app&referrer=prod_token%3D<token>`
+      and offers an *Open in the app* button with `nfh://activate?prod_token=<token>`. iOS has no install referrer: the
+      welcome screen asks to tap the invitation link again or to scan the invitation QR code in the app (*Scan
+      uitnodiging*), which works for every install. Test that a long token survives the Play referrer.
 - [ ] Permission texts: location (map, only when used), Bluetooth (provisioning), camera (QR code), local network
       (iOS, provisioning). Ask for each only when needed, with an explanation in the app.
 - [ ] iOS: `ITSAppUsesNonExemptEncryption = false` (HTTPS only), check that the provisioning library, MapLibre and the

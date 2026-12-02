@@ -1,5 +1,6 @@
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Button, useTheme } from "@rneui/themed";
+import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { enUS, nl } from "date-fns/locale";
 import { useEffect } from "react";
@@ -21,6 +22,7 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
   const { theme } = useTheme();
   const { device, network, password, proofOfPossession, device_TypeName, normalName } = route.params;
   const { t, resolvedLanguage } = useTranslation();
+  const queryClient = useQueryClient();
   const {
     provisionDevice,
     isLoading: isProvisioning,
@@ -87,7 +89,12 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
     },
   ];
 
-  const onLeave = () => navigation.navigate("HomeScreen");
+  // The device list on the home screen counts as fresh for a minute, so returning there would not refetch it and the
+  // device stayed grey until a pull-down. Mark it outdated on leaving; the home screen then fetches it on return.
+  const onLeave = () => {
+    queryClient.invalidateQueries({ queryKey: ["devices"] });
+    navigation.navigate("HomeScreen");
+  };
 
   const onRetry = () => {
     navigation.navigate("SearchDeviceScreen", {
@@ -122,6 +129,14 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
       fetchMeasuringData();
     }
   }, [isProvisioningSuccess]);
+
+  // The first measurement arrived: refresh the device list behind this screen at once, so the device is green on
+  // the home screen already when the user returns.
+  useEffect(() => {
+    if (isReceivingMeasurements) {
+      queryClient.invalidateQueries({ queryKey: ["devices"] });
+    }
+  }, [isReceivingMeasurements]);
 
   useEffect(() => {
     if (isUnclearProvisioningError) {

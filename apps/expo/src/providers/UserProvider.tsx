@@ -1,15 +1,17 @@
 import { NavigationProp, useNavigation } from "@react-navigation/native";
 import { QueryObserverResult, RefetchOptions, RefetchQueryFilters, useQueryClient } from "@tanstack/react-query";
 import * as Burnt from "burnt";
-import { createContext, PropsWithChildren } from "react";
+import * as Application from "expo-application";
+import * as SecureStore from "expo-secure-store";
+import { createContext, PropsWithChildren, useEffect, useRef } from "react";
 import { Alert, Platform } from "react-native";
-import { URL, URLSearchParams } from "react-native-url-polyfill";
 
 import { setAuthToken } from "@/constants";
 import useActivateAccount from "@/hooks/account/useActivateAccount";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useAppLinks from "@/hooks/useAppLinks";
 import useUser from "@/hooks/user/useUser";
+import { invitationTokenFrom } from "@/lib/invitation/invitationToken";
 import { clearQueryCache } from "@/lib/queryCache";
 import { Maybe } from "@/types";
 import { AccountResponse } from "@/types/api";
@@ -24,7 +26,15 @@ type UserContextProps = {
   refetch: <T>(
     options?: (RefetchOptions & RefetchQueryFilters<T>) | undefined
   ) => Promise<QueryObserverResult<Maybe<AccountResponse>>>;
+  /**
+   * Activates the account with the token in an invitation (link or scanned QR code text).
+   * Resolves to false when the text holds no token, without any message; errors are shown to the user.
+   */
+  activateInvitation: (text: string) => Promise<boolean>;
 };
+
+/** Set once the Google Play install referrer has been read, so it is used only on the first start. */
+const INSTALL_REFERRER_CHECKED_KEY = "install_referrer_checked";
 
 export const UserContext = createContext<UserContextProps>({
   user: null,
@@ -33,6 +43,9 @@ export const UserContext = createContext<UserContextProps>({
   isRefreshing: false,
   async refetch<T>(_options?: (RefetchOptions & RefetchQueryFilters<T>) | undefined) {
     return {} as QueryObserverResult<Maybe<AccountResponse>>;
+  },
+  async activateInvitation(_text: string) {
+    return false;
   },
 });
 
@@ -43,22 +56,16 @@ export default function UserProvider({ children }: PropsWithChildren<unknown>) {
   const { t } = useTranslation();
   const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
 
-  useAppLinks(async link => {
-    // Get token out of url (prod_token or test_token query parameter).
-    // Links without a token (e.g. a plain nfh:// or a development URL) are not activation links: ignore them.
-    let accountToken: string | null = null;
-    try {
-      const urlParams = new URLSearchParams(new URL(link).search);
-      accountToken = urlParams.get("prod_token") || urlParams.get("test_token");
-    } catch {
-      return;
-    }
-    if (!accountToken) {
-      return;
-    }
+  // An activation started in this session (from a link, a scan or the install referrer): no second one in parallel.
+  const activating = useRef(false);
+
+  async function activateWithToken(accountToken: string): Promise<boolean> {
+    if (activating.current) return false;
+    activating.current = true;
+    // A token arrived some other way: the install referrer is no longer needed.
+    SecureStore.setItemAsync(INSTALL_REFERRER_CHECKED_KEY, "1").catch(() => undefined);
 
     try {
-
       Burnt.alert({
         title: t("providers.user_provider.activate.title"),
         message: t("providers.user_provider.activate.message") as string,
@@ -81,12 +88,15 @@ export default function UserProvider({ children }: PropsWithChildren<unknown>) {
       await clearQueryCache();
       await refetch();
       navigation.navigate("HomeScreen");
+      return true;
     } catch (err) {
       Burnt.dismissAllAlerts();
 
       const alertData = {
         title: t("providers.user_provider.activate_error.title"),
-        message: `${t("providers.user_provider.activate_error.message")}${err ? `\n\n${err}` : ""}`,
+        message: `${t("providers.user_provider.activate_error.message")}${err ? `
+
+${err}` : ""}`,
       };
 
       if (Platform.OS === "android") {
@@ -99,10 +109,42 @@ export default function UserProvider({ children }: PropsWithChildren<unknown>) {
           duration: 4,
         });
       }
+      return false;
+    } finally {
+      activating.current = false;
     }
+  }
+
+  async function activateInvitation(text: string): Promise<boolean> {
+    const accountToken = invitationTokenFrom(text);
+    if (!accountToken) return false;
+    await activateWithToken(accountToken);
+    return true;
+  }
+
+  // Invitation link (https://energiegedrag.nl/nfh/activate?prod_token=… or nfh://…?prod_token=…) that opened the app.
+  // Links without a token (e.g. a plain nfh:// or a development URL) are not activation links: ignored.
+  useAppLinks(async link => {
+    await activateInvitation(link);
   });
 
+  // Installed from Google Play via the invitation page: the token comes along as install referrer
+  // (store link with referrer=prod_token%3D…). Read once, on the first start without an account.
+  useEffect(() => {
+    if (Platform.OS !== "android" || isLoading || isAuthed) return;
+    (async () => {
+      try {
+        if (await SecureStore.getItemAsync(INSTALL_REFERRER_CHECKED_KEY)) return;
+        await SecureStore.setItemAsync(INSTALL_REFERRER_CHECKED_KEY, "1");
+        const referrer = await Application.getInstallReferrerAsync();
+        await activateInvitation(referrer);
+      } catch {
+        // Not installed from Google Play (sideloaded APK) or no Play services: the welcome screen explains what to do.
+      }
+    })();
+  }, [isLoading, isAuthed]);
+
   return (
-    <UserContext.Provider value={{ user, isAuthed, isLoading, isRefreshing, refetch }}>{children}</UserContext.Provider>
+    <UserContext.Provider value={{ user, isAuthed, isLoading, isRefreshing, refetch, activateInvitation }}>{children}</UserContext.Provider>
   );
 }

@@ -60,7 +60,17 @@
       "already_invited": {
         "title": "Already invited",
         "expanded_title": "I was invited previously",
-        "description": "The invitation email you received contains an activation link. Click on this link to start installing your measuring devices."
+        "description": "On your phone, tap the activation link in your invitation email. Or scan the QR code on your invitation, for example the letter or the email on another screen. This also works if you have just installed the app: the link opens the app and activates your account.",
+        "scan_button": "Scan invitation"
+      },
+      "scan_invitation": {
+        "title": "Scan invitation",
+        "expanded_title": "Scan the QR code on your invitation",
+        "description": "Hold the camera over the QR code on the letter or in the email. Your account is then activated at once.",
+        "not_an_invitation": {
+          "title": "Not an invitation",
+          "message": "This QR code is not an invitation to a study. You scan the QR code of a measuring device later, when you connect that device."
+        }
       },
       "add_device": {
         "title": "Connect device",
@@ -95,7 +105,7 @@
         "unauthenticated": {
           "title": "NeedForHeat",
           "subtitle": "App for participants in research on energy use at home",
-          "description": "You can only use this app after receiving an invitation for a study with a personal activation link.",
+          "description": "Have you been invited to a study? On your phone, tap the activation link in the invitation email, or scan the QR code on your invitation.",
           "already_invited": "I have such an invitation"
         }
       },

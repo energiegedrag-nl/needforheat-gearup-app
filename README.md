@@ -61,6 +61,7 @@ For adding or updating a language or translation see [Translating - Getting Star
 
 ### **Ready and field tested:**
 - Account activation with a personal invitation link from the Cockpit (Android App Link, also as QR code on paper).
+- Activation after installing the app: the token comes along via Google Play (install referrer); otherwise the welcome screen asks to tap the invitation link again or to scan the invitation QR code in the app (works for every install, also a sideloaded APK).
 - Provisioning of NeedForHeat measurement devices:
   - scanning the QR code of a device (QR v1 and v2, `NFH:` with a 64-bit proof of possession; typing errors are tolerated);
   - device-specific installation instructions from the manual server, in the app's language;

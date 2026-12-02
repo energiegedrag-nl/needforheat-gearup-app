@@ -60,7 +60,17 @@
       "already_invited": {
         "title": "Reeds uitgenodigd",
         "expanded_title": "Ik heb al een uitnodiging",
-        "description": "In de uitnodigingsmail die u heeft ontvangen staat een activatielink. Klik op deze link om te beginnen met de installatie van uw meetapparaten."
+        "description": "Tik op uw telefoon op de activatielink in uw uitnodigingsmail. Of scan de QR-code op uw uitnodiging, bijvoorbeeld de brief of de mail op een ander scherm. Ook als u de app net heeft geïnstalleerd: dan opent de link de app en wordt uw account geactiveerd.",
+        "scan_button": "Scan uitnodiging"
+      },
+      "scan_invitation": {
+        "title": "Uitnodiging scannen",
+        "expanded_title": "Scan de QR-code op uw uitnodiging",
+        "description": "Houd de camera boven de QR-code op de brief of in de mail. Uw account wordt dan meteen geactiveerd.",
+        "not_an_invitation": {
+          "title": "Geen uitnodiging",
+          "message": "Deze QR-code is geen uitnodiging voor een onderzoek. De QR-code van een meetapparaat scant u later, bij het koppelen van dat apparaat."
+        }
       },
       "add_device": {
         "title": "Apparaat verbinden",
@@ -95,7 +105,7 @@
         "unauthenticated": {
           "title": "NeedForHeat",
           "subtitle": "App voor deelnemers aan onderzoek naar energiegedrag in huis",
-          "description": "U kunt deze app pas gebruiken na een uitnodiging voor een onderzoek met een persoonlijke activatielink.",
+          "description": "Heeft u een uitnodiging voor een onderzoek? Tik op uw telefoon op de activatielink in de uitnodigingsmail, of scan de QR-code op uw uitnodiging.",
           "already_invited": "Ik heb zo'n uitnodiging"
         }
       },

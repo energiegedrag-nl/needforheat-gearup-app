@@ -14,6 +14,7 @@ export type RootStackParamList = {
 export type HomeStackParamList = {
   HomeScreen: undefined;
   AlreadyInvitedScreen: undefined;
+  ScanInvitationScreen: undefined;
   QrScannerScreen: {
     expectedDeviceName: string | undefined;
     device_TypeName: string;

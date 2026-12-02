@@ -16,6 +16,9 @@ import { useDisableBackButton } from "@/hooks/useDisableBackButton";
 import useStoredWifiNetworks from "@/hooks/wifi/useStoredWifiNetworks";
 import { HomeStackParamList } from "@/types/navigation";
 
+// After the fourth tick: back to the data sources by itself after this long (a tap on the button is sooner).
+const AUTO_LEAVE_AFTER_SUCCESS_MS = 45_000;
+
 type ProvisionScreenProps = NativeStackScreenProps<HomeStackParamList, "ProvisionScreen">;
 
 export default function ProvisionScreen({ navigation, route }: ProvisionScreenProps) {
@@ -90,9 +93,13 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
   ];
 
   // The device list on the home screen counts as fresh for a minute, so returning there would not refetch it and the
-  // device stayed grey until a pull-down. Mark it outdated on leaving; the home screen then fetches it on return.
+  // device stayed grey until a pull-down. Only the list (exact): ["devices", name] belongs to the activation screen
+  // further back in the stack.
+  const refreshDeviceList = () => queryClient.invalidateQueries({ queryKey: ["devices"], exact: true });
+
+  // Back to the data sources (the home screen), never to the manual of this device.
   const onLeave = () => {
-    queryClient.invalidateQueries({ queryKey: ["devices"] });
+    refreshDeviceList();
     navigation.navigate("HomeScreen");
   };
 
@@ -131,11 +138,13 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
   }, [isProvisioningSuccess]);
 
   // The first measurement arrived: refresh the device list behind this screen at once, so the device is green on
-  // the home screen already when the user returns.
+  // the home screen already when the user returns. The four ticks stay in view; after a while without a tap the app
+  // returns to the data sources by itself.
   useEffect(() => {
-    if (isReceivingMeasurements) {
-      queryClient.invalidateQueries({ queryKey: ["devices"] });
-    }
+    if (!isReceivingMeasurements) return;
+    refreshDeviceList();
+    const timer = setTimeout(onLeave, AUTO_LEAVE_AFTER_SUCCESS_MS);
+    return () => clearTimeout(timer);
   }, [isReceivingMeasurements]);
 
   useEffect(() => {

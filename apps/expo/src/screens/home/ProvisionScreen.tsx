@@ -1,5 +1,6 @@
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Button, useTheme } from "@rneui/themed";
+import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { enUS, nl } from "date-fns/locale";
 import { useEffect } from "react";
@@ -15,12 +16,16 @@ import { useDisableBackButton } from "@/hooks/useDisableBackButton";
 import useStoredWifiNetworks from "@/hooks/wifi/useStoredWifiNetworks";
 import { HomeStackParamList } from "@/types/navigation";
 
+// After the fourth tick: back to the data sources by itself after this long (a tap on the button is sooner).
+const AUTO_LEAVE_AFTER_SUCCESS_MS = 45_000;
+
 type ProvisionScreenProps = NativeStackScreenProps<HomeStackParamList, "ProvisionScreen">;
 
 export default function ProvisionScreen({ navigation, route }: ProvisionScreenProps) {
   const { theme } = useTheme();
   const { device, network, password, proofOfPossession, device_TypeName, normalName } = route.params;
   const { t, resolvedLanguage } = useTranslation();
+  const queryClient = useQueryClient();
   const {
     provisionDevice,
     isLoading: isProvisioning,
@@ -87,7 +92,16 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
     },
   ];
 
-  const onLeave = () => navigation.navigate("HomeScreen");
+  // The device list on the home screen counts as fresh for a minute, so returning there would not refetch it and the
+  // device stayed grey until a pull-down. Only the list (exact): ["devices", name] belongs to the activation screen
+  // further back in the stack.
+  const refreshDeviceList = () => queryClient.invalidateQueries({ queryKey: ["devices"], exact: true });
+
+  // Back to the data sources (the home screen), never to the manual of this device.
+  const onLeave = () => {
+    refreshDeviceList();
+    navigation.navigate("HomeScreen");
+  };
 
   const onRetry = () => {
     navigation.navigate("SearchDeviceScreen", {
@@ -122,6 +136,16 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
       fetchMeasuringData();
     }
   }, [isProvisioningSuccess]);
+
+  // The first measurement arrived: refresh the device list behind this screen at once, so the device is green on
+  // the home screen already when the user returns. The four ticks stay in view; after a while without a tap the app
+  // returns to the data sources by itself.
+  useEffect(() => {
+    if (!isReceivingMeasurements) return;
+    refreshDeviceList();
+    const timer = setTimeout(onLeave, AUTO_LEAVE_AFTER_SUCCESS_MS);
+    return () => clearTimeout(timer);
+  }, [isReceivingMeasurements]);
 
   useEffect(() => {
     if (isUnclearProvisioningError) {

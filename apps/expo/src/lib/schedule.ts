@@ -7,7 +7,7 @@ import cronParser from "cron-parser";
  */
 
 /**
- * A device uploads at the clock times of its upload schedule ("0 */3 * * *": 12:00, 15:00, ...), each device a
+ * A device uploads at the clock times of its upload schedule (every 3 hours: 12:00, 15:00, ...), each device a
  * fixed few minutes later so they do not all send at once (generic firmware #batch/#upload). The next upload is
  * the first scheduled time after the latest upload; the device's own offset is covered by the grace in
  * missedUploads.

@@ -2,7 +2,6 @@ import { NavigationProp, useNavigation } from "@react-navigation/native";
 import { Button, ListItem, makeStyles, useTheme } from "@rneui/themed";
 import { useQuery } from "@tanstack/react-query";
 import * as Burnt from "burnt";
-import cronParser from "cron-parser";
 import { format } from "date-fns";
 import { enUS, nl } from "date-fns/locale";
 import { DateTime } from "luxon";
@@ -13,8 +12,10 @@ import Icon from "react-native-vector-icons/Ionicons";
 import TimeProgressBar from "./timeProgressBar";
 
 import useTranslation from "@/hooks/translation/useTranslation";
+import useIntervalText from "@/hooks/useIntervalText";
 import useOpenManualPage from "@/hooks/useOpenManualPage";
 import { MANUAL_NAMES_STALE_TIME_MS } from "@/lib/queryCache/policy";
+import { nextUploadAfter } from "@/lib/schedule";
 import { AllDataSourcesResponse, DataSourceType } from "@/types/api";
 import { HomeStackParamList } from "@/types/navigation";
 import {
@@ -46,6 +47,7 @@ export default function DeviceListItem(props: WifiNetworkListItemProps) {
   const CompleteURL = getManualUrl(item.data_source as DataSourceType);
   const [missed, setMissed] = useState(0);
   const [timeToUpload, setTimeToUpload] = useState<string>();
+  const intervalText = useIntervalText()(item.data_source?.measurement_schedule, item.data_source?.upload_schedule);
 
   const locales: Record<string, Locale> = {
     "en-US": enUS,
@@ -109,7 +111,13 @@ export default function DeviceListItem(props: WifiNetworkListItemProps) {
   const openResult = () => {
     if (!item.name) return;
     if (item.data_source?.category === "device_type") {
-      navigate("UploadedDataScreen", { source: "device", name: item.name });
+      navigate("UploadedDataScreen", {
+        source: "device",
+        name: item.name,
+        latestUpload: item.latest_upload,
+        uploadSchedule: item.data_source.upload_schedule,
+        measurementSchedule: item.data_source.measurement_schedule,
+      });
       return;
     }
     if (item.data_source?.category !== "energy_query_type") return;
@@ -163,37 +171,15 @@ export default function DeviceListItem(props: WifiNetworkListItemProps) {
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     const now = DateTime.now().toISO({ includeOffset: false })!;
     const timeNow = DateTime.fromISO(now);
-    let cronExpression = item.data_source?.upload_schedule ?? "";
     if (!latestUpload) return "0/0";
 
-    // Replace '0' in cron expression with corresponding value from latestUpload
-    const parts = cronExpression.split(" ");
-    if (parts.includes("0")) {
-      const [minute, hour, daym, month, dayw] = parts;
-      cronExpression = [
-        minute === "0" ? latestUpload.getMinutes().toString() : minute,
-        hour === "0" ? latestUpload.getHours().toString() : hour,
-        daym === "0" ? latestUpload.getDate().toString() : daym, // Day of the month
-        month === "0" ? (latestUpload.getMonth() + 1).toString() : month, // Month (0-11, so we add 1)
-        dayw === "0" ? latestUpload.getDay().toString() : dayw, // Day of the week
-      ].join(" ");
-    }
-
-    try {
-      const intervalIterator = cronParser.parseExpression(cronExpression, { currentDate: latestUpload });
-      const scheduledTime = intervalIterator.next().toDate();
-      // Calculate minutes until the next upload
-      const timeToUpload = Math.ceil((scheduledTime.getTime() - timeNow.toMillis()) / (1000 * 60));
-      if (timeToUpload < 0) {
-        return "0/0";
-      } else {
-        const timeTotal = Math.ceil((scheduledTime.getTime() - latestUpload.getTime()) / (1000 * 60));
-        return `${timeToUpload}/${timeTotal}`;
-      }
-    } catch (error) {
-      console.error("Error parsing cron expression:", error);
-      return "0/0";
-    }
+    const scheduledTime = nextUploadAfter(item.data_source?.upload_schedule, latestUpload);
+    if (!scheduledTime) return "0/0";
+    // Minutes until the next upload
+    const timeToUpload = Math.ceil((scheduledTime.getTime() - timeNow.toMillis()) / (1000 * 60));
+    if (timeToUpload < 0) return "0/0";
+    const timeTotal = Math.ceil((scheduledTime.getTime() - latestUpload.getTime()) / (1000 * 60));
+    return `${timeToUpload}/${timeTotal}`;
   }
 
   function updateMonitoring() {
@@ -289,15 +275,20 @@ export default function DeviceListItem(props: WifiNetworkListItemProps) {
           </ListItem.Title>
           {item.connected === 2 && item.data_source?.category !== "energy_query_type" ? (
             <ListItem.Subtitle style={[style.listItemSubtitle]}>
-              {item.latest_upload || item.activated_at
-                ? t("screens.device_overview.device_list.device_info.last_seen", {
-                    date: formatDateAndTime(
-                      toLocalDateTime(
-                        item.latest_upload && item.latest_upload > 0 ? item.latest_upload : item.activated_at
-                      )
-                    ),
+              {item.latest_upload && item.latest_upload > 0
+                ? t("screens.device_overview.device_list.device_info.sent", {
+                    date: formatDateAndTime(toLocalDateTime(item.latest_upload)),
+                  })
+                : item.activated_at
+                ? t("screens.device_overview.device_list.device_info.activated", {
+                    date: formatDateAndTime(toLocalDateTime(item.activated_at)),
                   })
                 : t("screens.device_overview.device_list.device_info.no_data")}
+            </ListItem.Subtitle>
+          ) : null}
+          {intervalText && item.connected === 2 && item.data_source?.category !== "energy_query_type" ? (
+            <ListItem.Subtitle style={[style.listItemSubtitle, style.intervalText]} testID="device-intervals">
+              {intervalText}
             </ListItem.Subtitle>
           ) : null}
           {timeToUpload && item.connected === 2 && item.data_source?.category !== "energy_query_type" ? (
@@ -354,6 +345,10 @@ const useStyles = makeStyles(theme => ({
   listItemSubtitle: {
     marginRight: 24,
     marginTop: 2,
+  },
+  intervalText: {
+    fontSize: 12,
+    color: theme.colors.grey2,
   },
   resetContainer: {
     marginVertical: 5,

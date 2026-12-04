@@ -54,7 +54,14 @@ export type HomeStackParamList = {
   HomeAddressSelectScreen: { dataSource: DataSourceType };
   WeatherLocationResultScreen: { location: UserLocation; dataSource: DataSourceType };
   WeatherLocationPostedScreen: undefined;
-  UploadedDataScreen: { source: "energy_query" | "device"; name: string };
+  UploadedDataScreen: {
+    source: "energy_query" | "device";
+    name: string;
+    /** Device: time of its latest upload (Unix seconds) and its schedules, for "sent 12:00, next about 15:00". */
+    latestUpload?: number | null;
+    uploadSchedule?: string | null;
+    measurementSchedule?: string | null;
+  };
   BuildingProfileProgressScreen: {
     location: string;
     dataSource: DataSourceType;

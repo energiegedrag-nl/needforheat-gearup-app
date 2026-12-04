@@ -43,7 +43,8 @@ describe("DeviceListItem", () => {
       faq_url: "https://example.com/faq",
       info_url: "https://example.com/info",
       precedes: null,
-      upload_schedule: "0 0 * * *",
+      measurement_schedule: "*/10 * * * *",
+      upload_schedule: "0 */3 * * *",
       notification_threshold: "PT24H",
     },
     connected: 2,
@@ -84,8 +85,8 @@ describe("DeviceListItem", () => {
     });
   });
 
-  // Test rendering of last seen information when device is connected
-  it("renders last seen information when device is connected", async () => {
+  // The time of the latest upload, in the e-ink screen's word ("verstuurd")
+  it("renders when the device last sent data", async () => {
     const { getByText } = render(
       <MockNavigationContainer>
         <DeviceListItem {...mockProps} />
@@ -93,8 +94,21 @@ describe("DeviceListItem", () => {
     );
 
     await waitFor(() => {
-      const expectedLastSeenText = "screens.device_overview.device_list.device_info.last_seen";
-      expect(getByText(expectedLastSeenText)).toBeTruthy();
+      expect(getByText("screens.device_overview.device_list.device_info.sent")).toBeTruthy();
+    });
+  });
+
+  it("renders the measurement and upload interval", async () => {
+    const { getByTestId } = render(
+      <MockNavigationContainer>
+        <DeviceListItem {...mockProps} />
+      </MockNavigationContainer>
+    );
+
+    await waitFor(() => {
+      expect(getByTestId("device-intervals").props.children).toBe(
+        "screens.device_overview.device_list.device_info.interval_split"
+      );
     });
   });
 

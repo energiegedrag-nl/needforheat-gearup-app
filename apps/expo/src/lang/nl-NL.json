@@ -25,8 +25,15 @@
       },
       "device_list": {
         "device_info": {
-          "last_seen": "Laatst gezien op {{date}}",
-          "no_data": "Nog geen data ontvangen"
+          "no_data": "Nog geen data ontvangen",
+          "sent": "Verstuurd {{date}}",
+          "activated": "Geactiveerd {{date}}, nog niets verstuurd",
+          "interval_split": "Meet elke {{measure}}, verstuurt elke {{upload}}",
+          "interval_same": "Meet en verstuurt elke {{upload}}",
+          "interval_upload": "Verstuurt elke {{upload}}",
+          "interval_minutes": "{{count}} min",
+          "interval_hours": "{{count}} uur",
+          "interval_days": "dag"
         },
         "reset_device": "Wifi opnieuw",
         "empty_collection": "Er is geen lijst met bronnen gevonden voor deze campagne of er is geen internet/wifi.",
@@ -246,7 +253,9 @@
         "yes": "ja",
         "no": "nee",
         "thermal_inertia": "Thermische inertie (τ)",
-        "time_zone": "Tijdzone"
+        "time_zone": "Tijdzone",
+        "sent_next": "Verstuurd {{sent}}. Wat het apparaat daarna meet, komt bij de volgende upload, rond {{next}}.",
+        "sent_only": "Verstuurd {{sent}}."
       },
       "energy_query": {
         "information_screen": {

@@ -9,6 +9,8 @@ import useEnergyQuery from "@/hooks/energyquery/useEnergyQuery";
 import usePropertyLabels from "@/hooks/propertylabels/usePropertyLabels";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useMeasurements from "@/hooks/upload/useMeasurements";
+import useIntervalText from "@/hooks/useIntervalText";
+import { nextUploadAfter } from "@/lib/schedule";
 import { screenRows, TAU } from "@/lib/units/rows";
 import { formatValue, splitPropertyName } from "@/lib/units/units";
 import { HomeStackParamList } from "@/types/navigation";
@@ -32,7 +34,7 @@ const FALLBACK_LABELS: Record<string, string> = {
 };
 
 export default function UploadedDataScreen({ navigation, route }: UploadedDataScreenProps) {
-  const { source, name } = route.params;
+  const { source, name, latestUpload, uploadSchedule, measurementSchedule } = route.params;
   const isDevice = source === "device";
   const [options] = useState(() =>
     isDevice ? { start: dayjs().subtract(DEVICE_DAYS, "d").format("YYYY-MM-DD HH:mm:ss.SSS") } : {}
@@ -53,6 +55,11 @@ export default function UploadedDataScreen({ navigation, route }: UploadedDataSc
   const latest = rows.length ? Math.max(...rows.map(m => m.time)) : undefined;
   const when = isDevice ? latest : query?.activated_at ?? latest;
   const subtitle = isDevice ? "latest_at" : "sent_at";
+  // A device may measure more often than it uploads: what it measured after its latest upload is still on the device.
+  const sentAt = isDevice && latestUpload && latestUpload > 0 ? toLocalDateTime(latestUpload) : undefined;
+  const nextAt = sentAt ? nextUploadAfter(uploadSchedule, sentAt) : undefined;
+  const intervalText = useIntervalText()(measurementSchedule, uploadSchedule);
+  const clock = (d: Date) => d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
   return (
     <Box padded style={{ flex: 1 }}>
@@ -63,6 +70,21 @@ export default function UploadedDataScreen({ navigation, route }: UploadedDataSc
             })
           : ""}
       </Text>
+      {sentAt ? (
+        <Text style={style.subtitle} testID="uploaded-schedule">
+          {t(
+            nextAt && nextAt.getTime() > Date.now()
+              ? "screens.home_stack.uploaded_screen.sent_next"
+              : "screens.home_stack.uploaded_screen.sent_only",
+            {
+              sent: readableDateTime(sentAt, locale),
+              next: nextAt ? clock(nextAt) : "",
+            }
+          )}
+          {intervalText ? `
+${intervalText}` : ""}
+        </Text>
+      ) : null}
       {isLoading ? (
         <ActivityIndicator color={theme.colors.tint} style={{ marginTop: theme.spacing.lg }} />
       ) : rows.length === 0 ? (

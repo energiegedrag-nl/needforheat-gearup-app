@@ -25,8 +25,15 @@
       },
       "device_list": {
         "device_info": {
-          "last_seen": "Last seen at {{date}}",
-          "no_data": "No data received yet"
+          "no_data": "No data received yet",
+          "sent": "Sent {{date}}",
+          "activated": "Activated {{date}}, nothing sent yet",
+          "interval_split": "Measures every {{measure}}, sends every {{upload}}",
+          "interval_same": "Measures and sends every {{upload}}",
+          "interval_upload": "Sends every {{upload}}",
+          "interval_minutes": "{{count}} min",
+          "interval_hours": "{{count}} h",
+          "interval_days": "day"
         },
         "reset_device": "Wi-Fi again",
         "empty_collection": "No items found for this campaign or there is no internet/Wi-Fi.",
@@ -246,7 +253,9 @@
         "yes": "yes",
         "no": "no",
         "thermal_inertia": "Thermal inertia (τ)",
-        "time_zone": "Time zone"
+        "time_zone": "Time zone",
+        "sent_next": "Sent {{sent}}. What the device measures after that arrives with the next upload, around {{next}}.",
+        "sent_only": "Sent {{sent}}."
       },
       "energy_query": {
         "information_screen": {

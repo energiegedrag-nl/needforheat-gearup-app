@@ -9,7 +9,8 @@ export default function useDeviceActivate() {
     mutationFn: activateDevice,
     onSuccess: args => {
       // Invalidate the devices query to trigger a refetch
-      queryClient.invalidateQueries(["devices"]);
+      // The list only (exact), not ["devices", name]: see ProvisionScreen.
+      queryClient.invalidateQueries(["devices"], { exact: true });
     },
   });
 }

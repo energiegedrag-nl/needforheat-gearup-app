@@ -92,7 +92,9 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
   // The device list must show the new state at once (activated, latest upload, the intervals the new firmware
   // reports), not after a pull-down refresh: these queries are not stale yet when the user comes back.
   const refreshDeviceData = () => {
-    queryClient.invalidateQueries(["devices"]);
+    // Only the list (exact): ["devices", name] belongs to the activation screen, still mounted below this one; a
+    // refetch there runs its onSuccess again and navigates back to the Bluetooth search (4-12).
+    queryClient.invalidateQueries(["devices"], { exact: true });
     queryClient.invalidateQueries(["device-intervals"]);
   };
   useEffect(() => {

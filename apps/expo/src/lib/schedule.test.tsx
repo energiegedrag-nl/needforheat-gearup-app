@@ -15,21 +15,21 @@ describe("schedules", () => {
     expect(intervalMinutes("not a cron", from)).toBeUndefined();
   });
 
-  it("expects the next upload one interval after the latest, in the device's own rhythm", () => {
-    const latest = new Date(2026, 11, 4, 12, 7);
-    expect(nextUploadAfter("*/10 * * * *", latest)).toEqual(new Date(2026, 11, 4, 12, 17));
-    expect(nextUploadAfter("0 */3 * * *", latest)).toEqual(new Date(2026, 11, 4, 15, 7));
+  it("expects the next upload at the next clock time of the schedule", () => {
+    const latest = new Date(2026, 11, 4, 12, 4);
+    expect(nextUploadAfter("*/10 * * * *", latest)).toEqual(new Date(2026, 11, 4, 12, 10));
+    expect(nextUploadAfter("0 */3 * * *", latest)).toEqual(new Date(2026, 11, 4, 15, 0));
     expect(nextUploadAfter(undefined, latest)).toBeUndefined();
   });
 
-  it("counts missed uploads after one measurement interval of grace", () => {
-    const latest = new Date(2026, 11, 4, 12, 7);
+  it("counts a missed upload only one measurement interval after its clock time", () => {
+    const latest = new Date(2026, 11, 4, 12, 4);
     const at = (h: number, m: number) => new Date(2026, 11, 4, h, m);
-    expect(missedUploads(latest, at(15, 10), 180, 10)).toBe(0);
-    expect(missedUploads(latest, at(15, 18), 180, 10)).toBe(1);
-    expect(missedUploads(latest, at(21, 18), 180, 10)).toBe(3);
-    expect(missedUploads(latest, at(12, 18), 10)).toBe(1);
-    expect(missedUploads(new Date(2026, 0, 1), at(12, 0), 10)).toBe(10);
+    expect(missedUploads("0 */3 * * *", latest, at(15, 9), 10)).toBe(0);
+    expect(missedUploads("0 */3 * * *", latest, at(15, 10), 10)).toBe(1);
+    expect(missedUploads("0 */3 * * *", latest, at(21, 30), 10)).toBe(3);
+    expect(missedUploads("*/10 * * * *", new Date(2026, 0, 1), at(12, 0))).toBe(10);
+    expect(missedUploads("not a cron", latest, at(13, 0))).toBeUndefined();
   });
 
   it("names an interval in its largest whole unit", () => {

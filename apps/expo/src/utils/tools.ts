@@ -70,7 +70,7 @@ export const toLocalDateTime = (unixTime: number | undefined | null): Date | und
 
 /**
  * Missed uploads of a data source (0 = on time, at most 10), -2 when past its notification threshold, -1 without a
- * valid upload schedule. Counted in the device's own rhythm from its latest upload (lib/schedule).
+ * valid upload schedule. Counted in scheduled clock times after its latest upload (lib/schedule).
  */
 export function checkMissedUpload(item: AllDataSourcesResponse): number {
   const latestUpload =
@@ -83,7 +83,10 @@ export function checkMissedUpload(item: AllDataSourcesResponse): number {
   const uploadMinutes = intervalMinutes(item.data_source?.upload_schedule, latestUpload);
   if (!uploadMinutes) return -1;
   const graceMinutes = intervalMinutes(item.data_source?.measurement_schedule, latestUpload) ?? 0;
-  return missedUploads(latestUpload, new Date(), uploadMinutes, Math.min(graceMinutes, uploadMinutes));
+  return (
+    missedUploads(item.data_source?.upload_schedule, latestUpload, new Date(), Math.min(graceMinutes, uploadMinutes)) ??
+    -1
+  );
 }
 
 export function checkStatus(

@@ -7,23 +7,43 @@ import cronParser from "cron-parser";
  */
 
 /**
- * A device uploads one upload interval after its previous upload, in its own rhythm, not at the clock times a cron
- * expression names (a device that started at 12:07 with "every 3 hours" sends at 15:07, not at 15:00). So the
- * schedule only gives the interval; the next upload is the latest upload plus that interval.
+ * A device uploads at the clock times of its upload schedule ("0 */3 * * *": 12:00, 15:00, ...), each device a
+ * fixed few minutes later so they do not all send at once (generic firmware #batch/#upload). The next upload is
+ * the first scheduled time after the latest upload; the device's own offset is covered by the grace in
+ * missedUploads.
  */
 export function nextUploadAfter(cron: string | null | undefined, latestUpload: Date): Date | undefined {
-  const minutes = intervalMinutes(cron, latestUpload);
-  return minutes ? new Date(latestUpload.getTime() + minutes * 60000) : undefined;
+  if (!cron) return undefined;
+  try {
+    return cronParser.parseExpression(cron, { currentDate: latestUpload }).next().toDate();
+  } catch {
+    return undefined;
+  }
 }
 
 /**
- * Missed uploads since the latest one, at most `cap`. A device sends after it measured, so an upload counts as
- * missed only after one more `graceMinutes` (its measurement interval).
+ * Scheduled uploads missed since the latest upload, at most `cap`. A slot counts as missed only `graceMinutes`
+ * after its clock time (the device's offset and the time to measure and send: one measurement interval).
  */
-export function missedUploads(latestUpload: Date, now: Date, uploadMinutes: number, graceMinutes = 0, cap = 10): number {
-  const late = now.getTime() - latestUpload.getTime() - graceMinutes * 60000;
-  if (late < uploadMinutes * 60000) return 0;
-  return Math.min(cap, Math.floor(late / (uploadMinutes * 60000)));
+export function missedUploads(
+  cron: string | null | undefined,
+  latestUpload: Date,
+  now: Date,
+  graceMinutes = 0,
+  cap = 10
+): number | undefined {
+  if (!cron) return undefined;
+  try {
+    const it = cronParser.parseExpression(cron, { currentDate: latestUpload });
+    let missed = 0;
+    while (missed < cap) {
+      if (it.next().toDate().getTime() + graceMinutes * 60000 > now.getTime()) break;
+      missed++;
+    }
+    return missed;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

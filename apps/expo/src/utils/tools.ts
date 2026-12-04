@@ -4,7 +4,7 @@ import { DateTime, Duration } from "luxon";
 import { getTimeZone } from "./timezone";
 
 import { ManualTheme, withManualTheme } from "@/lib/manualLinks";
-import { intervalMinutes, missedUploads } from "@/lib/schedule";
+import { deviceSchedule, intervalMinutes, missedUploads, ReportedIntervals } from "@/lib/schedule";
 
 import { Maybe } from "@/types";
 import { AllDataSourcesResponse, DataSourceListType, DataSourceType, cloudFeedsResponse } from "@/types/api";
@@ -72,7 +72,7 @@ export const toLocalDateTime = (unixTime: number | undefined | null): Date | und
  * Missed uploads of a data source (0 = on time, at most 10), -2 when past its notification threshold, -1 without a
  * valid upload schedule. Counted in scheduled clock times after its latest upload (lib/schedule).
  */
-export function checkMissedUpload(item: AllDataSourcesResponse): number {
+export function checkMissedUpload(item: AllDataSourcesResponse, reported?: ReportedIntervals): number {
   const latestUpload =
     item.latest_upload && item.latest_upload > 0 ? toLocalDateTime(item.latest_upload) : toLocalDateTime(item.activated_at);
   if (!latestUpload) return -1;
@@ -80,12 +80,19 @@ export function checkMissedUpload(item: AllDataSourcesResponse): number {
   const threshold = item.data_source?.notification_threshold;
   if (threshold && DateTime.now() >= DateTime.fromJSDate(latestUpload).plus(Duration.fromISO(threshold))) return -2;
 
-  const uploadMinutes = intervalMinutes(item.data_source?.upload_schedule, latestUpload);
+  const schedule = deviceSchedule(item.data_source?.measurement_schedule, item.data_source?.upload_schedule, reported);
+  const uploadMinutes = intervalMinutes(schedule.upload, latestUpload);
   if (!uploadMinutes) return -1;
-  const graceMinutes = intervalMinutes(item.data_source?.measurement_schedule, latestUpload) ?? 0;
+  const graceMinutes = intervalMinutes(schedule.measurement, latestUpload) ?? 0;
   return (
-    missedUploads(item.data_source?.upload_schedule, latestUpload, new Date(), Math.min(graceMinutes, uploadMinutes)) ??
-    -1
+    missedUploads(
+      schedule.upload,
+      latestUpload,
+      new Date(),
+      Math.min(graceMinutes, uploadMinutes),
+      10,
+      schedule.offsetMinutes
+    ) ?? -1
   );
 }
 

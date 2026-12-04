@@ -255,7 +255,10 @@
         "thermal_inertia": "Thermal inertia (τ)",
         "time_zone": "Time zone",
         "sent_next": "Sent {{sent}}. What the device measures after that arrives with the next upload, around {{next}}.",
-        "sent_only": "Sent {{sent}}."
+        "sent_only": "Sent {{sent}}.",
+        "and": "and",
+        "late_expect": "An upload was missed. On battery the module tries again after {{retries}}, and in any case at {{next}}; on mains power every {{measure}}. Then it sends what it kept. Still nothing by {{deadline}}? Check the module's Status menu or press Nu meten.",
+        "late_expect_slot": "An upload was missed. The module tries again, in any case at {{next}}, and then sends what it kept. Still nothing by {{deadline}}? Check the module's Status menu or press Nu meten."
       },
       "energy_query": {
         "information_screen": {

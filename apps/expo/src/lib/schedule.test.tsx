@@ -1,6 +1,15 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { formatInterval, intervalKind, intervalMinutes, missedUploads, nextUploadAfter } from "./schedule";
+import {
+  cronForInterval,
+  deviceSchedule,
+  formatInterval,
+  intervalKind,
+  intervalMinutes,
+  missedUploads,
+  nextUploadAfter,
+  retryWaits,
+} from "./schedule";
 
 const words = { minutes: (n: number) => `${n} min`, hours: (n: number) => `${n} uur`, days: (n: number) => `${n} dag` };
 
@@ -45,5 +54,33 @@ describe("schedules", () => {
     expect(intervalKind(10, 10)).toBe("same");
     expect(intervalKind(undefined, 10)).toBe("upload");
     expect(intervalKind(10, undefined)).toBeUndefined();
+  });
+
+  it("uses the intervals and offset a device reports", () => {
+    expect(cronForInterval(600)).toBe("*/10 * * * *");
+    expect(cronForInterval(10800)).toBe("0 */3 * * *");
+    expect(cronForInterval(86400)).toBe("0 0 * * *");
+    expect(cronForInterval(700)).toBeUndefined();
+    expect(cronForInterval(undefined)).toBeUndefined();
+    const fallback = deviceSchedule("*/10 * * * *", "0 */3 * * *", {});
+    expect(fallback).toEqual({ measurement: "*/10 * * * *", upload: "0 */3 * * *", offsetMinutes: 0 });
+    const own = deviceSchedule("*/10 * * * *", "*/10 * * * *", { measureS: 600, uploadS: 10800, offsetS: 420 });
+    expect(own).toEqual({ measurement: "*/10 * * * *", upload: "0 */3 * * *", offsetMinutes: 7 });
+  });
+
+  it("expects the upload at the slot plus the offset", () => {
+    const sent = new Date(2026, 11, 4, 12, 7);
+    expect(nextUploadAfter("0 */3 * * *", sent, 7)).toEqual(new Date(2026, 11, 4, 15, 7));
+    expect(nextUploadAfter("0 */3 * * *", new Date(2026, 11, 4, 12, 3), 7)).toEqual(new Date(2026, 11, 4, 12, 7));
+    // Missed only one measurement interval after 15:07.
+    expect(missedUploads("0 */3 * * *", sent, new Date(2026, 11, 4, 15, 16), 10, 10, 7)).toBe(0);
+    expect(missedUploads("0 */3 * * *", sent, new Date(2026, 11, 4, 15, 18), 10, 10, 7)).toBe(1);
+  });
+
+  it("follows the firmware's retry rule", () => {
+    expect(retryWaits(10, 180)).toEqual([10, 20, 40, 80]);
+    expect(retryWaits(10, 60)).toEqual([10, 20]);
+    expect(retryWaits(10, 10)).toEqual([]);
+    expect(retryWaits(undefined, 180)).toEqual([]);
   });
 });

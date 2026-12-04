@@ -255,7 +255,10 @@
         "thermal_inertia": "Thermische inertie (τ)",
         "time_zone": "Tijdzone",
         "sent_next": "Verstuurd {{sent}}. Wat het apparaat daarna meet, komt bij de volgende upload, rond {{next}}.",
-        "sent_only": "Verstuurd {{sent}}."
+        "sent_only": "Verstuurd {{sent}}.",
+        "and": "en",
+        "late_expect": "Een upload is gemist. Op batterij probeert de module het opnieuw na {{retries}}, en in elk geval om {{next}}; op netstroom elke {{measure}}. Daarna stuurt hij wat hij bewaard heeft. Om {{deadline}} nog niets? Kijk dan in het Status-menu van de module of druk op Nu meten.",
+        "late_expect_slot": "Een upload is gemist. De module probeert het opnieuw, in elk geval om {{next}}, en stuurt dan wat hij bewaard heeft. Om {{deadline}} nog niets? Kijk dan in het Status-menu van de module of druk op Nu meten."
       },
       "energy_query": {
         "information_screen": {

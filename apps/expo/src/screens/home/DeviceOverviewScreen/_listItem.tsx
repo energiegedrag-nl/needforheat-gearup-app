@@ -11,11 +11,12 @@ import Icon from "react-native-vector-icons/Ionicons";
 
 import TimeProgressBar from "./timeProgressBar";
 
+import useDeviceIntervals from "@/hooks/device/useDeviceIntervals";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useIntervalText from "@/hooks/useIntervalText";
 import useOpenManualPage from "@/hooks/useOpenManualPage";
 import { MANUAL_NAMES_STALE_TIME_MS } from "@/lib/queryCache/policy";
-import { nextUploadAfter } from "@/lib/schedule";
+import { deviceSchedule, nextUploadAfter } from "@/lib/schedule";
 import { AllDataSourcesResponse, DataSourceType } from "@/types/api";
 import { HomeStackParamList } from "@/types/navigation";
 import {
@@ -47,7 +48,11 @@ export default function DeviceListItem(props: WifiNetworkListItemProps) {
   const CompleteURL = getManualUrl(item.data_source as DataSourceType);
   const [missed, setMissed] = useState(0);
   const [timeToUpload, setTimeToUpload] = useState<string>();
-  const intervalText = useIntervalText()(item.data_source?.measurement_schedule, item.data_source?.upload_schedule);
+  // What the device reports itself (intervals, upload offset), else its data source type's schedules.
+  const isConnectedDevice = item.data_source?.category === "device_type" && item.connected === 2;
+  const { data: reported } = useDeviceIntervals(item.name, isConnectedDevice);
+  const schedule = deviceSchedule(item.data_source?.measurement_schedule, item.data_source?.upload_schedule, reported);
+  const intervalText = useIntervalText()(schedule.measurement, schedule.upload);
 
   const locales: Record<string, Locale> = {
     "en-US": enUS,
@@ -173,7 +178,7 @@ export default function DeviceListItem(props: WifiNetworkListItemProps) {
     const timeNow = DateTime.fromISO(now);
     if (!latestUpload) return "0/0";
 
-    const scheduledTime = nextUploadAfter(item.data_source?.upload_schedule, latestUpload);
+    const scheduledTime = nextUploadAfter(schedule.upload, latestUpload, schedule.offsetMinutes);
     if (!scheduledTime) return "0/0";
     // Minutes until the next upload
     const timeToUpload = Math.ceil((scheduledTime.getTime() - timeNow.toMillis()) / (1000 * 60));
@@ -184,14 +189,14 @@ export default function DeviceListItem(props: WifiNetworkListItemProps) {
 
   function updateMonitoring() {
     setTimeToUpload(checkNextUpload(item));
-    setMissed(checkMissedUpload(item));
+    setMissed(checkMissedUpload(item, reported));
   }
 
   useEffect(() => {
     if (item.latest_upload || item.activated_at) {
       updateMonitoring();
     }
-  }, [item, timeToUpload, missed]);
+  }, [item, reported, timeToUpload, missed]);
 
   const handleTimePassedByMinute = () => {
     if (item.latest_upload || item.activated_at) {

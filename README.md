@@ -74,7 +74,7 @@ For adding or updating a language or translation see [Translating - Getting Star
 
 ### **Ready but not field tested:**
 - **Data source list and monitoring**
-  - The campaign's list of data sources to complete, with progress, and per source whether data arrives on time or late (from its upload schedule), with a local notification when a source is late. Per source it shows when it last sent data, how often it measures and how often it sends ("measures every 10 min, sends every 3 h", from the server's measurement and upload schedule), and on the device's data screen when the measurements taken since then are expected.
+  - The campaign's list of data sources to complete, with progress, and per source whether data arrives on time or late (from its upload schedule), with a local notification when a source is late. Per source it shows when it last sent data, how often it measures and how often it sends ("measures every 10 min, sends every 3 h"): from the intervals and upload offset the device reports itself, else from the server's schedules for its type. On the device's data screen it shows when the measurements taken since then are expected, and after a missed upload when the module tries again and by when data should be back. After pairing a device the list refreshes at once.
   - Tap a connected device to see its latest measurements.
   - The last known data is shown at once from a local cache, while new data is fetched.
 - **Energy queries**

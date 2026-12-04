@@ -7,30 +7,23 @@ import cronParser from "cron-parser";
  */
 
 /**
- * A field "0" in the server's cron expression means "at the minute/hour/... of the latest upload": the
- * schedule runs relative to the device's own rhythm, not to the clock. Fill those fields in from `anchor`.
+ * A device uploads one upload interval after its previous upload, in its own rhythm, not at the clock times a cron
+ * expression names (a device that started at 12:07 with "every 3 hours" sends at 15:07, not at 15:00). So the
+ * schedule only gives the interval; the next upload is the latest upload plus that interval.
  */
-export function anchoredCron(cron: string, anchor: Date): string {
-  const parts = cron.trim().split(/\s+/);
-  if (parts.length !== 5 || !parts.includes("0")) return cron;
-  const [minute, hour, dayOfMonth, month, dayOfWeek] = parts;
-  return [
-    minute === "0" ? anchor.getMinutes().toString() : minute,
-    hour === "0" ? anchor.getHours().toString() : hour,
-    dayOfMonth === "0" ? anchor.getDate().toString() : dayOfMonth,
-    month === "0" ? (anchor.getMonth() + 1).toString() : month,
-    dayOfWeek === "0" ? anchor.getDay().toString() : dayOfWeek,
-  ].join(" ");
+export function nextUploadAfter(cron: string | null | undefined, latestUpload: Date): Date | undefined {
+  const minutes = intervalMinutes(cron, latestUpload);
+  return minutes ? new Date(latestUpload.getTime() + minutes * 60000) : undefined;
 }
 
-/** The first scheduled upload after `latestUpload`, or undefined without a valid schedule. */
-export function nextUploadAfter(cron: string | null | undefined, latestUpload: Date): Date | undefined {
-  if (!cron) return undefined;
-  try {
-    return cronParser.parseExpression(anchoredCron(cron, latestUpload), { currentDate: latestUpload }).next().toDate();
-  } catch {
-    return undefined;
-  }
+/**
+ * Missed uploads since the latest one, at most `cap`. A device sends after it measured, so an upload counts as
+ * missed only after one more `graceMinutes` (its measurement interval).
+ */
+export function missedUploads(latestUpload: Date, now: Date, uploadMinutes: number, graceMinutes = 0, cap = 10): number {
+  const late = now.getTime() - latestUpload.getTime() - graceMinutes * 60000;
+  if (late < uploadMinutes * 60000) return 0;
+  return Math.min(cap, Math.floor(late / (uploadMinutes * 60000)));
 }
 
 /**

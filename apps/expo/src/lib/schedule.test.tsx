@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { anchoredCron, formatInterval, intervalKind, intervalMinutes, nextUploadAfter } from "./schedule";
+import { formatInterval, intervalKind, intervalMinutes, missedUploads, nextUploadAfter } from "./schedule";
 
 const words = { minutes: (n: number) => `${n} min`, hours: (n: number) => `${n} uur`, days: (n: number) => `${n} dag` };
 
@@ -15,13 +15,21 @@ describe("schedules", () => {
     expect(intervalMinutes("not a cron", from)).toBeUndefined();
   });
 
-  it("runs a schedule with 0 fields from the latest upload", () => {
+  it("expects the next upload one interval after the latest, in the device's own rhythm", () => {
     const latest = new Date(2026, 11, 4, 12, 7);
-    expect(anchoredCron("0 */3 * * *", latest)).toBe("7 */3 * * *");
-    expect(anchoredCron("*/10 * * * *", latest)).toBe("*/10 * * * *");
-    expect(nextUploadAfter("*/10 * * * *", latest)).toEqual(new Date(2026, 11, 4, 12, 10));
+    expect(nextUploadAfter("*/10 * * * *", latest)).toEqual(new Date(2026, 11, 4, 12, 17));
     expect(nextUploadAfter("0 */3 * * *", latest)).toEqual(new Date(2026, 11, 4, 15, 7));
     expect(nextUploadAfter(undefined, latest)).toBeUndefined();
+  });
+
+  it("counts missed uploads after one measurement interval of grace", () => {
+    const latest = new Date(2026, 11, 4, 12, 7);
+    const at = (h: number, m: number) => new Date(2026, 11, 4, h, m);
+    expect(missedUploads(latest, at(15, 10), 180, 10)).toBe(0);
+    expect(missedUploads(latest, at(15, 18), 180, 10)).toBe(1);
+    expect(missedUploads(latest, at(21, 18), 180, 10)).toBe(3);
+    expect(missedUploads(latest, at(12, 18), 10)).toBe(1);
+    expect(missedUploads(new Date(2026, 0, 1), at(12, 0), 10)).toBe(10);
   });
 
   it("names an interval in its largest whole unit", () => {

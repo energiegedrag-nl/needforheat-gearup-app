@@ -1,10 +1,10 @@
 import { MANUAL_URL } from "@env";
-import cronParser from "cron-parser";
 import { DateTime, Duration } from "luxon";
 
 import { getTimeZone } from "./timezone";
 
 import { ManualTheme, withManualTheme } from "@/lib/manualLinks";
+import { intervalMinutes, missedUploads } from "@/lib/schedule";
 
 import { Maybe } from "@/types";
 import { AllDataSourcesResponse, DataSourceListType, DataSourceType, cloudFeedsResponse } from "@/types/api";
@@ -68,46 +68,22 @@ export const toLocalDateTime = (unixTime: number | undefined | null): Date | und
   }
 };
 
+/**
+ * Missed uploads of a data source (0 = on time, at most 10), -2 when past its notification threshold, -1 without a
+ * valid upload schedule. Counted in the device's own rhythm from its latest upload (lib/schedule).
+ */
 export function checkMissedUpload(item: AllDataSourcesResponse): number {
-  let latestUploadString =
-    item.latest_upload && item.latest_upload > 0
-      ? toLocalDateTime(item.latest_upload)
-      : toLocalDateTime(item.activated_at) ?? "";
-  if (!latestUploadString) latestUploadString = "";
+  const latestUpload =
+    item.latest_upload && item.latest_upload > 0 ? toLocalDateTime(item.latest_upload) : toLocalDateTime(item.activated_at);
+  if (!latestUpload) return -1;
 
-  const timeNow = new Date();
-  const cronExpression = item.data_source?.upload_schedule ? item.data_source.upload_schedule : "";
-  const notificationThresholdDurationISO = item.data_source?.notification_threshold;
+  const threshold = item.data_source?.notification_threshold;
+  if (threshold && DateTime.now() >= DateTime.fromJSDate(latestUpload).plus(Duration.fromISO(threshold))) return -2;
 
-  try {
-    const intervalIterator = cronParser.parseExpression(cronExpression, { currentDate: latestUploadString });
-    let missedIntervals = 0;
-    let upToDate = false;
-
-    // Convert ISO 8601 duration to Luxon Duration
-    if (notificationThresholdDurationISO) {
-      const thresholdTime = DateTime.fromJSDate(new Date(latestUploadString.toString())).plus(
-        Duration.fromISO(notificationThresholdDurationISO)
-      );
-
-      // Check if the current time has passed the threshold time
-      if (DateTime.now() >= thresholdTime) return -2;
-    }
-
-    while (!upToDate && intervalIterator.hasNext() && missedIntervals < 10) {
-      const nextInterval = intervalIterator.next().toDate();
-      if (nextInterval.getTime() === timeNow.getTime()) break;
-      if (nextInterval.getTime() < timeNow.getTime()) {
-        missedIntervals++;
-      } else {
-        upToDate = true;
-      }
-    }
-    return missedIntervals;
-  } catch (error) {
-    console.error("Error parsing cron expression:", error);
-    return -1;
-  }
+  const uploadMinutes = intervalMinutes(item.data_source?.upload_schedule, latestUpload);
+  if (!uploadMinutes) return -1;
+  const graceMinutes = intervalMinutes(item.data_source?.measurement_schedule, latestUpload) ?? 0;
+  return missedUploads(latestUpload, new Date(), uploadMinutes, Math.min(graceMinutes, uploadMinutes));
 }
 
 export function checkStatus(

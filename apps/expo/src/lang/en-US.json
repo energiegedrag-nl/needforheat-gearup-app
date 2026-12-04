@@ -514,7 +514,7 @@
     },
     "manual_content": {
       "loading": "Loading manual...",
-      "error": "The manual could not be loaded. Contact the device manufacturer for more information or continue at your own risk."
+      "error": "The manual could not be loaded. Contact the device manufacturer for more information or press Connect to continue anyway."
     },
     "status_indicator": {
       "loading": "Loading...\nPlease make sure you have an internet connection available.",

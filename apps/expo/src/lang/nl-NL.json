@@ -515,7 +515,7 @@
     },
     "manual_content": {
       "loading": "Handleiding laden...",
-      "error": "De handleiding kon niet worden geladen. Neem contact op met de maker van het meetapparaatje en/of de helpdesk voor meer informatie of ga verder op eigen risico."
+      "error": "De handleiding kon niet worden geladen. Neem contact op met de maker van het meetapparaatje en/of de helpdesk voor meer informatie of druk op Verbinden om toch verder te gaan."
     },
     "status_indicator": {
       "loading": "Aan het laden...\n Zorg ervoor dat u een internetverbinding heeft.",

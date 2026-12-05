@@ -3,6 +3,7 @@ import { format, isSameDay } from "date-fns";
 import { enUS, nl } from "date-fns/locale";
 import { View } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
+import MaterialIcon from "react-native-vector-icons/MaterialIcons";
 
 import useTranslation from "@/hooks/translation/useTranslation";
 import { BatteryStatus, batteryAmount, batteryNeedsAttention } from "@/lib/battery";
@@ -27,7 +28,9 @@ function batteryIcon(status: BatteryStatus): string {
 }
 
 /**
- * One compact row of icons with short values, instead of three sentences: ☁✓ za 09:00 · ⏱ 10 min ☁↑ 3 uur · 🔋 ±4 d.
+ * One compact row of icons with short values, read as a sentence: measures every 10 min (ruler), sends every 3 hours
+ * (cloud up), last sent 09:00 (cloud with a tick), battery ±4 d. The ruler means "measuring" here and on the device's
+ * screen (Material Symbols "straighten", next to the time of the latest measurement).
  * With a day or less of battery left, a short line with what to do follows (orange). The full sentences stay
  * available to screen readers.
  */
@@ -85,22 +88,22 @@ export default function StatusRow({ sentAt, measurementSchedule, uploadSchedule,
   return (
     <View accessible accessibilityLabel={accessible} testID="device-status-row">
       <View style={style.row}>
-        {sentText ? (
-          <View style={style.item}>
-            <Icon name="cloud-done-outline" size={ICON_SIZE} color={theme.colors.grey2} />
-            <Text style={style.text}>{sentText}</Text>
-          </View>
-        ) : null}
-        {kind === "split" && measure ? (
+        {kind && measure ? (
           <View style={style.item} testID="device-intervals">
-            <Icon name="timer-outline" size={ICON_SIZE} color={theme.colors.grey2} />
+            <MaterialIcon name="straighten" size={ICON_SIZE + 2} color={theme.colors.grey2} />
             <Text style={style.text}>{formatInterval(measure, words)}</Text>
           </View>
         ) : null}
         {kind && upload ? (
-          <View style={style.item} testID={kind === "split" ? undefined : "device-intervals"}>
+          <View style={style.item} testID={measure ? undefined : "device-intervals"}>
             <Icon name="cloud-upload-outline" size={ICON_SIZE} color={theme.colors.grey2} />
             <Text style={style.text}>{formatInterval(upload, words)}</Text>
+          </View>
+        ) : null}
+        {sentText ? (
+          <View style={style.item}>
+            <Icon name="cloud-done-outline" size={ICON_SIZE} color={theme.colors.grey2} />
+            <Text style={style.text}>{sentText}</Text>
           </View>
         ) : null}
         {battery && (batteryText || battery.level === "usb") ? (

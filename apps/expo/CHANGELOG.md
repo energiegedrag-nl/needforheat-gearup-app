@@ -1,3 +1,24 @@
+# [4.4.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.3.0...v4.4.0) (2026-12-05)
+
+
+### Bug Fixes
+
+* **intervals:** comment closed early by a cron expression ([4108cb7](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/4108cb7b8eeabefb2476819fe0cb79c4919b0ef8))
+* **intervals:** next upload and Late in the device's own rhythm, not at cron clock times ([51584cb](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/51584cb743f3e39f1e90551c60768bc39d83562d))
+* **intervals:** uploads at the clock times of the upload schedule, as the firmware will send them ([39dde20](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/39dde2012f0ac6cb8e883484667cf57cc5c807fa))
+* **list:** pulling down also refreshes the data source names, battery and intervals ([54d5d7a](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/54d5d7ae0eb76300de0731100afea8e4951d4e08))
+* **manual:** show the manual error instead of the server's error page ([37ec710](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/37ec71087db72dd6bd9332523f14c77eec938c10))
+* **provision:** after pairing, refresh only the device list, not the activation screen's device query ([6501e7b](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/6501e7b38febee5fc11e166be7097f51c03e731a))
+
+
+### Features
+
+* **battery:** show how long a device's battery lasts, warn and notify when a day or less is left ([5c722b2](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/5c722b2e917e04b61387e8a74f8a7824db3a6a1c))
+* **intervals:** expect each device at its own reported intervals and offset; say when data is expected after a missed upload; refresh the list after pairing ([ea75a42](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/ea75a4233f88e4110d5e6ec9c4f60e91488ccd4b))
+* **intervals:** show measurement and upload interval separately, and when newer data is expected ([d52296d](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/d52296d64fd83b16145f08030e7e56150a214682))
+* **list:** one compact row of icons for a device instead of three sentences ([41b396e](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/41b396ed31973dd47b11c75a6d100c2d0170506f))
+* **list:** the ruler (Material "straighten") for measuring, as on the device; order: measure, send, sent, battery ([13d948a](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/13d948a2984a5de7f580c437788b5834e0787486))
+
 # [4.3.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.2.0...v4.3.0) (2026-11-29)
 
 

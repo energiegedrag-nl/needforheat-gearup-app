@@ -41,7 +41,12 @@
           "battery_charging_bbase": "Battery: being topped up from the AAA batteries",
           "battery_days": "±{{count}} days",
           "battery_hours": "±{{count}} hours",
-          "battery_less": "less than {{count}} hours"
+          "battery_less": "less than {{count}} hours",
+          "battery_short_days": "±{{count}} d",
+          "battery_short_hours": "±{{count}} h",
+          "battery_short_less": "<{{count}} h",
+          "battery_action": "Connect the USB power supply",
+          "battery_action_bbase": "Replace the AAA batteries or connect USB"
         },
         "reset_device": "Wi-Fi again",
         "empty_collection": "No items found for this campaign or there is no internet/Wi-Fi.",

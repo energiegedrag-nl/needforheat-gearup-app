@@ -9,13 +9,12 @@ import { useEffect, useState } from "react";
 import { Platform, ToastAndroid, TouchableOpacity, View } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 
+import StatusRow from "./_statusRow";
 import TimeProgressBar from "./timeProgressBar";
 
 import useDeviceBattery from "@/hooks/device/useDeviceBattery";
 import useDeviceIntervals from "@/hooks/device/useDeviceIntervals";
 import useTranslation from "@/hooks/translation/useTranslation";
-import useBatteryText from "@/hooks/useBatteryText";
-import useIntervalText from "@/hooks/useIntervalText";
 import useOpenManualPage from "@/hooks/useOpenManualPage";
 import { MANUAL_NAMES_STALE_TIME_MS } from "@/lib/queryCache/policy";
 import { deviceSchedule, nextUploadAfter } from "@/lib/schedule";
@@ -54,10 +53,8 @@ export default function DeviceListItem(props: WifiNetworkListItemProps) {
   const isConnectedDevice = item.data_source?.category === "device_type" && item.connected === 2;
   const { data: reported } = useDeviceIntervals(item.name, isConnectedDevice);
   const schedule = deviceSchedule(item.data_source?.measurement_schedule, item.data_source?.upload_schedule, reported);
-  const intervalText = useIntervalText()(schedule.measurement, schedule.upload);
   // Battery devices: how long the battery lasts, and what to do when a day or less is left.
   const { data: battery } = useDeviceBattery(item.name, isConnectedDevice);
-  const batteryText = useBatteryText()(battery);
 
   const locales: Record<string, Locale> = {
     "en-US": enUS,
@@ -284,30 +281,22 @@ export default function DeviceListItem(props: WifiNetworkListItemProps) {
             {getNormalName()}
           </ListItem.Title>
           {item.connected === 2 && item.data_source?.category !== "energy_query_type" ? (
-            <ListItem.Subtitle style={[style.listItemSubtitle]}>
-              {item.latest_upload && item.latest_upload > 0
-                ? t("screens.device_overview.device_list.device_info.sent", {
-                    date: formatDateAndTime(toLocalDateTime(item.latest_upload)),
-                  })
-                : item.activated_at
-                ? t("screens.device_overview.device_list.device_info.activated", {
-                    date: formatDateAndTime(toLocalDateTime(item.activated_at)),
-                  })
-                : t("screens.device_overview.device_list.device_info.no_data")}
-            </ListItem.Subtitle>
-          ) : null}
-          {intervalText && item.connected === 2 && item.data_source?.category !== "energy_query_type" ? (
-            <ListItem.Subtitle style={[style.listItemSubtitle, style.intervalText]} testID="device-intervals">
-              {intervalText}
-            </ListItem.Subtitle>
-          ) : null}
-          {batteryText && item.connected === 2 ? (
-            <ListItem.Subtitle
-              style={[style.listItemSubtitle, style.intervalText, batteryText.warn ? { color: theme.colors.warning } : null]}
-              testID="device-battery"
-            >
-              {batteryText.text}
-            </ListItem.Subtitle>
+            item.latest_upload && item.latest_upload > 0 ? (
+              <StatusRow
+                sentAt={toLocalDateTime(item.latest_upload)}
+                measurementSchedule={schedule.measurement}
+                uploadSchedule={schedule.upload}
+                battery={battery}
+              />
+            ) : (
+              <ListItem.Subtitle style={[style.listItemSubtitle]}>
+                {item.activated_at
+                  ? t("screens.device_overview.device_list.device_info.activated", {
+                      date: formatDateAndTime(toLocalDateTime(item.activated_at)),
+                    })
+                  : t("screens.device_overview.device_list.device_info.no_data")}
+              </ListItem.Subtitle>
+            )
           ) : null}
           {timeToUpload && item.connected === 2 && item.data_source?.category !== "energy_query_type" ? (
             <TimeProgressBar

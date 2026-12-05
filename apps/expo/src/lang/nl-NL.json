@@ -41,7 +41,12 @@
           "battery_charging_bbase": "Batterij: wordt bijgeladen uit de AAA-batterijen",
           "battery_days": "±{{count}} dagen",
           "battery_hours": "±{{count}} uur",
-          "battery_less": "minder dan {{count}} uur"
+          "battery_less": "minder dan {{count}} uur",
+          "battery_short_days": "±{{count}} d",
+          "battery_short_hours": "±{{count}} u",
+          "battery_short_less": "<{{count}} u",
+          "battery_action": "Sluit de USB-voeding aan",
+          "battery_action_bbase": "Vervang de AAA-batterijen of sluit USB aan"
         },
         "reset_device": "Wifi opnieuw",
         "empty_collection": "Er is geen lijst met bronnen gevonden voor deze campagne of er is geen internet/wifi.",

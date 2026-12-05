@@ -85,16 +85,18 @@ describe("DeviceListItem", () => {
     });
   });
 
-  // The time of the latest upload, in the e-ink screen's word ("verstuurd")
+  // One compact row of icons; the full sentences (latest upload, intervals) are its label for screen readers.
   it("renders when the device last sent data", async () => {
-    const { getByText } = render(
+    const { getByTestId } = render(
       <MockNavigationContainer>
         <DeviceListItem {...mockProps} />
       </MockNavigationContainer>
     );
 
     await waitFor(() => {
-      expect(getByText("screens.device_overview.device_list.device_info.sent")).toBeTruthy();
+      expect(getByTestId("device-status-row").props.accessibilityLabel).toContain(
+        "screens.device_overview.device_list.device_info.sent"
+      );
     });
   });
 
@@ -106,9 +108,10 @@ describe("DeviceListItem", () => {
     );
 
     await waitFor(() => {
-      expect(getByTestId("device-intervals").props.children).toBe(
+      expect(getByTestId("device-status-row").props.accessibilityLabel).toContain(
         "screens.device_overview.device_list.device_info.interval_split"
       );
+      expect(getByTestId("device-intervals")).toBeTruthy();
     });
   });
 

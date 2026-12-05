@@ -5,11 +5,13 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
 import Box from "@/components/elements/Box";
+import useDeviceBattery from "@/hooks/device/useDeviceBattery";
 import useDeviceIntervals from "@/hooks/device/useDeviceIntervals";
 import useEnergyQuery from "@/hooks/energyquery/useEnergyQuery";
 import usePropertyLabels from "@/hooks/propertylabels/usePropertyLabels";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useMeasurements from "@/hooks/upload/useMeasurements";
+import useBatteryText from "@/hooks/useBatteryText";
 import useIntervalText from "@/hooks/useIntervalText";
 import {
   deviceSchedule,
@@ -71,6 +73,8 @@ export default function UploadedDataScreen({ navigation, route }: UploadedDataSc
   const intervalText = useIntervalText()(schedule.measurement, schedule.upload);
   const clock = (d: Date) => d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
   const lateText = useLateText(schedule, sentAt, clock);
+  const { data: battery } = useDeviceBattery(name, isDevice);
+  const batteryText = useBatteryText()(battery);
 
   return (
     <Box padded style={{ flex: 1 }}>
@@ -99,6 +103,14 @@ ${intervalText}` : ""}
       {lateText ? (
         <Text style={[style.subtitle, { color: theme.colors.warning }]} testID="uploaded-late">
           {lateText}
+        </Text>
+      ) : null}
+      {batteryText ? (
+        <Text
+          style={[style.subtitle, batteryText.warn ? { color: theme.colors.warning } : null]}
+          testID="uploaded-battery"
+        >
+          {batteryText.text}
         </Text>
       ) : null}
       {isLoading ? (

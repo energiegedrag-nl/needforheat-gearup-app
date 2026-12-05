@@ -174,5 +174,9 @@ export default function DataSourceList({
     refetch();
     energyQueries.refetch();
     cloudFeeds.refetch();
+    // Also what each item fetches for itself: names from the manual server (otherwise kept a day), battery, intervals.
+    queryClient.invalidateQueries({ queryKey: ["manual-names"] });
+    queryClient.invalidateQueries({ queryKey: ["device-battery"] });
+    queryClient.invalidateQueries({ queryKey: ["device-intervals"] });
   }
 }

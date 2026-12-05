@@ -5,10 +5,20 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
 import Box from "@/components/elements/Box";
+import useDeviceIntervals from "@/hooks/device/useDeviceIntervals";
 import useEnergyQuery from "@/hooks/energyquery/useEnergyQuery";
 import usePropertyLabels from "@/hooks/propertylabels/usePropertyLabels";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useMeasurements from "@/hooks/upload/useMeasurements";
+import useIntervalText from "@/hooks/useIntervalText";
+import {
+  deviceSchedule,
+  formatInterval,
+  intervalMinutes,
+  missedUploads,
+  nextUploadAfter,
+  retryWaits,
+} from "@/lib/schedule";
 import { screenRows, TAU } from "@/lib/units/rows";
 import { formatValue, splitPropertyName } from "@/lib/units/units";
 import { HomeStackParamList } from "@/types/navigation";
@@ -32,7 +42,7 @@ const FALLBACK_LABELS: Record<string, string> = {
 };
 
 export default function UploadedDataScreen({ navigation, route }: UploadedDataScreenProps) {
-  const { source, name } = route.params;
+  const { source, name, latestUpload, uploadSchedule, measurementSchedule } = route.params;
   const isDevice = source === "device";
   const [options] = useState(() =>
     isDevice ? { start: dayjs().subtract(DEVICE_DAYS, "d").format("YYYY-MM-DD HH:mm:ss.SSS") } : {}
@@ -53,6 +63,14 @@ export default function UploadedDataScreen({ navigation, route }: UploadedDataSc
   const latest = rows.length ? Math.max(...rows.map(m => m.time)) : undefined;
   const when = isDevice ? latest : query?.activated_at ?? latest;
   const subtitle = isDevice ? "latest_at" : "sent_at";
+  // A device may measure more often than it uploads: what it measured after its latest upload is still on the device.
+  const sentAt = isDevice && latestUpload && latestUpload > 0 ? toLocalDateTime(latestUpload) : undefined;
+  const { data: reported } = useDeviceIntervals(name, isDevice);
+  const schedule = deviceSchedule(measurementSchedule, uploadSchedule, reported);
+  const nextAt = sentAt ? nextUploadAfter(schedule.upload, sentAt, schedule.offsetMinutes) : undefined;
+  const intervalText = useIntervalText()(schedule.measurement, schedule.upload);
+  const clock = (d: Date) => d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const lateText = useLateText(schedule, sentAt, clock);
 
   return (
     <Box padded style={{ flex: 1 }}>
@@ -63,6 +81,26 @@ export default function UploadedDataScreen({ navigation, route }: UploadedDataSc
             })
           : ""}
       </Text>
+      {sentAt ? (
+        <Text style={style.subtitle} testID="uploaded-schedule">
+          {t(
+            nextAt && nextAt.getTime() > Date.now()
+              ? "screens.home_stack.uploaded_screen.sent_next"
+              : "screens.home_stack.uploaded_screen.sent_only",
+            {
+              sent: readableDateTime(sentAt, locale),
+              next: nextAt ? clock(nextAt) : "",
+            }
+          )}
+          {intervalText ? `
+${intervalText}` : ""}
+        </Text>
+      ) : null}
+      {lateText ? (
+        <Text style={[style.subtitle, { color: theme.colors.warning }]} testID="uploaded-late">
+          {lateText}
+        </Text>
+      ) : null}
       {isLoading ? (
         <ActivityIndicator color={theme.colors.tint} style={{ marginTop: theme.spacing.lg }} />
       ) : rows.length === 0 ? (
@@ -96,6 +134,45 @@ export default function UploadedDataScreen({ navigation, route }: UploadedDataSc
       </Box>
     </Box>
   );
+}
+
+/**
+ * After a missed upload: when data can be expected again (app TODO #late). The firmware's retry rule: on battery a new
+ * try after 1, 2, 4, 8 ... measurement rounds, and in any case at the next scheduled upload; on mains every round.
+ * Then it sends what it kept. Undefined while the device is on schedule.
+ */
+function useLateText(
+  schedule: ReturnType<typeof deviceSchedule>,
+  sentAt: Date | undefined,
+  clock: (d: Date) => string
+): string | undefined {
+  const { t } = useTranslation();
+  if (!sentAt || !schedule.upload) return undefined;
+  const measure = intervalMinutes(schedule.measurement, sentAt);
+  const upload = intervalMinutes(schedule.upload, sentAt);
+  if (!measure || !upload || measure >= upload) return undefined;
+  const now = new Date();
+  const grace = Math.min(measure, upload);
+  const missed = missedUploads(schedule.upload, sentAt, now, grace, 10, schedule.offsetMinutes);
+  if (!missed) return undefined;
+  // The next scheduled upload from now on: the module tries then in any case.
+  const next = nextUploadAfter(schedule.upload, now, schedule.offsetMinutes);
+  if (!next) return undefined;
+  const deadline = new Date(next.getTime() + grace * 60000);
+  const words = {
+    minutes: (count: number) => t("screens.device_overview.device_list.device_info.interval_minutes", { count }) as string,
+    hours: (count: number) => t("screens.device_overview.device_list.device_info.interval_hours", { count }) as string,
+    days: (count: number) => t("screens.device_overview.device_list.device_info.interval_days", { count }) as string,
+  };
+  const waits = retryWaits(measure, upload).map(w => formatInterval(w, words));
+  const and = t("screens.home_stack.uploaded_screen.and") as string;
+  const retries = waits.length > 1 ? `${waits.slice(0, -1).join(", ")} ${and} ${waits[waits.length - 1]}` : waits[0];
+  return t(retries ? "screens.home_stack.uploaded_screen.late_expect" : "screens.home_stack.uploaded_screen.late_expect_slot", {
+    retries,
+    measure: formatInterval(measure, words),
+    next: clock(next),
+    deadline: clock(deadline),
+  }) as string;
 }
 
 const useStyles = makeStyles(theme => ({

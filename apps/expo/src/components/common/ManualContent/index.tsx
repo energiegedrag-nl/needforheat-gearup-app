@@ -74,32 +74,42 @@ export default function ManualContent({ manualUrl = '', languageHeader = '' }: M
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    if (manualUrl) {
-      const fetchHtmlContent = async () => {
-        try {
-          setLoading(true);
-          setError(false);
-
-          const headers = new Headers();
-          if (languageHeader) {
-            headers.append('Accept-Language', languageHeader);
-          }
-
-          const response = await fetch(manualUrl, { headers });
-          const text = await response.text();
-          setPageUrl(response.url || manualUrl);
-          const decodedHtml = decode(text);
-
-          setHtmlContent(decodedHtml);
-        } catch (e) {
-          setError(true);
-        } finally {
-          setLoading(false);
-        }
-      };
-
-      fetchHtmlContent();
+    if (!manualUrl) {
+      // No manual for this device type: say so instead of loading forever.
+      setLoading(false);
+      setError(true);
+      return;
     }
+
+    const fetchHtmlContent = async () => {
+      try {
+        setLoading(true);
+        setError(false);
+
+        const headers = new Headers();
+        if (languageHeader) {
+          headers.append('Accept-Language', languageHeader);
+        }
+
+        const response = await fetch(manualUrl, { headers });
+        // An error page is not a manual: before this the server's "404 page not found" was shown as the manual
+        // (4-12-2026, a manual URL with the old device type name), and looked like a broken app.
+        if (!response.ok) {
+          throw new Error(`manual: HTTP ${response.status}`);
+        }
+        const text = await response.text();
+        setPageUrl(response.url || manualUrl);
+        const decodedHtml = decode(text);
+
+        setHtmlContent(decodedHtml);
+      } catch (e) {
+        setError(true);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchHtmlContent();
   }, [manualUrl, languageHeader]);
 
   return (

@@ -2,6 +2,7 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Button, useTheme } from "@rneui/themed";
 import { format } from "date-fns";
 import { enUS, nl } from "date-fns/locale";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import DelayedButton from "@/components/common/DelayedButton";
@@ -87,7 +88,23 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
     },
   ];
 
-  const onLeave = () => navigation.navigate("HomeScreen");
+  const queryClient = useQueryClient();
+  // The device list must show the new state at once (activated, latest upload, the intervals the new firmware
+  // reports), not after a pull-down refresh: these queries are not stale yet when the user comes back.
+  const refreshDeviceData = () => {
+    // Only the list (exact): ["devices", name] belongs to the activation screen, still mounted below this one; a
+    // refetch there runs its onSuccess again and navigates back to the Bluetooth search (4-12).
+    queryClient.invalidateQueries(["devices"], { exact: true });
+    queryClient.invalidateQueries(["device-intervals"]);
+  };
+  useEffect(() => {
+    if (isReceivingMeasurements) refreshDeviceData();
+  }, [isReceivingMeasurements]);
+
+  const onLeave = () => {
+    refreshDeviceData();
+    navigation.navigate("HomeScreen");
+  };
 
   const onRetry = () => {
     navigation.navigate("SearchDeviceScreen", {

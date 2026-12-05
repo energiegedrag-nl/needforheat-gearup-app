@@ -14,8 +14,8 @@ export const QUERY_CACHE_VERSION = 1;
 export const QUERY_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 /**
  * Data older than this is refreshed when a screen shows it or the app comes back to the foreground. Five minutes:
- * devices upload every 10 minutes, so newer data is likely only after that; going back and forth between screens
- * does not fetch again.
+ * devices upload every 10 minutes or less often (their upload schedule), so newer data is likely only after that;
+ * going back and forth between screens does not fetch again.
  */
 export const STALE_TIME_MS = 5 * 60 * 1000;
 

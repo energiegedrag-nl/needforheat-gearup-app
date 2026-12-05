@@ -25,8 +25,15 @@
       },
       "device_list": {
         "device_info": {
-          "last_seen": "Laatst gezien op {{date}}",
-          "no_data": "Nog geen data ontvangen"
+          "no_data": "Nog geen data ontvangen",
+          "sent": "Verstuurd {{date}}",
+          "activated": "Geactiveerd {{date}}, nog niets verstuurd",
+          "interval_split": "Meet elke {{measure}}, verstuurt elke {{upload}}",
+          "interval_same": "Meet en verstuurt elke {{upload}}",
+          "interval_upload": "Verstuurt elke {{upload}}",
+          "interval_minutes": "{{count}} min",
+          "interval_hours": "{{count}} uur",
+          "interval_days": "dag"
         },
         "reset_device": "Wifi opnieuw",
         "empty_collection": "Er is geen lijst met bronnen gevonden voor deze campagne of er is geen internet/wifi.",
@@ -246,7 +253,12 @@
         "yes": "ja",
         "no": "nee",
         "thermal_inertia": "Thermische inertie (τ)",
-        "time_zone": "Tijdzone"
+        "time_zone": "Tijdzone",
+        "sent_next": "Verstuurd {{sent}}. Wat het apparaat daarna meet, komt bij de volgende upload, rond {{next}}.",
+        "sent_only": "Verstuurd {{sent}}.",
+        "and": "en",
+        "late_expect": "Een upload is gemist. Op batterij probeert de module het opnieuw na {{retries}}, en in elk geval om {{next}}; op netstroom elke {{measure}}. Daarna stuurt hij wat hij bewaard heeft. Om {{deadline}} nog niets? Kijk dan in het Status-menu van de module of druk op Nu meten.",
+        "late_expect_slot": "Een upload is gemist. De module probeert het opnieuw, in elk geval om {{next}}, en stuurt dan wat hij bewaard heeft. Om {{deadline}} nog niets? Kijk dan in het Status-menu van de module of druk op Nu meten."
       },
       "energy_query": {
         "information_screen": {
@@ -503,7 +515,7 @@
     },
     "manual_content": {
       "loading": "Handleiding laden...",
-      "error": "De handleiding kon niet worden geladen. Neem contact op met de maker van het meetapparaatje en/of de helpdesk voor meer informatie of ga verder op eigen risico."
+      "error": "De handleiding kon niet worden geladen. Neem contact op met de maker van het meetapparaatje en/of de helpdesk voor meer informatie of druk op Verbinden om toch verder te gaan."
     },
     "status_indicator": {
       "loading": "Aan het laden...\n Zorg ervoor dat u een internetverbinding heeft.",

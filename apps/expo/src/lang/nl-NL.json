@@ -33,7 +33,15 @@
           "interval_upload": "Verstuurt elke {{upload}}",
           "interval_minutes": "{{count}} min",
           "interval_hours": "{{count}} uur",
-          "interval_days": "dag"
+          "interval_days": "dag",
+          "battery_left": "Batterij: nog {{amount}}",
+          "battery_left_bbase": "Batterij met AAA: nog {{amount}}",
+          "battery_warn": "Batterij: nog {{amount}}. Sluit de USB-voeding aan.",
+          "battery_warn_bbase": "Batterij: nog {{amount}}. Vervang de AAA-batterijen of sluit de USB-voeding aan.",
+          "battery_charging_bbase": "Batterij: wordt bijgeladen uit de AAA-batterijen",
+          "battery_days": "±{{count}} dagen",
+          "battery_hours": "±{{count}} uur",
+          "battery_less": "minder dan {{count}} uur"
         },
         "reset_device": "Wifi opnieuw",
         "empty_collection": "Er is geen lijst met bronnen gevonden voor deze campagne of er is geen internet/wifi.",
@@ -501,6 +509,11 @@
       "message": "Deze app heeft meldingen nodig om u te waarschuwen als een databron stopt met uploaden.\n\nWilt u deze toestemming verlenen?",
       "button": "Oké, vraag maar!",
       "enable_button": "Meldingstoestemming Verlenen"
+    },
+    "battery": {
+      "title": "Batterij bijna leeg",
+      "message": "Een module heeft nog {{amount}} batterij. Sluit de USB-voeding aan.",
+      "message_bbase": "Een module heeft nog {{amount}} batterij. Vervang de AAA-batterijen of sluit de USB-voeding aan."
     }
   },
   "components": {

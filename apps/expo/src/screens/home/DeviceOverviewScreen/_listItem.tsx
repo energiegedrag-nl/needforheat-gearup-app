@@ -11,8 +11,10 @@ import Icon from "react-native-vector-icons/Ionicons";
 
 import TimeProgressBar from "./timeProgressBar";
 
+import useDeviceBattery from "@/hooks/device/useDeviceBattery";
 import useDeviceIntervals from "@/hooks/device/useDeviceIntervals";
 import useTranslation from "@/hooks/translation/useTranslation";
+import useBatteryText from "@/hooks/useBatteryText";
 import useIntervalText from "@/hooks/useIntervalText";
 import useOpenManualPage from "@/hooks/useOpenManualPage";
 import { MANUAL_NAMES_STALE_TIME_MS } from "@/lib/queryCache/policy";
@@ -53,6 +55,9 @@ export default function DeviceListItem(props: WifiNetworkListItemProps) {
   const { data: reported } = useDeviceIntervals(item.name, isConnectedDevice);
   const schedule = deviceSchedule(item.data_source?.measurement_schedule, item.data_source?.upload_schedule, reported);
   const intervalText = useIntervalText()(schedule.measurement, schedule.upload);
+  // Battery devices: how long the battery lasts, and what to do when a day or less is left.
+  const { data: battery } = useDeviceBattery(item.name, isConnectedDevice);
+  const batteryText = useBatteryText()(battery);
 
   const locales: Record<string, Locale> = {
     "en-US": enUS,
@@ -294,6 +299,14 @@ export default function DeviceListItem(props: WifiNetworkListItemProps) {
           {intervalText && item.connected === 2 && item.data_source?.category !== "energy_query_type" ? (
             <ListItem.Subtitle style={[style.listItemSubtitle, style.intervalText]} testID="device-intervals">
               {intervalText}
+            </ListItem.Subtitle>
+          ) : null}
+          {batteryText && item.connected === 2 ? (
+            <ListItem.Subtitle
+              style={[style.listItemSubtitle, style.intervalText, batteryText.warn ? { color: theme.colors.warning } : null]}
+              testID="device-battery"
+            >
+              {batteryText.text}
             </ListItem.Subtitle>
           ) : null}
           {timeToUpload && item.connected === 2 && item.data_source?.category !== "energy_query_type" ? (

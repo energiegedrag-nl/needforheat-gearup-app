@@ -33,7 +33,15 @@
           "interval_upload": "Sends every {{upload}}",
           "interval_minutes": "{{count}} min",
           "interval_hours": "{{count}} h",
-          "interval_days": "day"
+          "interval_days": "day",
+          "battery_left": "Battery: {{amount}} left",
+          "battery_left_bbase": "Battery with AAA cells: {{amount}} left",
+          "battery_warn": "Battery: {{amount}} left. Connect the USB power supply.",
+          "battery_warn_bbase": "Battery: {{amount}} left. Replace the AAA batteries or connect the USB power supply.",
+          "battery_charging_bbase": "Battery: being topped up from the AAA batteries",
+          "battery_days": "±{{count}} days",
+          "battery_hours": "±{{count}} hours",
+          "battery_less": "less than {{count}} hours"
         },
         "reset_device": "Wi-Fi again",
         "empty_collection": "No items found for this campaign or there is no internet/Wi-Fi.",
@@ -500,6 +508,11 @@
       "message": "This app needs notifications to alert you if a data source stops uploading.\n\nGrant permission?",
       "button": "Okay, ask away!",
       "enable_button": "Grant Notification Permission"
+    },
+    "battery": {
+      "title": "Battery nearly empty",
+      "message": "A device has {{amount}} of battery left. Connect the USB power supply.",
+      "message_bbase": "A device has {{amount}} of battery left. Replace the AAA batteries or connect the USB power supply."
     }
   },
   "components": {

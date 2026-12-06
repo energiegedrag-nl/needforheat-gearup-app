@@ -1,4 +1,4 @@
-import { base32Decode, parseProvisioningQr } from "./qrCode";
+import { base32Decode, parseProvisioningQr, sameDevice } from "./qrCode";
 
 // Same vectors as needforheat-generic-firmware test/host/provisioning_code_test.cpp (computed with Python).
 describe("provisioning QR v2", () => {
@@ -36,4 +36,12 @@ describe("provisioning QR v1 (JSON)", () => {
   it("rejects incomplete JSON", () => {
     expect(parseProvisioningQr('{"name":"x"}')).toBeNull();
   });
+});
+
+describe("sameDevice", () => {
+  it("accepts the same name", () => expect(sameDevice("FE2E-979798", "FE2E-979798")).toBe(true));
+  it("accepts a renamed device type (twomes → nfh)", () => expect(sameDevice("FE2E-979798", "776B-979798")).toBe(true));
+  it("ignores case", () => expect(sameDevice("fe2e-979798", "776B-979798")).toBe(true));
+  it("refuses another device", () => expect(sameDevice("FE2E-979798", "776B-979799")).toBe(false));
+  it("refuses an archived or odd name", () => expect(sameDevice("FE2E-979798~20261120-225610", "776B-979798")).toBe(false));
 });

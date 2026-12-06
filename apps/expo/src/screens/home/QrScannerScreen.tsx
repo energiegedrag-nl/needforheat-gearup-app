@@ -11,7 +11,7 @@ import { InvalidQrCodeException } from "@/exceptions/InvalidQrCodeException";
 import { MismatchedDeviceNameException } from "@/exceptions/MismatchedDeviceNameException";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useCameraPermission from "@/hooks/useCameraPermission/useCameraPermission";
-import { parseProvisioningQr } from "@/lib/provisioning/qrCode";
+import { parseProvisioningQr, sameDevice } from "@/lib/provisioning/qrCode";
 import { HomeStackParamList } from "@/types/navigation";
 
 type QrScannerScreenProps = NativeStackScreenProps<HomeStackParamList, "QrScannerScreen">;
@@ -88,7 +88,7 @@ export default function QrScannerScreen({ navigation, route }: QrScannerScreenPr
         throw new InvalidQrCodeException();
       }
 
-      if (expectedDeviceName && expectedDeviceName !== qrdata.name) {
+      if (expectedDeviceName && !sameDevice(expectedDeviceName, qrdata.name)) {
         throw new MismatchedDeviceNameException();
       }
 

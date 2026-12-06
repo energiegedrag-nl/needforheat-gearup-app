@@ -78,3 +78,15 @@ function parseV1(data: string): SensorQrCode | null {
 export function parseProvisioningQr(data: string): SensorQrCode | null {
   return data.trim().startsWith("{") ? parseV1(data) : parseV2(data);
 }
+
+/**
+ * Whether a scanned device name is the same device as the one the app knows. The name is <hash>-<MAC end>: the
+ * hash comes from the device type name, so it changed with the twomes-… → nfh-… rename of 4-12-2026 (FE2E-979798
+ * became 776B-979798). The MAC end identifies the device; the server still checks the type when activating.
+ */
+export function sameDevice(expected: string, scanned: string): boolean {
+  if (expected === scanned) return true;
+  const end = (name: string) => /^[0-9A-F]{4}-([0-9A-F]{6})$/i.exec(name)?.[1]?.toUpperCase();
+  const a = end(expected);
+  return a !== undefined && a === end(scanned);
+}

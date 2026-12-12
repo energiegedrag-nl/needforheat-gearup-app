@@ -13,6 +13,61 @@
       },
       "property_sheet": {
         "title": "Select a property"
+      },
+      "period": {
+        "units": {
+          "24h": "24 h",
+          "day": "Day",
+          "week": "Week",
+          "month": "Month",
+          "year": "Year"
+        },
+        "current": {
+          "24h": "Last 24 hours",
+          "day": "Today",
+          "week": "This week",
+          "month": "This month",
+          "year": "This year"
+        },
+        "previous": "Previous period",
+        "next": "Next period",
+        "to_now": "Back to now"
+      },
+      "chart": {
+        "pending": "not received yet",
+        "total": "Total",
+        "total_period": "total in this period",
+        "reset_zoom": "Zoom out",
+        "no_data_period": "No measurements in this period",
+        "error": "Measurements could not be fetched",
+        "tariff": {
+          "lo": "Off-peak",
+          "hi": "Peak"
+        },
+        "groups": {
+          "e_use_cum__kWh": "Electricity use",
+          "e_ret_cum__kWh": "Electricity returned",
+          "g_use_cum__m3": "Gas use"
+        },
+        "bucket": {
+          "line": {
+            "raw": "",
+            "5m": "mean per 5 minutes",
+            "15m": "mean per quarter hour",
+            "hour": "hourly mean, band: lowest–highest",
+            "day": "daily mean, band: lowest–highest",
+            "week": "weekly mean, band: lowest–highest"
+          },
+          "bars": {
+            "hour": "per hour",
+            "day": "per day",
+            "week": "per week",
+            "month": "per month"
+          },
+          "timeline": {
+            "raw": ""
+          }
+        }
       }
     },
     "device_overview": {
@@ -462,8 +517,14 @@
       "onboarded__p": "Occupants registered (p)",
       "dsmr_version__0": "DSMR version",
       "meter_code__str": "Meter code",
-      "e_ret_cum__kWh": "Electricity meter, use (kWh)",
-      "e_use_cum__kWh": "Electricity meter, return (kWh)"
+      "e_ret_cum__kWh": "Electricity meter, return (kWh)",
+      "e_use_cum__kWh": "Electricity meter, use (kWh)",
+      "battery_remaining__h": "Battery, time remaining (h)",
+      "battery_soc__0": "Battery charge",
+      "bbase_cells__V": "BatteryBASE AAA cell voltage (V)",
+      "bbase_charge__A": "BatteryBASE charge current (A)",
+      "bbase_used__mAh": "Used from BatteryBASE (mAh)",
+      "co2_cal_correction__ppm": "CO₂ calibration correction (ppm)"
     },
     "bluetooth_permission": {
       "not_granted_ios": "Bluetooth permission is not granted. Please grant the permission and try again.",

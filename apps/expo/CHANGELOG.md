@@ -1,3 +1,10 @@
+# [4.6.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.5.0...v4.6.0) (2026-12-12)
+
+
+### Features
+
+* rolling periods, several series per chart, main charts first ([#88](https://github.com/energiegedrag-nl/needforheat-gearup-app/issues/88)) ([af0d293](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/af0d2932820a022dcac0e0e9f4482995f138f7fd))
+
 # [4.5.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.4.0...v4.5.0) (2026-12-12)
 
 

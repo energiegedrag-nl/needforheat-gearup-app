@@ -27,7 +27,7 @@ The user is then asked to proceed by scanning, one-by-one, the QR-code that is a
 For each device scanned, the proper device installation instructions are retrieved from the NeedForHeat server and presented. The app then connects with the device, which then scans for available wifi networks. The user is asked to select their home wifi network from the list of available networks and supply the password for that network. \
 If everything has been entered correctly, the user is notified that the setup was completed successfully and can choose to configure the next device.
 
-After adding one or more devices the collected measurement data can be viewed in various graphs. \
+After adding one or more devices the collected measurement data can be viewed in charts: lines for measurements, bars of daily or hourly use for meters, with a choice of period and pinch-zoom (see [docs/graphs.md](docs/graphs.md)). \
 A list with all setup devices connected to the account is also available.
 
 The app currently supports the following languages:
@@ -76,6 +76,7 @@ For adding or updating a language or translation see [Translating - Getting Star
 - **Data source list and monitoring**
   - The campaign's list of data sources to complete, with progress, and per source whether data arrives on time or late (from its upload schedule), with a local notification when a source is late. Per source it shows when it last sent data, how often it measures and how often it sends ("measures every 10 min, sends every 3 h"): from the intervals and upload offset the device reports itself, else from the server's schedules for its type. On the device's data screen it shows when the measurements taken since then are expected, and after a missed upload when the module tries again and by when data should be back. After pairing a device the list refreshes at once.
   - Tap a connected device to see its latest measurements.
+  - **Charts** per source, one per property: lines (with a min–max band when averaged) for measurements, stacked bars of use per hour, day, week or month for meters (off-peak and peak), a timeline for states. Period buttons (24 h, day, week, month, year) with arrows, defaults per kind of data, remembered per device; pinch-zoom on time and values, tap for a value; units from the property names; a hatched *not received yet* stretch after the last upload. Inspired by Home Assistant; design in [docs/graphs.md](docs/graphs.md).
   - The last known data is shown at once from a local cache, while new data is fetched.
 - **Energy queries**
   - **Weather zone (from location)**: put a marker on the home on a map (MapLibre with OpenStreetMap data, no Google services); the app sends only an H3 cell at level 5 after a random offset (σ ≈ 10 km) that is fixed per installation.
@@ -188,6 +189,10 @@ We use and gratefully acknowlegde the efforts of the makers of the following sou
 - [react-native-web](https://github.com/necolas/react-native-web), by Nicolas Gallagher, licensed under [MIT](https://github.com/necolas/react-native-web/blob/main/LICENSE)
 - [react-native-wifi-reborn](https://github.com/JuanSeBestia/react-native-wifi-reborn), by Juan Sebastian Saborio, licensed under [MIT](https://github.com/JuanSeBestia/react-native-wifi-reborn/blob/main/LICENSE)
 - [react-i18next](https://github.com/i18next/react-i18next/tree/master), by i18next, licensed under [MIT](https://github.com/i18next/react-i18next/blob/master/LICENSE)
+
+---
+
+The charts follow the design of the charts in [Home Assistant](https://www.home-assistant.io) ([frontend](https://github.com/home-assistant/frontend), licensed under [Apache 2.0](https://github.com/home-assistant/frontend/blob/dev/LICENSE.md)): chart kinds per kind of data, period buttons, min–max bands and zoom gestures. The ideas were re-implemented; no Home Assistant code is included. See [docs/graphs.md](docs/graphs.md#credits).
 
 ---
 

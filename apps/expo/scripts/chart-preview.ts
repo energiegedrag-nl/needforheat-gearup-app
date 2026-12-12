@@ -13,7 +13,7 @@ import brand from "../brand.json";
 import { meterTotal, Reading as BucketReading } from "../src/lib/charts/buckets";
 import { chartFor } from "../src/lib/charts/kinds";
 import { ChartInput, ChartTheme, Prim, layoutChart } from "../src/lib/charts/layout";
-import { Period, periodAt, periodLabel, shiftPeriod } from "../src/lib/charts/periods";
+import { CALENDAR_UNITS, Period, ROLLING_UNITS, isRolling, periodAt, periodLabel, shiftPeriod } from "../src/lib/charts/periods";
 import { formatNumber } from "../src/lib/units/units";
 import { chartTheme } from "../src/lib/charts/theme";
 
@@ -55,7 +55,7 @@ function meter(from: number, to: number, perHour: (hour: number) => number, step
   });
 }
 
-type Scenario = { title: string; property: string; series: { label: string; property?: string; readings: { time: number; value: number | string }[] }[]; period: Period; selected?: number; zoom?: { start: number; end: number } };
+type Scenario = { title: string; property: string; series: { label: string; property?: string; below?: boolean; hidden?: boolean; readings: { time: number; value: number | string }[] }[]; period: Period; selected?: number; zoom?: { start: number; end: number } };
 
 const day = periodAt("24h", NOW, ZONE);
 const week = periodAt("week", NOW, ZONE);
@@ -181,7 +181,7 @@ const BUCKET_WORDS: Record<string, string> = {
   "bars.month": "per maand",
 };
 
-type ScreenCard = { title: string; property: string; series: Scenario["series"] };
+type ScreenCard = { title: string; property: string; series: Scenario["series"]; selected?: number };
 
 function screenCard(c: ScreenCard, period: Period, mode: "light" | "dark", theme: ChartTheme, n: number) {
   const chart = chartFor(c.property);
@@ -192,6 +192,8 @@ function screenCard(c: ScreenCard, period: Period, mode: "light" | "dark", theme
     key: String(i),
     label: x.label,
     readings: (typeof x.readings[0]?.value === "number" ? x.readings.map(r => ({ time: r.time, value: (r.value as number) * chart.factor })) : x.readings) as never,
+    below: x.below,
+    hidden: x.hidden,
   }));
   const model = layoutChart({
     kind: chart.kind,
@@ -207,14 +209,19 @@ function screenCard(c: ScreenCard, period: Period, mode: "light" | "dark", theme
     height,
     theme,
     formatNumber: (v, d) => formatNumber(v, d, "nl"),
-    words: { pending: "nog niet ontvangen", total: "Totaal", noData: "Geen gegevens", states: { true: "ja", false: "nee" } },
+    words: { pending: "nog niet ontvangen", total: "Totaal", net: "Netto", noData: "Geen gegevens", states: { true: "ja", false: "nee" } },
+    selected: c.selected,
   });
   let headline = "";
   let note = "";
+  const totals = c.series.map(x => (chart.kind === "bars" ? meterTotal(x.readings as BucketReading[], ZONE, period.start, period.end) ?? 0 : 0));
   if (chart.kind === "bars") {
-    const total = c.series.reduce((sum, x) => sum + (meterTotal(x.readings as BucketReading[], ZONE, period.start, period.end) ?? 0), 0);
-    headline = `${formatNumber(total, total < 10 ? 2 : 1, "nl")} ${chart.unit}`;
-    note = "totaal in deze periode";
+    const anyBelow = c.series.some(x => x.below);
+    const total = c.series.reduce((sum, x, i) => (x.hidden ? sum : sum + (x.below ? -1 : 1) * totals[i]), 0);
+    headline = `${formatNumber(total, Math.abs(total) < 10 ? 2 : 1, "nl")} ${chart.unit}`;
+    note = anyBelow ? "netto in deze periode" : "totaal in deze periode";
+  } else if (c.series.length > 1) {
+    headline = "";
   } else {
     const last = series[0].readings[(series[0].readings as unknown[]).length - 1] as { time: number; value: number };
     const d = Number.isInteger(last.value) || Math.abs(last.value) >= 100 ? 0 : Math.abs(last.value) >= 10 ? 1 : 2;
@@ -223,7 +230,19 @@ function screenCard(c: ScreenCard, period: Period, mode: "light" | "dark", theme
   }
   const legend =
     c.series.length > 1
-      ? `<div class="legend">${c.series.map((x, i) => `<span><i style="background:${theme.series[i]}"></i>${x.label}</span>`).join("")}</div>`
+      ? `<div class="legend">${c.series
+          .map((x, i) => {
+            const last = series[i].readings[(series[i].readings as unknown[]).length - 1] as { value: number } | undefined;
+            const value =
+              chart.kind === "bars"
+                ? `${formatNumber(totals[i], totals[i] < 10 ? 2 : 1, "nl")} ${chart.unit}`
+                : last
+                  ? `${formatNumber(last.value, Math.abs(last.value) >= 100 ? 0 : Math.abs(last.value) >= 10 ? 1 : 2, "nl")} ${chart.unit}`
+                  : "";
+            const dot = x.hidden ? `border:2px solid ${theme.series[i]};width:6px;height:6px` : `background:${theme.series[i]}`;
+            return `<span style="${x.hidden ? "opacity:.45;text-decoration:line-through" : ""}"><i style="${dot}"></i>${x.label} <em style="color:${colors.textMuted}">${value}</em></span>`;
+          })
+          .join("")}</div>`
       : "";
   return `<div class="scard" style="background:${colors.surface};border-color:${colors.border};color:${colors.text}">
   <div class="shead"><div><div class="stitle">${c.title}</div><div class="smuted" style="color:${colors.textMuted}">${BUCKET_WORDS[`${chart.kind}.${model.bucket}`] ?? ""}</div></div>
@@ -233,20 +252,45 @@ function screenCard(c: ScreenCard, period: Period, mode: "light" | "dark", theme
 </div>`;
 }
 
-function phone(title: string, device: string, period: Period, cards: ScreenCard[], mode: "light" | "dark") {
+function phone(title: string, device: string, period: Period, cards: ScreenCard[], mode: "light" | "dark", folds: { label: string; count: number; cards?: ScreenCard[] }[] = []) {
   const colors = brand[mode];
   const theme = chartTheme(brand[mode], mode);
-  const units = (["24h", "day", "week", "month", "year"] as const)
-    .map(u => `<b style="${u === period.unit ? `background:${colors.primary};color:#fff` : `color:${colors.text}`}">${{ "24h": "24 u", day: "Dag", week: "Week", month: "Maand", year: "Jaar" }[u]}</b>`)
+  const rolling = isRolling(period.unit);
+  const names: Record<string, string> = { "24h": "24 uur", "7d": "7 dagen", "30d": "30 dagen", "12m": "12 mnd", day: "Dag", week: "Week", month: "Maand", year: "Jaar" };
+  const units = (rolling ? ROLLING_UNITS : CALENDAR_UNITS)
+    .map(u => `<b style="${u === period.unit ? `background:${colors.primary};color:#fff` : `color:${colors.text}`}">${names[u]}</b>`)
     .join("");
-  const current = { "24h": "Afgelopen 24 uur", day: "Vandaag", week: "Deze week", month: "Deze maand", year: "Dit jaar" }[period.unit];
+  const modes = [
+    ["Tot nu", rolling],
+    ["Kalender", !rolling],
+  ]
+    .map(([label, on]) => `<b style="${on ? `border-color:${colors.tint};color:${colors.tint};background:${colors.surfaceAlt};font-weight:bold` : `border-color:${colors.border};color:${colors.textMuted}`}">${label}</b>`)
+    .join("");
+  const current = {
+    "24h": "Afgelopen 24 uur",
+    "7d": "Afgelopen 7 dagen",
+    "30d": "Afgelopen 30 dagen",
+    "12m": "Afgelopen 12 maanden",
+    day: "Vandaag",
+    week: "Deze week",
+    month: "Deze maand",
+    year: "Dit jaar",
+  }[period.unit];
+  const foldHtml = folds
+    .map(
+      (f, k) => `<div class="fold" style="border-color:${colors.border}"><b>${f.label} (${f.count})</b><span style="color:${colors.tint}">${f.cards ? "⌃" : "⌄"}</span></div>
+  ${(f.cards ?? []).map((c, i) => screenCard(c, period, mode, theme, 100 + 10 * k + i)).join("")}`
+    )
+    .join("");
   return `<div class="phone" style="background:${colors.background};color:${colors.text}">
   <div class="sbar" style="background:${colors.surface};border-color:${colors.border}"><span>${title}</span></div>
   <div class="pad">
   <div class="drop" style="background:${colors.surface};border-color:${colors.border}"><span>${device}</span><span style="color:${colors.grey2}">⌄</span></div>
+  <div class="modes">${modes}</div>
   <div class="segs" style="background:${colors.surfaceAlt}">${units}</div>
   <div class="pnav"><span style="color:${colors.tint}">‹</span><div><div class="pcur">${current}</div><div class="smuted" style="color:${colors.textMuted}">${periodLabel(period, "nl", ZONE)}</div></div><span></span></div>
   ${cards.map((c, i) => screenCard(c, period, mode, theme, i)).join("")}
+  ${foldHtml}
   </div></div>`;
 }
 
@@ -256,15 +300,42 @@ const lrmCards: ScreenCard[] = [
   { title: "Relatieve luchtvochtigheid", property: "rel_humidity__0", series: [{ label: "RV", readings: every(10 * 60_000, day.start - 30 * H, uploadedUntil, t => 0.55 + Math.sin(t / 5e6) * 0.06) }] },
   { title: "Aantal personen aanwezig", property: "occupancy__p", series: [{ label: "Aanwezig", readings: every(15 * 60_000, day.start - 30 * H, uploadedUntil, occupancy) }] },
 ];
+/** Solar panels: a little return around noon, more in summer. */
+const sun = (season: number) => (h: number) => (h >= 10 && h < 15 ? 0.9 * season : 0);
+const retLo = meter(year.start - 2 * H, uploadedUntil, () => 0);
+const retHi = meter(year.start - 2 * H, uploadedUntil, sun(0.6));
 const p1Cards: ScreenCard[] = [
-  { title: "Elektriciteitsverbruik", property: "e_use_lo_cum__kWh", series: [{ label: "Dal", readings: meterLo }, { label: "Piek", readings: meterHi }] },
+  {
+    title: "Elektriciteit",
+    property: "e_use_lo_cum__kWh",
+    series: [
+      { label: "Verbruik dal", readings: meterLo },
+      { label: "Verbruik piek", readings: meterHi },
+      { label: "Teruglevering dal", readings: retLo, below: true },
+      { label: "Teruglevering piek", readings: retHi, below: true },
+    ],
+  },
   { title: "Gasverbruik", property: "g_use_cum__m3", series: [{ label: "Gas", readings: gas }] },
 ];
+const battery = (t: number) => 3.9 + Math.sin(t / 3e7) * 0.15 - ((t / H) % 36) / 400;
+const diagCards: ScreenCard[] = [
+  {
+    title: "Spanning",
+    property: "battery_voltage__V",
+    series: [
+      { label: "Batterijspanning", readings: every(10 * 60_000, day.start - 30 * H, uploadedUntil, battery) },
+      { label: "Spanning AAA-cellen BatteryBASE", readings: every(10 * 60_000, day.start - 30 * H, uploadedUntil, t => 4.02 - Math.sin(t / 9e6) * 0.03) },
+    ],
+  },
+];
+const week7 = periodAt("7d", NOW, ZONE);
 const screens = (["light", "dark"] as const)
   .map(
     mode =>
-      phone("Metingen", "Woonkamermodule", day, lrmCards, mode) +
-      phone("Metingen", "Slimme meter (P1)", week, p1Cards, mode)
+      phone("Metingen", "Woonkamermodule", day, lrmCards, mode, [
+        { label: "Meer metingen", count: 1 },
+        { label: "Diagnose", count: 4, cards: diagCards },
+      ]) + phone("Metingen", "Slimme meter (P1)", week7, [{ ...p1Cards[0], selected: NOW - 24 * H }, p1Cards[1]], mode)
   )
   .join("");
 writeFileSync(
@@ -275,7 +346,7 @@ body{margin:0;display:flex;gap:16px;padding:16px;background:#888;font-family:Rob
 .sbar{height:52px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;border-bottom:1px solid}
 .pad{padding:12px}
 .drop{border:1px solid;border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;font-size:16px}
-.segs{display:flex;border-radius:12px;padding:3px;margin-top:12px}
+.segs{display:flex;border-radius:12px;padding:3px;margin-top:8px}
 .segs b{flex:1;text-align:center;font-size:13px;font-weight:500;padding:7px 0;border-radius:9px}
 .pnav{display:flex;justify-content:space-between;align-items:center;margin:10px 4px 12px;font-size:24px}
 .pnav>div{text-align:center}
@@ -286,8 +357,13 @@ body{margin:0;display:flex;gap:16px;padding:16px;background:#888;font-family:Rob
 .sright{text-align:right}
 .sval{font-weight:bold;font-size:17px}
 .smuted{font-size:12px}
-.legend{display:flex;gap:14px;margin:4px 4px 0;font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 4px 0;font-size:12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px}
+.legend em{font-style:normal}
+.modes{display:flex;justify-content:center;gap:4px;margin-top:12px}
+.modes b{font-size:12px;font-weight:normal;padding:4px 12px;border:1px solid;border-radius:14px}
+.fold{display:flex;justify-content:space-between;align-items:center;border-top:1px solid;padding:12px 4px;margin-bottom:8px;font-size:15px}
+.fold span{font-size:18px}
 </style></head><body>${screens}</body></html>`
 );
 

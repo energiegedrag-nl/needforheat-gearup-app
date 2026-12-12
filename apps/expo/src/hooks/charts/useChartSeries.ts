@@ -52,7 +52,7 @@ export default function useChartSeries(
           }))
           .filter(r => !numeric || Number.isFinite(r.value as number))
           .sort((a, b) => a.time - b.time);
-        return { key: m.chart.property, label: labelOf(m.chart.property), readings } as Series;
+        return { key: m.chart.property, label: labelOf(m.chart.property), readings, below: m.chart.below } as Series;
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [queries.map(q => q.dataUpdatedAt).join(","), group.key, labelOf]

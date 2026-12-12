@@ -1,14 +1,14 @@
 import { Text, makeStyles, useTheme } from "@rneui/themed";
 import { DateTime } from "luxon";
-import { useCallback, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import { ActivityIndicator, TouchableOpacity, View } from "react-native";
 
 import Chart from "./Chart";
 
 import useChartSeries from "@/hooks/charts/useChartSeries";
 import useTranslation from "@/hooks/translation/useTranslation";
 import { meterTotal, Reading } from "@/lib/charts/buckets";
-import { ChartGroup, tariffOf } from "@/lib/charts/kinds";
+import { ChartGroup, groupOf, tariffOf } from "@/lib/charts/kinds";
 import { ChartModel } from "@/lib/charts/layout";
 import { Period } from "@/lib/charts/periods";
 import { chartTheme } from "@/lib/charts/theme";
@@ -43,27 +43,50 @@ export default function ChartCard({ source, group, properties, period, zone }: C
     (property: string) => withoutUnit(t(`hooks.property_translation.${property}`, { defaultValue: splitPropertyName(property).name })),
     [t]
   );
+  // Members of one meter are told apart by tariff ("Dal", "Piek"); members of several meters by the meter and
+  // tariff ("Verbruik dal"); other members by their own names.
+  const meters = new Set(group.members.map(m => m.group));
   const labelOf = useCallback(
     (property: string) => {
       const tariff = tariffOf(property);
-      return group.members.length > 1 && tariff ? t(`screens.measurements.chart.tariff.${tariff}`) : propertyName(property);
+      const tariffName = tariff ? String(t(`screens.measurements.chart.tariff.${tariff}`)) : "";
+      if (group.kind === "bars" && meters.size > 1) {
+        const meter = String(t(`screens.measurements.chart.series.${groupOf(property)}`, { defaultValue: propertyName(property) }));
+        return tariff ? `${meter} ${tariffName.toLowerCase()}` : meter;
+      }
+      return group.members.length > 1 && tariff ? tariffName : propertyName(property);
     },
-    [group.members.length, propertyName, t]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [group.key, group.members.length, meters.size, propertyName, t]
   );
-  const title = t(`screens.measurements.chart.groups.${group.key}`, { defaultValue: propertyName(group.members[0].property) });
+  // A title from the translations, else the name of the one member, else the names of the members.
+  const title = t(`screens.measurements.chart.groups.${group.key}`, {
+    defaultValue: group.members.map(m => propertyName(m.property)).join(" · "),
+  });
 
-  const { series, isLoading, isError } = useChartSeries(source, group, properties, period, labelOf);
+  const { series: fetched, isLoading, isError } = useChartSeries(source, group, properties, period, labelOf);
   const onModel = useCallback((model: ChartModel) => setBucket(model.empty ? undefined : model.bucket), []);
 
-  // On the right: the total of the period for a meter, the latest value for the rest.
+  // Tap a name in the legend to hide or show its series, as in Home Assistant; at least one stays.
+  const [hidden, setHidden] = useState<string[]>([]);
+  const toggle = (key: string) =>
+    setHidden(h => (h.includes(key) ? h.filter(k => k !== key) : h.length + 1 < fetched.length ? [...h, key] : h));
+  const series = useMemo(() => fetched.map(s => (hidden.includes(s.key) ? { ...s, hidden: true } : s)), [fetched, hidden]);
+
+  // On the right: the total of the period for a meter (net when a meter is drawn below the zero line), the
+  // latest value for a single line.
   let headline: string | undefined;
   let headlineNote: string | undefined;
+  const totals = useMemo(
+    () => (group.kind === "bars" ? fetched.map(s => meterTotal(s.readings as Reading[], zone, period.start, period.end)) : []),
+    [fetched, group.kind, period.start, period.end, zone]
+  );
   if (group.kind === "bars") {
-    const totals = series.map(s => meterTotal(s.readings as Reading[], zone, period.start, period.end));
     if (totals.some(v => v !== undefined)) {
-      const total = totals.reduce<number>((sum, v) => sum + (v ?? 0), 0);
-      headline = `${formatNumber(total, total < 10 ? 2 : 1, locale)} ${group.unit}`;
-      headlineNote = String(t("screens.measurements.chart.total_period"));
+      const anyBelow = series.some(s => s.below);
+      const total = series.reduce((sum, s, i) => (s.hidden ? sum : sum + (s.below ? -1 : 1) * (totals[i] ?? 0)), 0);
+      headline = `${formatNumber(total, Math.abs(total) < 10 ? 2 : 1, locale)} ${group.unit}`;
+      headlineNote = String(t(anyBelow ? "screens.measurements.chart.net_period" : "screens.measurements.chart.total_period"));
     }
   } else if (series.length === 1) {
     const last = series[0].readings[series[0].readings.length - 1];
@@ -126,12 +149,38 @@ export default function ChartCard({ source, group, properties, period, zone }: C
       )}
       {series.length > 1 ? (
         <View style={styles.legend}>
-          {series.map((s, i) => (
-            <View key={s.key} style={styles.legendItem}>
-              <View style={[styles.dot, { backgroundColor: colors[i % colors.length] }]} />
-              <Text style={styles.legendText}>{s.label}</Text>
-            </View>
-          ))}
+          {series.map((s, i) => {
+            // A meter's total in the legend; for a line its latest value.
+            const total = totals[i];
+            const last = s.readings[s.readings.length - 1];
+            const value =
+              group.kind === "bars"
+                ? total !== undefined
+                  ? `${formatNumber(total, total < 10 ? 2 : 1, locale)} ${group.unit}`
+                  : ""
+                : group.kind === "line" && last && typeof last.value === "number"
+                  ? `${formatNumber(last.value, decimalsFor(last.value), locale)}${group.unit ? ` ${group.unit}` : ""}`
+                  : "";
+            return (
+              <TouchableOpacity
+                key={s.key}
+                style={[styles.legendItem, s.hidden && { opacity: 0.45 }]}
+                onPress={() => toggle(s.key)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: !s.hidden }}
+                hitSlop={6}
+              >
+                <View
+                  style={[
+                    styles.dot,
+                    s.hidden ? { borderWidth: 2, borderColor: colors[i % colors.length] } : { backgroundColor: colors[i % colors.length] },
+                  ]}
+                />
+                <Text style={[styles.legendText, s.hidden && { textDecorationLine: "line-through" }]}>{s.label}</Text>
+                {value ? <Text style={styles.legendValue}>{value}</Text> : null}
+              </TouchableOpacity>
+            );
+          })}
         </View>
       ) : null}
     </View>
@@ -158,4 +207,5 @@ const useStyles = makeStyles(theme => ({
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   legendText: { fontSize: 12, color: theme.colors.text },
+  legendValue: { fontSize: 12, color: theme.colors.textMuted },
 }));

@@ -11,6 +11,7 @@
  * - a state (yes/no, a category or text) is a timeline of coloured bands, as in HA's history panel.
  */
 import { parseUnit, splitPropertyName } from "../units/units";
+import { CATALOG, CatalogEntry, LEVELS, Level, catalogOf } from "./catalog";
 
 export type ChartKind = "line" | "bars" | "timeline";
 
@@ -28,6 +29,8 @@ export type PropertyChart = {
   step: boolean;
   /** Values can not go below 0 or above 100 % (the y axis stays inside). */
   bounds?: [number | undefined, number | undefined];
+  /** A meter drawn below the zero line (see catalog.ts). */
+  below?: boolean;
 };
 
 /** Settings and diagnostics that tell a participant nothing over time; not offered as a chart. */
@@ -87,28 +90,54 @@ export function chartFor(property: string): PropertyChart {
 }
 
 export type ChartGroup = {
-  /** The group key (see groupOf). */
+  /** The group key: a `chart` from the catalog, a meter without tariff tokens (see groupOf), or a unit. */
   key: string;
   kind: ChartKind;
   unit: string;
-  /** Members in a fixed order: off-peak before peak, then by name; the order fixes their colours. */
+  /** Main charts first; see catalog.ts. */
+  level: Level;
+  /** Members in a fixed order (catalog, then off-peak before peak, then by name); the order fixes their colours. */
   members: PropertyChart[];
 };
 
-/** Properties of a source grouped into charts: tariffs of one meter together, the rest one chart each. */
-export function groupProperties(properties: string[]): ChartGroup[] {
-  const groups = new Map<string, ChartGroup>();
+/**
+ * Properties of a source grouped into charts, main charts first (see catalog.ts): tariffs of one meter in one
+ * bar, lines of the same unit and level in one chart (as Home Assistant's history graph does), and whatever the
+ * catalog puts together.
+ */
+export function groupProperties(properties: string[], catalog: CatalogEntry[] = CATALOG): ChartGroup[] {
+  const groups = new Map<string, ChartGroup & { rank: number }>();
+  const infos = new Map(properties.map(p => [p, catalogOf(p, catalog)]));
   for (const property of properties.filter(isCharted)) {
-    const chart = chartFor(property);
-    // Only meter tariffs are stacked; other properties sharing a name stem stay apart.
-    const key = chart.kind === "bars" ? chart.group : property;
-    const group = groups.get(key) ?? { key, kind: chart.kind, unit: chart.unit, members: [] };
+    const info = infos.get(property)!;
+    const chart = { ...chartFor(property), below: info.below };
+    const key =
+      info.chart ??
+      (chart.kind === "bars"
+        ? chart.group
+        : chart.kind === "line" && chart.unit
+          ? `${info.level}_${chart.unit}`.replace(/[^\w]/g, "_")
+          : property);
+    const group = groups.get(key) ?? { key, kind: chart.kind, unit: chart.unit, level: info.level, rank: info.rank, members: [] };
+    // Only charts of one kind and unit can share a chart; anything else stays apart.
+    if (group.kind !== chart.kind || group.unit !== chart.unit) {
+      groups.set(property, { key: property, kind: chart.kind, unit: chart.unit, level: info.level, rank: info.rank, members: [chart] });
+      continue;
+    }
     group.members.push(chart);
+    group.rank = Math.min(group.rank, info.rank);
     groups.set(key, group);
   }
-  const rank = (p: string) => (tariffOf(p) === "hi" ? 1 : 0);
+  const tariffRank = (p: string) => (tariffOf(p) === "hi" ? 1 : 0);
   for (const g of groups.values()) {
-    g.members.sort((a, b) => rank(a.property) - rank(b.property) || a.property.localeCompare(b.property));
+    g.members.sort(
+      (a, b) =>
+        infos.get(a.property)!.rank - infos.get(b.property)!.rank ||
+        tariffRank(a.property) - tariffRank(b.property) ||
+        a.property.localeCompare(b.property)
+    );
   }
-  return [...groups.values()];
+  return [...groups.values()]
+    .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || a.rank - b.rank || a.key.localeCompare(b.key))
+    .map(g => ({ key: g.key, kind: g.kind, unit: g.unit, level: g.level, members: g.members }));
 }

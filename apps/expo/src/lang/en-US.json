@@ -17,6 +17,9 @@
       "period": {
         "units": {
           "24h": "24 h",
+          "7d": "7 days",
+          "30d": "30 days",
+          "12m": "12 mo",
           "day": "Day",
           "week": "Week",
           "month": "Month",
@@ -24,6 +27,9 @@
         },
         "current": {
           "24h": "Last 24 hours",
+          "7d": "Last 7 days",
+          "30d": "Last 30 days",
+          "12m": "Last 12 months",
           "day": "Today",
           "week": "This week",
           "month": "This month",
@@ -31,7 +37,11 @@
         },
         "previous": "Previous period",
         "next": "Next period",
-        "to_now": "Back to now"
+        "to_now": "Back to now",
+        "modes": {
+          "rolling": "Up to now",
+          "calendar": "Calendar"
+        }
       },
       "chart": {
         "pending": "not received yet",
@@ -47,7 +57,9 @@
         "groups": {
           "e_use_cum__kWh": "Electricity use",
           "e_ret_cum__kWh": "Electricity returned",
-          "g_use_cum__m3": "Gas use"
+          "g_use_cum__m3": "Gas use",
+          "electricity": "Electricity",
+          "voltage": "Voltage"
         },
         "bucket": {
           "line": {
@@ -67,7 +79,17 @@
           "timeline": {
             "raw": ""
           }
+        },
+        "net": "Net",
+        "net_period": "net in this period",
+        "series": {
+          "e_use_cum__kWh": "Use",
+          "e_ret_cum__kWh": "Return"
         }
+      },
+      "levels": {
+        "more": "More measurements",
+        "diagnostic": "Diagnostics"
       }
     },
     "device_overview": {

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
 
 import { chooseBucket, linePoints, meterBars, splitAtGaps, timelineBands, typicalInterval } from "./buckets";
+import { catalogOf } from "./catalog";
 import { chartFor, groupProperties, isCharted } from "./kinds";
 import { layoutChart, ChartInput } from "./layout";
-import { defaultPeriodUnit, isCurrent, periodAt, periodLabel, shiftPeriod } from "./periods";
+import { counterpart, defaultPeriodUnit, isCurrent, periodAt, periodLabel, shiftPeriod } from "./periods";
 import { decimals, niceStep, niceTicks, timeTicks, valueDomain } from "./ticks";
 
 const ZONE = "Europe/Amsterdam";
@@ -44,7 +45,7 @@ describe("chart kind from the property name", () => {
     expect(isCharted("battery_remaining__h")).toBe(true);
   });
 
-  it("stacks the tariffs of one meter, off-peak first", () => {
+  it("stacks the tariffs of one meter, off-peak first, and puts use and return in one chart", () => {
     const groups = groupProperties([
       "e_use_hi_cum__kWh",
       "e_use_lo_cum__kWh",
@@ -54,14 +55,60 @@ describe("chart kind from the property name", () => {
       "dsmr_version__0",
       "temp_in__degC",
     ]);
-    expect(groups.map(g => g.key)).toEqual(["e_use_cum__kWh", "e_ret_cum__kWh", "g_use_cum__m3", "temp_in__degC"]);
-    expect(groups[0].members.map(m => m.property)).toEqual(["e_use_lo_cum__kWh", "e_use_hi_cum__kWh"]);
+    expect(groups.map(g => g.key)).toEqual(["main__C", "electricity", "g_use_cum__m3"]);
+    expect(groups[1].members.map(m => m.property)).toEqual(["e_use_lo_cum__kWh", "e_use_hi_cum__kWh", "e_ret_lo_cum__kWh", "e_ret_hi_cum__kWh"]);
+    expect(groups[1].members.map(m => !!m.below)).toEqual([false, false, true, true]);
+  });
+});
+
+describe("main, more and diagnostic charts (catalog)", () => {
+  const lrm = [
+    "battery_voltage__V",
+    "bbase_cells__V",
+    "battery_soc__0",
+    "rel_humidity__0",
+    "occupancy__p",
+    "temp_in__degC",
+    "co2__ppm",
+    "co2_cal_correction__ppm",
+    "upload_interval__s",
+    "heat_tr_building_cond__W_K_1",
+  ];
+
+  it("knows the level of a property, with unknown properties under 'more'", () => {
+    expect(catalogOf("co2__ppm").level).toBe("main");
+    expect(catalogOf("e_ret_hi_cum__kWh")).toMatchObject({ level: "main", chart: "electricity", below: true });
+    expect(catalogOf("bbase_charge__A").level).toBe("diagnostic");
+    expect(catalogOf("something_new__W").level).toBe("more");
+  });
+
+  it("shows main charts first, in the order of the manual, then more, then diagnostics", () => {
+    const groups = groupProperties(lrm);
+    expect(groups.map(g => [g.level, g.members.map(m => m.property).join("+")])).toEqual([
+      ["main", "co2__ppm"],
+      ["main", "temp_in__degC"],
+      ["main", "rel_humidity__0"],
+      ["main", "occupancy__p"],
+      ["more", "heat_tr_building_cond__W_K_1"],
+      ["diagnostic", "battery_voltage__V+bbase_cells__V"],
+      ["diagnostic", "battery_soc__0"],
+      ["diagnostic", "co2_cal_correction__ppm"],
+    ]);
+  });
+
+  it("puts lines of the same unit and level in one chart, as Home Assistant does", () => {
+    const groups = groupProperties(["temp_in__degC", "temp_out__degC", "co2__ppm"], [
+      { match: /^temp_(in|out)__degC$/, level: "main" },
+      { match: /^co2__ppm$/, level: "main" },
+    ]);
+    const temps = groups.find(g => g.members.length === 2);
+    expect(temps?.members.map(m => m.property)).toEqual(["temp_in__degC", "temp_out__degC"]);
   });
 });
 
 describe("periods", () => {
   it("opens meters on a week and the rest on the last 24 hours", () => {
-    expect(defaultPeriodUnit("bars")).toBe("week");
+    expect(defaultPeriodUnit("bars")).toBe("7d");
     expect(defaultPeriodUnit("line")).toBe("24h");
     expect(defaultPeriodUnit("timeline")).toBe("24h");
   });
@@ -93,7 +140,25 @@ describe("periods", () => {
     expect(isCurrent(lastWeek, NOW)).toBe(false);
   });
 
+  it("takes rolling windows of whole hours, days and months, as Home Assistant's now-24h, now-7d, now-12m", () => {
+    const days7 = periodAt("7d", NOW, ZONE);
+    expect(days7.end).toBe(Date.UTC(2026, 11, 12, 23)); // midnight after today, Amsterdam
+    expect(days7.end - days7.start).toBe(7 * D);
+    expect(periodAt("30d", NOW, ZONE).start).toBe(Date.UTC(2026, 10, 12, 23));
+    const months12 = periodAt("12m", NOW, ZONE);
+    expect(months12.start).toBe(Date.UTC(2025, 11, 31, 23)); // 1 January 2026
+    expect(months12.end).toBe(Date.UTC(2026, 11, 31, 23)); // 1 January 2027
+    expect(shiftPeriod(days7, -1, ZONE).end).toBe(days7.start);
+    expect(shiftPeriod(months12, -1, ZONE).start).toBe(Date.UTC(2024, 11, 31, 23));
+    expect(isCurrent(days7, NOW)).toBe(true);
+    expect(counterpart("7d")).toBe("week");
+    expect(counterpart("year")).toBe("12m");
+  });
+
   it("labels periods in the language of the app", () => {
+    expect(periodLabel(periodAt("7d", NOW, ZONE), "nl", ZONE)).toBe("6 – 12 dec");
+    expect(periodLabel(periodAt("30d", NOW, ZONE), "nl", ZONE)).toBe("13 nov – 12 dec");
+    expect(periodLabel(periodAt("12m", NOW, ZONE), "nl", ZONE)).toBe("jan – dec 2026");
     expect(periodLabel(periodAt("day", NOW, ZONE), "nl", ZONE)).toBe("za 12 dec");
     expect(periodLabel(periodAt("week", NOW, ZONE), "nl", ZONE)).toBe("7 – 13 dec");
     expect(periodLabel(periodAt("month", NOW, ZONE), "en", ZONE)).toBe("December 2026");
@@ -272,5 +337,49 @@ describe("layout", () => {
     const texts = model.prims.filter(p => p.t === "text").map(p => (p as { text: string }).text);
     expect(texts).toContain("Dal: 2,4 kWh");
     expect(texts).toContain("Totaal: 3,6 kWh");
+  });
+
+  it("draws a returned meter below the zero line, with positive labels and a net total", () => {
+    const week = periodAt("week", NOW, ZONE);
+    const use = [];
+    const ret = [];
+    for (let t = week.start - H; t < NOW; t += H) {
+      use.push({ time: t, value: (t - week.start) / H / 10 });
+      ret.push({ time: t, value: (t - week.start) / H / 40 });
+    }
+    const model = layoutChart({
+      ...base,
+      view: week,
+      kind: "bars",
+      unit: "kWh",
+      words: { ...base.words, net: "Netto" },
+      series: [
+        { key: "use", label: "Verbruik", readings: use },
+        { key: "ret", label: "Teruglevering", readings: ret, below: true },
+      ],
+      selected: NOW - D,
+    });
+    expect(model.yDomain.min).toBeLessThan(0);
+    const texts = model.prims.filter(p => p.t === "text").map(p => (p as { text: string }).text);
+    expect(texts.some(t => t.startsWith("-"))).toBe(false);
+    expect(texts).toContain("Teruglevering: 0,6 kWh");
+    expect(texts).toContain("Netto: 1,8 kWh");
+  });
+
+  it("leaves out a hidden series but keeps the colours of the others", () => {
+    const view = periodAt("24h", NOW, ZONE);
+    const a = [];
+    for (let t = view.start; t < NOW; t += 600_000) a.push({ time: t, value: 20 });
+    const model = layoutChart({
+      ...base,
+      kind: "line",
+      unit: "°C",
+      series: [
+        { key: "a", label: "A", readings: a, hidden: true },
+        { key: "b", label: "B", readings: a.map(r => ({ ...r, value: 18 })) },
+      ],
+    });
+    const strokes = model.prims.filter(p => p.t === "path" && p.width === 2).map(p => (p as { stroke?: string }).stroke);
+    expect(strokes).toEqual([base.theme.series[1]]);
   });
 });

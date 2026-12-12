@@ -85,6 +85,7 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
             words: {
               pending: t("screens.measurements.chart.pending"),
               total: t("screens.measurements.chart.total"),
+              net: t("screens.measurements.chart.net"),
               noData: t("screens.measurements.graph.no_data"),
               states: { true: t("common.yes"), false: t("common.no"), "1": t("common.yes"), "0": t("common.no") },
             },

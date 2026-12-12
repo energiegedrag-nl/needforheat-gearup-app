@@ -16,7 +16,10 @@
       },
       "period": {
         "units": {
-          "24h": "24 u",
+          "24h": "24 uur",
+          "7d": "7 dagen",
+          "30d": "30 dagen",
+          "12m": "12 mnd",
           "day": "Dag",
           "week": "Week",
           "month": "Maand",
@@ -24,6 +27,9 @@
         },
         "current": {
           "24h": "Afgelopen 24 uur",
+          "7d": "Afgelopen 7 dagen",
+          "30d": "Afgelopen 30 dagen",
+          "12m": "Afgelopen 12 maanden",
           "day": "Vandaag",
           "week": "Deze week",
           "month": "Deze maand",
@@ -31,7 +37,11 @@
         },
         "previous": "Vorige periode",
         "next": "Volgende periode",
-        "to_now": "Naar nu"
+        "to_now": "Naar nu",
+        "modes": {
+          "rolling": "Tot nu",
+          "calendar": "Kalender"
+        }
       },
       "chart": {
         "pending": "nog niet ontvangen",
@@ -47,7 +57,9 @@
         "groups": {
           "e_use_cum__kWh": "Elektriciteitsverbruik",
           "e_ret_cum__kWh": "Teruglevering elektriciteit",
-          "g_use_cum__m3": "Gasverbruik"
+          "g_use_cum__m3": "Gasverbruik",
+          "electricity": "Elektriciteit",
+          "voltage": "Spanning"
         },
         "bucket": {
           "line": {
@@ -67,7 +79,17 @@
           "timeline": {
             "raw": ""
           }
+        },
+        "net": "Netto",
+        "net_period": "netto in deze periode",
+        "series": {
+          "e_use_cum__kWh": "Verbruik",
+          "e_ret_cum__kWh": "Teruglevering"
         }
+      },
+      "levels": {
+        "more": "Meer metingen",
+        "diagnostic": "Diagnose"
       }
     },
     "device_overview": {

@@ -18,6 +18,7 @@ import useDevices from "@/hooks/device/useDevices";
 import useTranslation from "@/hooks/translation/useTranslation";
 import { UserContext } from "@/providers/UserProvider";
 import useProperties from "@/hooks/upload/useProperties";
+import { LEVELS, Level } from "@/lib/charts/catalog";
 import { groupProperties } from "@/lib/charts/kinds";
 import { PERIOD_UNITS, Period, PeriodUnit, defaultPeriodUnit, periodAt } from "@/lib/charts/periods";
 import { DataSourceType } from "@/types/api";
@@ -65,6 +66,7 @@ export default function MeasurementsScreen() {
   const { data: properties } = useProperties(deviceIdentifierName ?? "", "device");
   const groups = useMemo(() => groupProperties((properties ?? []).map(p => p.name)), [properties]);
   const [period, setPeriod] = useState<Period | undefined>();
+  const [openLevels, setOpenLevels] = useState<Level[]>([]);
   const periodKey = deviceIdentifierName ? `chart_period_${deviceIdentifierName.replace(/[^\w.-]/g, "_")}` : undefined;
 
   // The period of a source: the one chosen last for it, else the default for its first chart.
@@ -156,16 +158,41 @@ export default function MeasurementsScreen() {
           {deviceIdentifierName && period ? (
             <View style={{ width: "100%", marginTop: 12 }}>
               <PeriodBar period={period} zone={zone} onChange={changePeriod} />
-              {groups.map(group => (
-                <ChartCard
-                  key={`${deviceIdentifierName}-${group.key}`}
-                  source={{ name: deviceIdentifierName, type: "device" }}
-                  group={group}
-                  properties={properties ?? []}
-                  period={period}
-                  zone={zone}
-                />
-              ))}
+              {LEVELS.map(level => {
+                const inLevel = groups.filter(g => g.level === level);
+                if (!inLevel.length) return null;
+                // Main charts always; the others under a fold, fetched only when opened (see lib/charts/catalog.ts).
+                const open = level === "main" || openLevels.includes(level);
+                return (
+                  <View key={level}>
+                    {level !== "main" ? (
+                      <TouchableOpacity
+                        style={styles.fold}
+                        onPress={() => setOpenLevels(o => (o.includes(level) ? o.filter(l => l !== level) : [...o, level]))}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: open }}
+                      >
+                        <Text bold style={{ fontSize: 15 }}>
+                          {t(`screens.measurements.levels.${level}`)} ({inLevel.length})
+                        </Text>
+                        <Icon name={open ? "chevron-up" : "chevron-down"} size={18} color={theme.colors.tint} />
+                      </TouchableOpacity>
+                    ) : null}
+                    {open
+                      ? inLevel.map(group => (
+                          <ChartCard
+                            key={`${deviceIdentifierName}-${group.key}`}
+                            source={{ name: deviceIdentifierName, type: "device" }}
+                            group={group}
+                            properties={properties ?? []}
+                            period={period}
+                            zone={zone}
+                          />
+                        ))
+                      : null}
+                  </View>
+                );
+              })}
             </View>
           ) : null}
           <DeviceBottomSheet
@@ -181,6 +208,16 @@ export default function MeasurementsScreen() {
 }
 
 const useStyles = makeStyles(theme => ({
+  fold: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: theme.spacing.md,
+    paddingHorizontal: 4,
+    marginBottom: theme.spacing.sm,
+    borderTopWidth: 1,
+    borderColor: theme.colors.border,
+  },
   dropdown: {
     width: "100%",
     flexDirection: "row",

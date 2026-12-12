@@ -54,6 +54,10 @@ export type Series = {
   label: string;
   /** Values as displayed (already multiplied by the property's factor), sorted by time. */
   readings: Reading<number>[] | Reading<string>[];
+  /** A meter drawn below the zero line (bars), such as the return of electricity. */
+  below?: boolean;
+  /** Switched off in the legend: not drawn, but it keeps its colour (colour follows the series, not its rank). */
+  hidden?: boolean;
 };
 
 export type ChartInput = {
@@ -77,7 +81,7 @@ export type ChartInput = {
   /** Numbers in the local style. */
   formatNumber: (value: number, decimals: number) => string;
   /** Texts in the language of the app. */
-  words: { pending: string; total: string; noData: string; states?: Record<string, string> };
+  words: { pending: string; total: string; net?: string; noData: string; states?: Record<string, string> };
 };
 
 export type ChartModel = {
@@ -213,14 +217,15 @@ function pendingZone(input: ChartInput, frame: Frame, last: number | undefined, 
 }
 
 const lastTime = (series: Series[]) => {
-  const times = series.map(s => s.readings[s.readings.length - 1]?.time).filter((t): t is number => t !== undefined);
+  const times = series.filter(s => !s.hidden).map(s => s.readings[s.readings.length - 1]?.time).filter((t): t is number => t !== undefined);
   return times.length ? Math.max(...times) : undefined;
 };
 
 function layoutLine(input: ChartInput): ChartModel {
   const { view, zone, theme } = input;
   const span = view.end - view.start;
-  const visible = input.series.filter(isNumeric).map(s => ({ s, readings: inView(s.readings, view.start, view.end) }));
+  // Hidden series keep their place, so every series keeps its colour.
+  const visible = input.series.filter(isNumeric).map(s => ({ s, readings: s.hidden ? [] : inView(s.readings, view.start, view.end) }));
   const count = Math.max(0, ...visible.map(v => v.readings.length));
   const bucket = chooseBucket("line", span, count);
   const lines = visible.map(v => {
@@ -270,20 +275,30 @@ function layoutBars(input: ChartInput): ChartModel {
   const { view, zone, theme } = input;
   const span = view.end - view.start;
   const bucket = chooseBucket("bars", span, 0);
-  // Bars of every member over whole buckets around the view; stacked in member order.
+  // Bars of every member over whole buckets around the view; stacked in member order, up from the zero line,
+  // or down from it for a meter that is drawn below (the return of electricity, as in HA's energy dashboard).
   const from = bucketStart(view.start, bucket, zone);
   const to = view.end;
-  const members = input.series.filter(isNumeric).map(s => meterBars(s.readings, bucket, zone, from, to));
+  const members = input.series.filter(isNumeric).map(s => (s.hidden ? [] : meterBars(s.readings, bucket, zone, from, to)));
+  const below = input.series.map(s => !!s.below);
+  const anyBelow = below.some(Boolean);
   const starts = [...new Set(members.flatMap(bars => bars.map(b => b.start)))].sort((a, b) => a - b);
-  const totals = starts.map(start => members.reduce((sum, bars) => sum + (bars.find(b => b.start === start)?.value ?? 0), 0));
-  const domain = valueDomain(totals, { fromZero: true });
+  const sumAt = (start: number, down: boolean) =>
+    members.reduce((sum, bars, i) => sum + (below[i] === down ? bars.find(b => b.start === start)?.value ?? 0 : 0), 0);
+  const extremes = starts.flatMap(start => [sumAt(start, false), -sumAt(start, true)]);
+  const domain = valueDomain(extremes, { fromZero: true });
   const ticks = niceTicks(domain, Math.max(3, Math.round((input.height - PAD_TOP - PAD_BOTTOM) / 45)));
   const yDomain = { min: ticks.min, max: ticks.max };
   const prims: Prim[] = [];
   // Labels centred under day, week and month bars; hourly bars keep labels on the hour.
   const centred = bucket === "hour" ? undefined : bucket;
-  const frame = axes(input, yDomain, prims, ticks.ticks.map(v => input.formatNumber(v, ticks.decimals)), ticks.ticks, centred);
+  // Below the zero line the amounts are still positive (returned 2 kWh, not -2 kWh).
+  const labels = ticks.ticks.map(v => input.formatNumber(anyBelow ? Math.abs(v) : v, ticks.decimals));
+  const frame = axes(input, yDomain, prims, labels, ticks.ticks, centred);
   const { x, y } = frame;
+  if (anyBelow && yDomain.min < 0) {
+    prims.push({ t: "line", x1: frame.plot.x, y1: y(0), x2: frame.plot.x + frame.plot.w, y2: y(0), stroke: theme.textMuted, width: 1, clip: true });
+  }
   pendingZone(input, frame, lastTime(input.series), prims);
 
   for (const start of starts) {
@@ -291,25 +306,47 @@ function layoutBars(input: ChartInput): ChartModel {
     const x0 = x(start);
     const w = x(end) - x0;
     const gap = Math.min(2, w * 0.2);
-    let base = 0;
-    members.forEach((bars, i) => {
-      const bar = bars.find(b => b.start === start);
-      if (!bar || bar.value <= 0) return;
-      const top = y(base + bar.value);
-      const bottom = y(base) - (base > 0 ? 2 : 0); // a 2 px surface gap between stacked parts
-      const isTop = members.slice(i + 1).every(other => !(other.find(b => b.start === start)?.value ?? 0));
-      prims.push(barShape(x0 + gap / 2, top, Math.max(1, w - gap), Math.max(1, bottom - top), theme.series[i % theme.series.length], isTop));
-      base += bar.value;
-    });
+    for (const down of anyBelow ? [false, true] : [false]) {
+      let base = 0;
+      const stack = members.map((bars, i) => ({ i, value: below[i] === down ? bars.find(b => b.start === start)?.value ?? 0 : 0 }));
+      stack.forEach(({ i, value }, k) => {
+        if (value <= 0) return;
+        const isEnd = stack.slice(k + 1).every(other => other.value <= 0);
+        const color = theme.series[i % theme.series.length];
+        if (!down) {
+          const top = y(base + value);
+          const bottom = y(base) - (base > 0 ? 2 : 0); // a 2 px surface gap between stacked parts
+          prims.push(barShape(x0 + gap / 2, top, Math.max(1, w - gap), Math.max(1, bottom - top), color, isEnd));
+        } else {
+          const top = y(-base) + (base > 0 ? 2 : 0);
+          const bottom = y(-(base + value));
+          prims.push(barShape(x0 + gap / 2, top, Math.max(1, w - gap), Math.max(1, bottom - top), color, isEnd, true));
+        }
+        base += value;
+      });
+    }
   }
 
   if (input.selected !== undefined) barTooltip(input, frame, members, bucket, ticks.decimals, prims);
   return { prims, plot: frame.plot, bucket, yDomain, empty: starts.length === 0 };
 }
 
-/** A bar with rounded data end (4 px, smaller for thin bars), square on the baseline. */
-function barShape(x: number, y: number, w: number, h: number, fill: string, roundTop: boolean): Prim {
-  const r = roundTop ? Math.min(4, w / 2, h) : 0;
+/**
+ * A bar with rounded data end (4 px, smaller for thin bars), square on the baseline. A bar below the zero line
+ * (`down`) has its data end at the bottom: it is drawn as the mirror image.
+ */
+function barShape(x: number, y: number, w: number, h: number, fill: string, roundEnd: boolean, down = false): Prim {
+  const r = roundEnd ? Math.min(4, w / 2, h) : 0;
+  if (down) {
+    const d =
+      `M${x.toFixed(1)},${y.toFixed(1)}` +
+      `V${(y + h - r).toFixed(1)}` +
+      (r ? `Q${x.toFixed(1)},${(y + h).toFixed(1)} ${(x + r).toFixed(1)},${(y + h).toFixed(1)}` : "") +
+      `H${(x + w - r).toFixed(1)}` +
+      (r ? `Q${(x + w).toFixed(1)},${(y + h).toFixed(1)} ${(x + w).toFixed(1)},${(y + h - r).toFixed(1)}` : "") +
+      `V${y.toFixed(1)}Z`;
+    return { t: "path", d, fill, clip: true };
+  }
   const d =
     `M${x.toFixed(1)},${(y + h).toFixed(1)}` +
     `V${(y + r).toFixed(1)}` +
@@ -441,23 +478,26 @@ function lineTooltip(
 function barTooltip(input: ChartInput, frame: Frame, members: Bar[][], bucket: BucketSize, decimals: number, prims: Prim[]) {
   const at = input.selected!;
   const start = bucketStart(at, bucket, input.zone);
-  const parts = members.map((bars, i) => ({ bar: bars.find(b => b.start === start), i }));
+  const parts = members.map((bars, i) => ({ bar: bars.find(b => b.start === start), i })).filter(p => !input.series[p.i].hidden);
   if (!parts.some(p => p.bar)) return;
   const end = bucketEnd(start, bucket, input.zone);
   const d = Math.max(decimals, 1);
   const fmt = (v: number) => input.formatNumber(v, d) + (input.unit ? ` ${input.unit}` : "");
   const texts: string[] = [];
   const colors: string[] = [];
-  if (members.length > 1) {
+  if (parts.length > 1) {
     parts.forEach(p => {
       texts.push(`${input.series[p.i].label}: ${fmt(p.bar?.value ?? 0)}`);
       colors.push(input.theme.series[p.i % input.theme.series.length]);
     });
-    texts.push(`${input.words.total}: ${fmt(parts.reduce((s, p) => s + (p.bar?.value ?? 0), 0))}`);
+    // With a meter below the zero line the total is the net amount (use minus return).
+    const net = parts.reduce((s, p) => s + (input.series[p.i].below ? -1 : 1) * (p.bar?.value ?? 0), 0);
+    const anyBelow = parts.some(p => input.series[p.i].below);
+    texts.push(`${anyBelow ? input.words.net ?? input.words.total : input.words.total}: ${fmt(net)}`);
     colors.push("");
   } else {
     texts.push(fmt(parts[0].bar?.value ?? 0));
-    colors.push(input.theme.series[0]);
+    colors.push(input.theme.series[parts[0].i % input.theme.series.length]);
   }
   const x0 = frame.x(start);
   prims.push({ t: "rect", x: x0, y: frame.plot.y, w: frame.x(end) - x0, h: frame.plot.h, fill: input.theme.text, opacity: 0.06, clip: true });

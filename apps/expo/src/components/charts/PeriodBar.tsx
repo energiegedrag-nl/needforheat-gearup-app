@@ -3,7 +3,18 @@ import { TouchableOpacity, View } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 
 import useTranslation from "@/hooks/translation/useTranslation";
-import { PERIOD_UNITS, Period, PeriodUnit, isCurrent, periodAt, periodLabel, shiftPeriod } from "@/lib/charts/periods";
+import {
+  CALENDAR_UNITS,
+  Period,
+  PeriodUnit,
+  ROLLING_UNITS,
+  counterpart,
+  isCurrent,
+  isRolling,
+  periodAt,
+  periodLabel,
+  shiftPeriod,
+} from "@/lib/charts/periods";
 
 type PeriodBarProps = {
   period: Period;
@@ -12,8 +23,9 @@ type PeriodBarProps = {
 };
 
 /**
- * The time window of the charts, as in Home Assistant's energy dashboard: a button per length, arrows to step
- * back and forth, and a way back to now.
+ * The time window of the charts, as in Home Assistant's energy dashboard and date pickers: a button per length
+ * (day, week, month, year), each either up to now (last 24 hours, 7 days, 30 days, 12 months) or a calendar
+ * period (today, this week ...); arrows to step back and forth, and a way back to now.
  */
 export default function PeriodBar({ period, zone, onChange }: PeriodBarProps) {
   const styles = useStyles();
@@ -31,8 +43,26 @@ export default function PeriodBar({ period, zone, onChange }: PeriodBarProps) {
 
   return (
     <View style={styles.container}>
+      <View style={styles.modes} accessibilityRole="tablist">
+        {([true, false] as const).map(rolling => {
+          const on = isRolling(period.unit) === rolling;
+          return (
+            <TouchableOpacity
+              key={String(rolling)}
+              style={[styles.mode, on && styles.modeOn]}
+              onPress={() => !on && choose(counterpart(period.unit))}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+            >
+              <Text style={[styles.modeText, on && styles.modeTextOn]}>
+                {t(`screens.measurements.period.modes.${rolling ? "rolling" : "calendar"}`)}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
       <View style={styles.segments} accessibilityRole="tablist">
-        {PERIOD_UNITS.map(unit => {
+        {((isRolling(period.unit) ? ROLLING_UNITS : CALENDAR_UNITS) as PeriodUnit[]).map(unit => {
           const on = unit === period.unit;
           return (
             <TouchableOpacity
@@ -87,6 +117,11 @@ export default function PeriodBar({ period, zone, onChange }: PeriodBarProps) {
 
 const useStyles = makeStyles(theme => ({
   container: { width: "100%", marginBottom: theme.spacing.md },
+  modes: { flexDirection: "row", alignSelf: "center", gap: 4, marginBottom: theme.spacing.sm },
+  mode: { paddingVertical: 4, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: theme.colors.border },
+  modeOn: { borderColor: theme.colors.tint, backgroundColor: theme.colors.surfaceAlt },
+  modeText: { fontSize: 12, color: theme.colors.textMuted },
+  modeTextOn: { color: theme.colors.tint, fontFamily: "RobotoBold" },
   segments: {
     flexDirection: "row",
     backgroundColor: theme.colors.surfaceAlt,

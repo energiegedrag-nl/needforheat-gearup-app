@@ -1,0 +1,276 @@
+import { describe, expect, it } from "@jest/globals";
+
+import { chooseBucket, linePoints, meterBars, splitAtGaps, timelineBands, typicalInterval } from "./buckets";
+import { chartFor, groupProperties, isCharted } from "./kinds";
+import { layoutChart, ChartInput } from "./layout";
+import { defaultPeriodUnit, isCurrent, periodAt, periodLabel, shiftPeriod } from "./periods";
+import { decimals, niceStep, niceTicks, timeTicks, valueDomain } from "./ticks";
+
+const ZONE = "Europe/Amsterdam";
+const H = 3600_000;
+const D = 24 * H;
+/** Friday 12 December 2026, 14:35 in Amsterdam (13:35 UTC). */
+const NOW = Date.UTC(2026, 11, 12, 13, 35);
+
+describe("chart kind from the property name", () => {
+  it("draws measurements as lines with their unit", () => {
+    expect(chartFor("temp_in__degC")).toMatchObject({ kind: "line", unit: "°C", factor: 1, step: false });
+    expect(chartFor("co2__ppm")).toMatchObject({ kind: "line", unit: "ppm" });
+  });
+
+  it("shows fractions as percentages between 0 and 100", () => {
+    expect(chartFor("rel_humidity__0")).toMatchObject({ kind: "line", unit: "%", factor: 100, bounds: [0, 100] });
+  });
+
+  it("draws counts of persons in steps", () => {
+    expect(chartFor("occupancy__p")).toMatchObject({ kind: "line", unit: "p", step: true });
+  });
+
+  it("draws meter readings as bars of the change", () => {
+    expect(chartFor("g_use_cum__m3")).toMatchObject({ kind: "bars", unit: "m³" });
+    expect(chartFor("e_use_lo_cum__kWh")).toMatchObject({ kind: "bars", unit: "kWh", group: "e_use_cum__kWh" });
+  });
+
+  it("draws states as a timeline", () => {
+    expect(chartFor("heating_on__bool").kind).toBe("timeline");
+    expect(chartFor("mode__cat").kind).toBe("timeline");
+  });
+
+  it("offers no chart for settings and diagnostics", () => {
+    expect(isCharted("upload_interval__s")).toBe(false);
+    expect(isCharted("measurement_interval__s")).toBe(false);
+    expect(isCharted("booted_fw")).toBe(false);
+    expect(isCharted("dsmr_version__0")).toBe(false);
+    expect(isCharted("battery_remaining__h")).toBe(true);
+  });
+
+  it("stacks the tariffs of one meter, off-peak first", () => {
+    const groups = groupProperties([
+      "e_use_hi_cum__kWh",
+      "e_use_lo_cum__kWh",
+      "e_ret_lo_cum__kWh",
+      "e_ret_hi_cum__kWh",
+      "g_use_cum__m3",
+      "dsmr_version__0",
+      "temp_in__degC",
+    ]);
+    expect(groups.map(g => g.key)).toEqual(["e_use_cum__kWh", "e_ret_cum__kWh", "g_use_cum__m3", "temp_in__degC"]);
+    expect(groups[0].members.map(m => m.property)).toEqual(["e_use_lo_cum__kWh", "e_use_hi_cum__kWh"]);
+  });
+});
+
+describe("periods", () => {
+  it("opens meters on a week and the rest on the last 24 hours", () => {
+    expect(defaultPeriodUnit("bars")).toBe("week");
+    expect(defaultPeriodUnit("line")).toBe("24h");
+    expect(defaultPeriodUnit("timeline")).toBe("24h");
+  });
+
+  it("takes calendar periods in the home time zone, weeks from Monday", () => {
+    const day = periodAt("day", NOW, ZONE);
+    expect(new Date(day.start).toISOString()).toBe("2026-12-11T23:00:00.000Z");
+    expect(day.end - day.start).toBe(D);
+    const week = periodAt("week", NOW, ZONE);
+    expect(new Date(week.start).toISOString()).toBe("2026-12-06T23:00:00.000Z"); // Monday 7 December
+    const month = periodAt("month", NOW, ZONE);
+    expect(new Date(month.end).toISOString()).toBe("2026-12-31T23:00:00.000Z");
+  });
+
+  it("ends the last 24 hours on the next whole hour", () => {
+    const p = periodAt("24h", NOW, ZONE);
+    expect(new Date(p.end).toISOString()).toBe("2026-12-12T14:00:00.000Z");
+    expect(p.end - p.start).toBe(D);
+  });
+
+  it("steps back and forth, also over the change to summer time", () => {
+    const march = periodAt("day", Date.UTC(2026, 2, 29, 12), ZONE); // 29 March: 23 hours
+    expect(march.end - march.start).toBe(23 * H);
+    const next = shiftPeriod(march, 1, ZONE);
+    expect(next.end - next.start).toBe(D);
+    const lastWeek = shiftPeriod(periodAt("week", NOW, ZONE), -1, ZONE);
+    expect(new Date(lastWeek.start).toISOString()).toBe("2026-11-29T23:00:00.000Z");
+    expect(isCurrent(periodAt("week", NOW, ZONE), NOW)).toBe(true);
+    expect(isCurrent(lastWeek, NOW)).toBe(false);
+  });
+
+  it("labels periods in the language of the app", () => {
+    expect(periodLabel(periodAt("day", NOW, ZONE), "nl", ZONE)).toBe("vr 12 dec");
+    expect(periodLabel(periodAt("week", NOW, ZONE), "nl", ZONE)).toBe("7 – 13 dec");
+    expect(periodLabel(periodAt("month", NOW, ZONE), "en", ZONE)).toBe("December 2026");
+    expect(periodLabel(periodAt("year", NOW, ZONE), "nl", ZONE)).toBe("2026");
+  });
+});
+
+describe("value axis", () => {
+  it("uses round steps", () => {
+    expect(niceStep(10, 5)).toBe(2);
+    expect(niceStep(3, 5)).toBe(1);
+    expect(niceStep(0.9, 4)).toBe(0.25);
+    expect(niceStep(800, 4)).toBe(200);
+  });
+
+  it("covers the data with whole steps", () => {
+    const t = niceTicks({ min: 18.3, max: 21.7 }, 4);
+    expect(t.ticks).toEqual([18, 19, 20, 21, 22]);
+    expect(t.decimals).toBe(0);
+    expect(niceTicks({ min: 0, max: 0.9 }, 4).decimals).toBe(2);
+  });
+
+  it("puts a flat line in the middle", () => {
+    const t = niceTicks({ min: 20, max: 20 }, 4);
+    expect(t.min).toBeLessThan(20);
+    expect(t.max).toBeGreaterThan(20);
+  });
+
+  it("starts bars at zero, lines not, and stays inside bounds", () => {
+    expect(valueDomain([3, 5], { fromZero: true })).toEqual({ min: 0, max: 5 });
+    expect(valueDomain([19, 21]).min).toBeGreaterThan(18);
+    expect(valueDomain([2, 99], { bounds: [0, 100] }).max).toBe(100);
+    expect(decimals(2.5)).toBe(1);
+  });
+});
+
+describe("time axis", () => {
+  it("puts ticks on whole hours with the day at midnight", () => {
+    const p = periodAt("24h", NOW, ZONE);
+    const ticks = timeTicks(p.start, p.end, 320, ZONE, "nl");
+    expect(ticks.length).toBeGreaterThanOrEqual(4);
+    expect(ticks.length).toBeLessThanOrEqual(6);
+    expect(ticks.every(t => /^\d\d:00$|^[a-z]{2} \d+$/.test(t.label))).toBe(true);
+    expect(ticks.find(t => t.major)?.label).toBe("vr 12");
+  });
+
+  it("puts ticks on days in a week and months in a year", () => {
+    const week = periodAt("week", NOW, ZONE);
+    const days = timeTicks(week.start, week.end, 340, ZONE, "nl");
+    expect(days[0].label).toBe("7 dec");
+    expect(days[1].label).toBe("di 8");
+    const year = periodAt("year", NOW, ZONE);
+    const months = timeTicks(year.start, year.end, 340, ZONE, "en");
+    expect(months[0].label).toBe("Jan 2026");
+    expect(months.length).toBeLessThanOrEqual(7);
+  });
+});
+
+describe("buckets", () => {
+  const every10min = (from: number, to: number, f: (t: number) => number) => {
+    const out = [];
+    for (let t = from; t < to; t += 10 * 60_000) out.push({ time: t, value: f(t) });
+    return out;
+  };
+
+  it("chooses finer buckets when zoomed in", () => {
+    expect(chooseBucket("line", D, 144)).toBe("raw");
+    expect(chooseBucket("line", D, 1440)).toBe("5m");
+    expect(chooseBucket("line", 7 * D, 1000)).toBe("hour");
+    expect(chooseBucket("line", 365 * D, 1000)).toBe("week");
+    expect(chooseBucket("bars", D, 0)).toBe("hour");
+    expect(chooseBucket("bars", 7 * D, 0)).toBe("day");
+    expect(chooseBucket("bars", 365 * D, 0)).toBe("month");
+  });
+
+  it("averages per hour with min and max", () => {
+    const start = Date.UTC(2026, 11, 12, 0);
+    const readings = every10min(start, start + 2 * H, t => (t - start) / 60_000);
+    const points = linePoints(readings, "hour", ZONE);
+    expect(points).toHaveLength(2);
+    expect(points[0]).toMatchObject({ min: 0, max: 50, mean: 25, n: 6 });
+  });
+
+  it("breaks a line where data is missing", () => {
+    const start = Date.UTC(2026, 11, 12, 0);
+    const readings = [...every10min(start, start + H, () => 1), ...every10min(start + 3 * H, start + 4 * H, () => 2)];
+    const parts = splitAtGaps(linePoints(readings, "raw", ZONE), typicalInterval(readings));
+    expect(parts).toHaveLength(2);
+  });
+
+  it("turns meter readings into use per bucket, counting from the reading before", () => {
+    const day = periodAt("day", NOW, ZONE);
+    const readings = [
+      { time: day.start - H, value: 100 },
+      { time: day.start + 30 * 60_000, value: 100.4 },
+      { time: day.start + 90 * 60_000, value: 101 },
+      { time: day.start + 150 * 60_000, value: 100 }, // a new meter: no use, not negative use
+    ];
+    const bars = meterBars(readings, "hour", ZONE, day.start, day.end);
+    expect(bars.map(b => b.value)).toEqual([0.4, 0.6, 0]);
+  });
+
+  it("joins equal states into one band", () => {
+    const t0 = Date.UTC(2026, 11, 12, 0);
+    const bands = timelineBands(
+      [
+        { time: t0, value: "true" },
+        { time: t0 + H, value: "true" },
+        { time: t0 + 2 * H, value: "false" },
+      ],
+      H
+    );
+    expect(bands).toEqual([
+      { start: t0, end: t0 + 2 * H, value: "true" },
+      { start: t0 + 2 * H, end: t0 + 3 * H, value: "false" },
+    ]);
+  });
+});
+
+describe("layout", () => {
+  const theme = {
+    text: "#000000",
+    textMuted: "#555555",
+    grid: "#dddddd",
+    surface: "#ffffff",
+    series: ["#1D4FE0", "#f47230"],
+    tooltipBackground: "#ffffff",
+    tooltipBorder: "#cccccc",
+  };
+  const base: Omit<ChartInput, "kind" | "series" | "unit"> = {
+    view: periodAt("24h", NOW, ZONE),
+    zone: ZONE,
+    locale: "nl",
+    now: NOW,
+    width: 340,
+    height: 220,
+    theme,
+    formatNumber: (v, d) => v.toFixed(d).replace(".", ","),
+    words: { pending: "nog niet ontvangen", total: "Totaal", noData: "Geen gegevens" },
+  };
+
+  it("draws a line with its unit and marks what is not uploaded yet", () => {
+    const view = base.view;
+    const readings = [];
+    for (let t = view.start; t < NOW - 3 * H; t += 600_000) readings.push({ time: t, value: 20 + Math.sin(t / 7e6) });
+    const model = layoutChart({ ...base, kind: "line", unit: "°C", series: [{ key: "t", label: "T", readings }] });
+    const texts = model.prims.filter(p => p.t === "text").map(p => (p as { text: string }).text);
+    expect(texts).toContain("°C");
+    expect(texts).toContain("nog niet ontvangen");
+    expect(model.bucket).toBe("raw");
+    expect(model.empty).toBe(false);
+    // Every label inside the chart.
+    for (const p of model.prims) if (p.t === "text") expect(p.x).toBeLessThanOrEqual(base.width);
+  });
+
+  it("stacks tariffs and totals them in the tooltip", () => {
+    const week = periodAt("week", NOW, ZONE);
+    const lo = [];
+    const hi = [];
+    for (let t = week.start - H; t < NOW; t += H) {
+      lo.push({ time: t, value: (t - week.start) / H / 10 });
+      hi.push({ time: t, value: (t - week.start) / H / 20 });
+    }
+    const model = layoutChart({
+      ...base,
+      view: week,
+      kind: "bars",
+      unit: "kWh",
+      series: [
+        { key: "lo", label: "Dal", readings: lo },
+        { key: "hi", label: "Piek", readings: hi },
+      ],
+      selected: NOW - D,
+    });
+    expect(model.bucket).toBe("day");
+    const texts = model.prims.filter(p => p.t === "text").map(p => (p as { text: string }).text);
+    expect(texts).toContain("Dal: 2,4 kWh");
+    expect(texts).toContain("Totaal: 3,6 kWh");
+  });
+});

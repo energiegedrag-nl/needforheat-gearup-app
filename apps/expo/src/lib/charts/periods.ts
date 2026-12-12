@@ -71,7 +71,7 @@ export function periodAt(unit: PeriodUnit, at: number, zone: string): Period {
 export function shiftPeriod(period: Period, steps: number, zone: string): Period {
   if (isRolling(period.unit)) {
     const { back } = ROLLING[period.unit];
-    const times = (d: typeof back) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * steps])) as typeof back;
+    const times = (d: typeof back) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, (v ?? 0) * steps])) as typeof back;
     const end = zoned(period.end, zone).plus(times(back));
     return { unit: period.unit, start: end.minus(back).toMillis(), end: end.toMillis() };
   }

@@ -30,3 +30,4 @@ Branch `feat/graphs`. Started 2026-12-12. Inspired by Home Assistant (Apache-2.0
   killed by the system for low memory; not restarted (needs the user's go-ahead). Screenshots still to do.
 - 12-12: CI green (tsc, eslint, jest). Screenshots via headless Chrome (extension not connected): scratchpad/render.sh, sent to the user.
   APK build run 48947013732 on feat/graphs started (user allowed it if confident).
+- 12-12: APK run 48947013732 succeeded: https://nightly.link/energiegedrag-nl/needforheat-gearup-app/actions/runs/48947013732/android-apk.zip . Waiting for the user to test on a phone.

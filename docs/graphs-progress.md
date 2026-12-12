@@ -1,0 +1,23 @@
+# Graphs rework – progress log (temporary, remove before merge)
+
+Branch `feat/graphs`. Started 2026-12-12. Inspired by Home Assistant (Apache-2.0, frontend/core/android/iOS checked 12-12).
+
+## Design decisions
+- Pure chart logic in `apps/expo/src/lib/charts/` (kinds, periods, buckets, ticks, layout -> primitives), unit tested.
+- Renderer `components/charts/Chart.tsx` maps primitives to react-native-svg; gestures via react-native-gesture-handler.
+- Preview script renders the same primitives to SVG/HTML for a visual check in Chrome (light + dark).
+- Chart kind from physiquant__unit: number -> line (mean + min/max band when aggregated); `_cum` -> bars of the change
+  per bucket (stacked over tariffs `_lo`/`_hi`); bool/cat/str -> timeline.
+- Period like HA energy: day / week / month / year, arrows, default per kind (line: day, bars: week, timeline: day).
+- Pinch/pan zoom (x; vertical pinch -> y), double tap resets, tap shows tooltip; buckets follow the visible span.
+- Hatched "not yet uploaded" area from the last measurement to now.
+
+## Steps
+- [ ] 1 lib/charts pure logic + tests
+- [ ] 2 preview script + visual check
+- [ ] 3 RN Chart component + gestures
+- [ ] 4 MeasurementsScreen rework (period bar, property groups, remember choice)
+- [ ] 5 translations nl/en, fix swapped e_use/e_ret translation
+- [ ] 6 tsc, eslint, jest
+- [ ] 7 docs/graphs.md (user needs, HA credit), README/TODO, NOTICE
+- [ ] 8 PR + APK build, design artifact with screenshots

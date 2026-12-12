@@ -185,3 +185,9 @@ export function timelineBands(readings: Reading<string>[], interval: number | un
   });
   return bands;
 }
+
+/** The use of a meter over [from, to): the sum of its daily bars, as the total above a chart. */
+export function meterTotal(readings: Reading[], zone: string, from: number, to: number): number | undefined {
+  const bars = meterBars(readings, "day", zone, from, to);
+  return bars.length ? round(bars.reduce((sum, b) => sum + b.value, 0)) : undefined;
+}

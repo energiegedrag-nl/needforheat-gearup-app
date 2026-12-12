@@ -63,7 +63,7 @@ export default function ChartCard({ source, group, properties, period, zone }: C
     if (totals.some(v => v !== undefined)) {
       const total = totals.reduce<number>((sum, v) => sum + (v ?? 0), 0);
       headline = `${formatNumber(total, total < 10 ? 2 : 1, locale)} ${group.unit}`;
-      headlineNote = t("screens.measurements.chart.total_period");
+      headlineNote = String(t("screens.measurements.chart.total_period"));
     }
   } else if (series.length === 1) {
     const last = series[0].readings[series[0].readings.length - 1];

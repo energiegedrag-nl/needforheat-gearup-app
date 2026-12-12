@@ -51,7 +51,7 @@ export default function PeriodBar({ period, zone, onChange }: PeriodBarProps) {
         <TouchableOpacity
           onPress={() => onChange(shiftPeriod(period, -1, zone))}
           style={styles.arrow}
-          accessibilityLabel={t("screens.measurements.period.previous")}
+          accessibilityLabel={String(t("screens.measurements.period.previous"))}
           hitSlop={8}
         >
           <Icon name="chevron-back" size={22} color={theme.colors.tint} />
@@ -68,7 +68,7 @@ export default function PeriodBar({ period, zone, onChange }: PeriodBarProps) {
           <TouchableOpacity
             onPress={() => onChange(shiftPeriod(period, 1, zone))}
             style={styles.arrow}
-            accessibilityLabel={t("screens.measurements.period.next")}
+            accessibilityLabel={String(t("screens.measurements.period.next"))}
             hitSlop={8}
           >
             <Icon name="chevron-forward" size={22} color={theme.colors.tint} />

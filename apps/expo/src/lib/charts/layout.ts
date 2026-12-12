@@ -200,9 +200,12 @@ function pendingZone(input: ChartInput, frame: Frame, last: number | undefined, 
     hatch.push(`M${a.toFixed(1)},${(plot.y + plot.h - (a - k)).toFixed(1)}L${b.toFixed(1)},${(plot.y + plot.h - (b - k)).toFixed(1)}`);
   }
   prims.push({ t: "path", d: hatch.join(""), stroke: theme.textMuted, width: 1, opacity: 0.25, clip: true });
-  if (x1 - x0 > textWidth(words.pending, 10) + 8) {
-    prims.push({ t: "text", x: (x0 + x1) / 2, y: plot.y + 12, text: words.pending, color: theme.textMuted, size: 10, anchor: "middle" });
-  }
+  // The label inside the stretch when it fits, else ending at its right edge (on a backing, over the line).
+  const w = textWidth(words.pending, 10);
+  const inside = x1 - x0 > w + 8;
+  const right = inside ? (x0 + x1) / 2 + w / 2 : Math.max(plot.x + w + 4, Math.min(x1 - 2, plot.x + plot.w));
+  if (!inside) prims.push({ t: "rect", x: right - w - 3, y: plot.y + 2, w: w + 6, h: 14, fill: theme.surface, opacity: 0.85, rx: 3 });
+  prims.push({ t: "text", x: right - w / 2, y: plot.y + 12, text: words.pending, color: theme.textMuted, size: 10, anchor: "middle" });
 }
 
 const lastTime = (series: Series[]) => {

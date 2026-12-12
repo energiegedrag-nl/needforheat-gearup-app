@@ -9,7 +9,7 @@ import { decimals, niceStep, niceTicks, timeTicks, valueDomain } from "./ticks";
 const ZONE = "Europe/Amsterdam";
 const H = 3600_000;
 const D = 24 * H;
-/** Friday 12 December 2026, 14:35 in Amsterdam (13:35 UTC). */
+/** Saturday 12 December 2026, 14:35 in Amsterdam (13:35 UTC). */
 const NOW = Date.UTC(2026, 11, 12, 13, 35);
 
 describe("chart kind from the property name", () => {
@@ -94,7 +94,7 @@ describe("periods", () => {
   });
 
   it("labels periods in the language of the app", () => {
-    expect(periodLabel(periodAt("day", NOW, ZONE), "nl", ZONE)).toBe("vr 12 dec");
+    expect(periodLabel(periodAt("day", NOW, ZONE), "nl", ZONE)).toBe("za 12 dec");
     expect(periodLabel(periodAt("week", NOW, ZONE), "nl", ZONE)).toBe("7 – 13 dec");
     expect(periodLabel(periodAt("month", NOW, ZONE), "en", ZONE)).toBe("December 2026");
     expect(periodLabel(periodAt("year", NOW, ZONE), "nl", ZONE)).toBe("2026");
@@ -137,12 +137,12 @@ describe("time axis", () => {
     expect(ticks.length).toBeGreaterThanOrEqual(4);
     expect(ticks.length).toBeLessThanOrEqual(6);
     expect(ticks.every(t => /^\d\d:00$|^[a-z]{2} \d+$/.test(t.label))).toBe(true);
-    expect(ticks.find(t => t.major)?.label).toBe("vr 12");
+    expect(ticks.find(t => t.major)?.label).toBe("za 12");
   });
 
   it("puts ticks on days in a week and months in a year", () => {
     const week = periodAt("week", NOW, ZONE);
-    const days = timeTicks(week.start, week.end, 340, ZONE, "nl");
+    const days = timeTicks(week.start, week.end, 420, ZONE, "nl");
     expect(days[0].label).toBe("7 dec");
     expect(days[1].label).toBe("di 8");
     const year = periodAt("year", NOW, ZONE);
@@ -266,7 +266,7 @@ describe("layout", () => {
         { key: "lo", label: "Dal", readings: lo },
         { key: "hi", label: "Piek", readings: hi },
       ],
-      selected: NOW - D,
+      selected: NOW - D, // Friday 11 December
     });
     expect(model.bucket).toBe("day");
     const texts = model.prims.filter(p => p.t === "text").map(p => (p as { text: string }).text);

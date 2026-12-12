@@ -1,3 +1,10 @@
+# [4.5.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.4.0...v4.5.0) (2026-12-12)
+
+
+### Features
+
+* charts in the spirit of Home Assistant (period buttons, pinch-zoom, meter bars) ([#87](https://github.com/energiegedrag-nl/needforheat-gearup-app/issues/87)) ([3716b22](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/3716b22a9415ddefa7f546c10101bfb2d800f1f3))
+
 # [4.4.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.3.0...v4.4.0) (2026-12-05)
 
 

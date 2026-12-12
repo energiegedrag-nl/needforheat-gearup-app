@@ -13,11 +13,16 @@ Branch `feat/graphs`. Started 2026-12-12. Inspired by Home Assistant (Apache-2.0
 - Hatched "not yet uploaded" area from the last measurement to now.
 
 ## Steps
-- [ ] 1 lib/charts pure logic + tests
+- [x] 1 lib/charts pure logic + tests
 - [ ] 2 preview script + visual check
-- [ ] 3 RN Chart component + gestures
-- [ ] 4 MeasurementsScreen rework (period bar, property groups, remember choice)
-- [ ] 5 translations nl/en, fix swapped e_use/e_ret translation
+- [x] 3 RN Chart component + gestures
+- [x] 4 MeasurementsScreen rework (period bar, property groups, remember choice)
+- [x] 5 translations nl/en, fix swapped e_use/e_ret translation
 - [ ] 6 tsc, eslint, jest
 - [ ] 7 docs/graphs.md (user needs, HA credit), README/TODO, NOTICE
 - [ ] 8 PR + APK build, design artifact with screenshots
+
+## Notes
+- Node was not installed: portable node 22 in %LOCALAPPDATA%\Programs\node-v22.21.1-win-x64 (use from PowerShell, prepend to PATH); yarn 1.22.22 installed globally there.
+- Preview: from apps/expo `npx ts-node --transpile-only -O '{"module":"commonjs","resolveJsonModule":true,"esModuleInterop":true}' scripts/chart-preview.ts <out.html>`.
+- Still to do: remove react-native-chart-kit from package.json + yarn.lock (yarn remove).

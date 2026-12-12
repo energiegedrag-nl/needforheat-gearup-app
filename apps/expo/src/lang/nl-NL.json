@@ -51,7 +51,7 @@
         },
         "bucket": {
           "line": {
-            "raw": "metingen",
+            "raw": "",
             "5m": "gemiddelde per 5 minuten",
             "15m": "gemiddelde per kwartier",
             "hour": "uurgemiddelde, band: laagste–hoogste",

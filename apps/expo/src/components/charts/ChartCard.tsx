@@ -139,7 +139,7 @@ export default function ChartCard({ source, group, properties, period, zone }: C
 }
 
 /** Enough decimals for a latest value: 21.4 °C, 0.82 V, 812 ppm. */
-const decimalsFor = (v: number) => (Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2);
+const decimalsFor = (v: number) => (Number.isInteger(v) || Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2);
 
 const useStyles = makeStyles(theme => ({
   card: {

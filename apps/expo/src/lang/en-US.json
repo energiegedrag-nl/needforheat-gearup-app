@@ -51,7 +51,7 @@
         },
         "bucket": {
           "line": {
-            "raw": "measurements",
+            "raw": "",
             "5m": "mean per 5 minutes",
             "15m": "mean per quarter hour",
             "hour": "hourly mean, band: lowest–highest",

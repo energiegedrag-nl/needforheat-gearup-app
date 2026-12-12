@@ -129,7 +129,7 @@ type Frame = {
   y: (v: number) => number;
 };
 
-function axes(input: ChartInput, domain: Domain, prims: Prim[], leftLabels: string[], ticks: number[]): Frame {
+function axes(input: ChartInput, domain: Domain, prims: Prim[], leftLabels: string[], ticks: number[], bucket?: BucketSize): Frame {
   const { width, height, view, theme } = input;
   const left = Math.max(28, ...leftLabels.map(l => textWidth(l) + 10));
   const plot = { x: left, y: PAD_TOP, w: Math.max(10, width - left - PAD_RIGHT), h: Math.max(10, height - PAD_TOP - PAD_BOTTOM) };
@@ -140,24 +140,27 @@ function axes(input: ChartInput, domain: Domain, prims: Prim[], leftLabels: stri
   ticks.forEach((v, i) => {
     const yy = y(v);
     if (yy < plot.y - 0.5 || yy > plot.y + plot.h + 0.5) return;
-    prims.push({ t: "line", x1: plot.x, y1: yy, x2: plot.x + plot.w, y2: yy, stroke: theme.grid, width: 1 });
+    prims.push({ t: "line", x1: plot.x, y1: yy, x2: plot.x + plot.w, y2: yy, stroke: theme.grid, width: 1, clip: true });
     prims.push({ t: "text", x: plot.x - 6, y: yy + 4, text: leftLabels[i], color: theme.textMuted, size: FONT, anchor: "end" });
   });
   if (input.unit) prims.push({ t: "text", x: plot.x - 6, y: 12, text: input.unit, color: theme.textMuted, size: FONT, anchor: "end", weight: "bold" });
 
-  timeAxis(input, plot, x, prims);
+  timeAxis(input, plot, x, prims, bucket);
   return { plot, x, y };
 }
 
-function timeAxis(input: ChartInput, plot: Frame["plot"], x: (t: number) => number, prims: Prim[]) {
+function timeAxis(input: ChartInput, plot: Frame["plot"], x: (t: number) => number, prims: Prim[], bucket?: BucketSize) {
   const { view, zone, locale, theme } = input;
   const ticks = timeTicks(view.start, view.end, plot.w, zone, locale);
   let lastRight = -Infinity;
   for (const tick of ticks) {
     const xx = x(tick.time);
-    if (tick.major) prims.push({ t: "line", x1: xx, y1: plot.y, x2: xx, y2: plot.y + plot.h, stroke: theme.grid, width: 1 });
+    if (tick.major) prims.push({ t: "line", x1: xx, y1: plot.y, x2: xx, y2: plot.y + plot.h, stroke: theme.grid, width: 1, clip: true });
+    // Bars of a day or month: the label under the middle of the bar, not at its edge.
+    const centre = bucket && bucket !== "raw" ? (x(bucketEnd(tick.time, bucket, zone)) - xx) / 2 : 0;
+    if (centre && tick.time >= view.end) continue;
     const w = textWidth(tick.label);
-    const left = Math.min(Math.max(xx - w / 2, plot.x - 4), plot.x + plot.w - w + 4);
+    const left = Math.min(Math.max(xx + centre - w / 2, plot.x - 4), plot.x + plot.w - w + 4);
     if (left < lastRight + 6) continue; // never let labels touch
     lastRight = left + w;
     prims.push({
@@ -177,7 +180,7 @@ function timeAxis(input: ChartInput, plot: Frame["plot"], x: (t: number) => numb
  * The stretch from the last reading to now (or the end of the view): not uploaded yet. Many devices send their
  * readings every few hours, so a gap at the end is expected and marked rather than drawn as missing data.
  */
-function pendingZone(input: ChartInput, frame: Frame, last: number | undefined, prims: Prim[]) {
+function pendingZone(input: ChartInput, frame: Frame, last: number | undefined, prims: Prim[], label = true) {
   const { view, now, theme, words } = input;
   const { plot, x } = frame;
   if (now > view.start && now < view.end) {
@@ -200,6 +203,7 @@ function pendingZone(input: ChartInput, frame: Frame, last: number | undefined, 
     hatch.push(`M${a.toFixed(1)},${(plot.y + plot.h - (a - k)).toFixed(1)}L${b.toFixed(1)},${(plot.y + plot.h - (b - k)).toFixed(1)}`);
   }
   prims.push({ t: "path", d: hatch.join(""), stroke: theme.textMuted, width: 1, opacity: 0.25, clip: true });
+  if (!label) return;
   // The label inside the stretch when it fits, else ending at its right edge (on a backing, over the line).
   const w = textWidth(words.pending, 10);
   const inside = x1 - x0 > w + 8;
@@ -276,7 +280,9 @@ function layoutBars(input: ChartInput): ChartModel {
   const ticks = niceTicks(domain, Math.max(3, Math.round((input.height - PAD_TOP - PAD_BOTTOM) / 45)));
   const yDomain = { min: ticks.min, max: ticks.max };
   const prims: Prim[] = [];
-  const frame = axes(input, yDomain, prims, ticks.ticks.map(v => input.formatNumber(v, ticks.decimals)), ticks.ticks);
+  // Labels centred under day, week and month bars; hourly bars keep labels on the hour.
+  const centred = bucket === "hour" ? undefined : bucket;
+  const frame = axes(input, yDomain, prims, ticks.ticks.map(v => input.formatNumber(v, ticks.decimals)), ticks.ticks, centred);
   const { x, y } = frame;
   pendingZone(input, frame, lastTime(input.series), prims);
 
@@ -323,7 +329,7 @@ function layoutTimeline(input: ChartInput): ChartModel {
   const x = (t: number) => plot.x + ((t - view.start) / (view.end - view.start)) * plot.w;
   const frame: Frame = { plot, x, y: () => 0 };
   timeAxis(input, plot, x, prims);
-  pendingZone(input, frame, lastTime(input.series), prims);
+  pendingZone(input, frame, lastTime(input.series), prims, false);
 
   const values: string[] = [];
   const bandsPer = input.series.map(s => {

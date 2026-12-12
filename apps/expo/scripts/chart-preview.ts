@@ -7,7 +7,10 @@
  */
 import { writeFileSync } from "fs";
 
+import { DateTime } from "luxon";
+
 import brand from "../brand.json";
+import { meterTotal, Reading as BucketReading } from "../src/lib/charts/buckets";
 import { chartFor } from "../src/lib/charts/kinds";
 import { ChartInput, ChartTheme, Prim, layoutChart } from "../src/lib/charts/layout";
 import { Period, periodAt, periodLabel, shiftPeriod } from "../src/lib/charts/periods";
@@ -79,7 +82,7 @@ const scenarios: Scenario[] = [
   { title: "Luchtvochtigheid – 24 u", property: "rel_humidity__0", period: day, series: [{ label: "RV", readings: every(10 * 60_000, day.start - H, uploadedUntil, t => 0.55 + Math.sin(t / 5e6) * 0.06) }] },
   { title: "Aanwezigen – 24 u (trap)", property: "occupancy__p", period: day, series: [{ label: "Aanwezig", readings: every(15 * 60_000, day.start - H, uploadedUntil, occupancy) }] },
   { title: "Elektriciteit – week (dal + piek)", property: "e_use_lo_cum__kWh", period: week, series: [{ label: "Dal", readings: meterLo }, { label: "Piek", readings: meterHi }] },
-  { title: "Elektriciteit – week, vinger op donderdag", property: "e_use_lo_cum__kWh", period: week, selected: NOW - 24 * H, series: [{ label: "Dal", readings: meterLo }, { label: "Piek", readings: meterHi }] },
+  { title: "Elektriciteit – week, vinger op vrijdag", property: "e_use_lo_cum__kWh", period: week, selected: NOW - 24 * H, series: [{ label: "Dal", readings: meterLo }, { label: "Piek", readings: meterHi }] },
   { title: "Elektriciteit – vandaag (per uur)", property: "e_use_lo_cum__kWh", period: today, series: [{ label: "Dal", readings: meterLo }, { label: "Piek", readings: meterHi }] },
   { title: "Gas – maand (per dag)", property: "g_use_cum__m3", period: month, series: [{ label: "Gas", readings: gas }] },
   { title: "Gas – jaar (per maand)", property: "g_use_cum__m3", period: year, series: [{ label: "Gas", readings: gas }] },
@@ -162,6 +165,131 @@ function card(s: Scenario, mode: "light" | "dark", theme: ChartTheme, n: number)
   <div class="meta" style="color:${colors.textMuted}">bucket: ${model.bucket}</div>
 </div>`;
 }
+
+
+/** What a card shows over the chart, as ChartCard does: the bucket in words and the latest value or total. */
+const BUCKET_WORDS: Record<string, string> = {
+  "line.raw": "",
+  "line.5m": "gemiddelde per 5 minuten",
+  "line.15m": "gemiddelde per kwartier",
+  "line.hour": "uurgemiddelde, band: laagste–hoogste",
+  "line.day": "daggemiddelde, band: laagste–hoogste",
+  "line.week": "weekgemiddelde, band: laagste–hoogste",
+  "bars.hour": "per uur",
+  "bars.day": "per dag",
+  "bars.week": "per week",
+  "bars.month": "per maand",
+};
+
+type ScreenCard = { title: string; property: string; series: Scenario["series"] };
+
+function screenCard(c: ScreenCard, period: Period, mode: "light" | "dark", theme: ChartTheme, n: number) {
+  const chart = chartFor(c.property);
+  const colors = brand[mode];
+  const width = 342;
+  const height = chart.kind === "timeline" ? 30 * c.series.length + 34 : 220;
+  const series = c.series.map((x, i) => ({
+    key: String(i),
+    label: x.label,
+    readings: (typeof x.readings[0]?.value === "number" ? x.readings.map(r => ({ time: r.time, value: (r.value as number) * chart.factor })) : x.readings) as never,
+  }));
+  const model = layoutChart({
+    kind: chart.kind,
+    unit: chart.unit,
+    step: chart.step,
+    bounds: chart.bounds,
+    series,
+    view: { start: period.start, end: period.end },
+    zone: ZONE,
+    locale: "nl",
+    now: NOW,
+    width,
+    height,
+    theme,
+    formatNumber: (v, d) => formatNumber(v, d, "nl"),
+    words: { pending: "nog niet ontvangen", total: "Totaal", noData: "Geen gegevens", states: { true: "ja", false: "nee" } },
+  });
+  let headline = "";
+  let note = "";
+  if (chart.kind === "bars") {
+    const total = c.series.reduce((sum, x) => sum + (meterTotal(x.readings as BucketReading[], ZONE, period.start, period.end) ?? 0), 0);
+    headline = `${formatNumber(total, total < 10 ? 2 : 1, "nl")} ${chart.unit}`;
+    note = "totaal in deze periode";
+  } else {
+    const last = series[0].readings[(series[0].readings as unknown[]).length - 1] as { time: number; value: number };
+    const d = Number.isInteger(last.value) || Math.abs(last.value) >= 100 ? 0 : Math.abs(last.value) >= 10 ? 1 : 2;
+    headline = `${formatNumber(last.value, d, "nl")}${chart.unit ? ` ${chart.unit}` : ""}`;
+    note = DateTime.fromMillis(last.time, { zone: ZONE }).setLocale("nl").toFormat("ccc HH:mm");
+  }
+  const legend =
+    c.series.length > 1
+      ? `<div class="legend">${c.series.map((x, i) => `<span><i style="background:${theme.series[i]}"></i>${x.label}</span>`).join("")}</div>`
+      : "";
+  return `<div class="scard" style="background:${colors.surface};border-color:${colors.border};color:${colors.text}">
+  <div class="shead"><div><div class="stitle">${c.title}</div><div class="smuted" style="color:${colors.textMuted}">${BUCKET_WORDS[`${chart.kind}.${model.bucket}`] ?? ""}</div></div>
+  <div class="sright"><div class="sval">${headline}</div><div class="smuted" style="color:${colors.textMuted}">${note}</div></div></div>
+  ${svg(model.prims, model.plot, width, height, `s${mode}${n}${period.unit}`)}
+  ${legend}
+</div>`;
+}
+
+function phone(title: string, device: string, period: Period, cards: ScreenCard[], mode: "light" | "dark") {
+  const colors = brand[mode];
+  const theme = chartTheme(brand[mode], mode);
+  const units = (["24h", "day", "week", "month", "year"] as const)
+    .map(u => `<b style="${u === period.unit ? `background:${colors.primary};color:#fff` : `color:${colors.text}`}">${{ "24h": "24 u", day: "Dag", week: "Week", month: "Maand", year: "Jaar" }[u]}</b>`)
+    .join("");
+  const current = { "24h": "Afgelopen 24 uur", day: "Vandaag", week: "Deze week", month: "Deze maand", year: "Dit jaar" }[period.unit];
+  return `<div class="phone" style="background:${colors.background};color:${colors.text}">
+  <div class="sbar" style="background:${colors.surface};border-color:${colors.border}"><span>${title}</span></div>
+  <div class="pad">
+  <div class="drop" style="background:${colors.surface};border-color:${colors.border}"><span>${device}</span><span style="color:${colors.grey2}">⌄</span></div>
+  <div class="segs" style="background:${colors.surfaceAlt}">${units}</div>
+  <div class="pnav"><span style="color:${colors.tint}">‹</span><div><div class="pcur">${current}</div><div class="smuted" style="color:${colors.textMuted}">${periodLabel(period, "nl", ZONE)}</div></div><span></span></div>
+  ${cards.map((c, i) => screenCard(c, period, mode, theme, i)).join("")}
+  </div></div>`;
+}
+
+const lrmCards: ScreenCard[] = [
+  { title: "Temperatuur", property: "temp_in__degC", series: [{ label: "Temperatuur", readings: tempReadings }] },
+  { title: "CO₂-concentratie", property: "co2__ppm", series: [{ label: "CO₂", readings: every(5 * 60_000, day.start - 30 * H, uploadedUntil, co2) }] },
+  { title: "Relatieve luchtvochtigheid", property: "rel_humidity__0", series: [{ label: "RV", readings: every(10 * 60_000, day.start - 30 * H, uploadedUntil, t => 0.55 + Math.sin(t / 5e6) * 0.06) }] },
+  { title: "Aantal personen aanwezig", property: "occupancy__p", series: [{ label: "Aanwezig", readings: every(15 * 60_000, day.start - 30 * H, uploadedUntil, occupancy) }] },
+];
+const p1Cards: ScreenCard[] = [
+  { title: "Elektriciteitsverbruik", property: "e_use_lo_cum__kWh", series: [{ label: "Dal", readings: meterLo }, { label: "Piek", readings: meterHi }] },
+  { title: "Gasverbruik", property: "g_use_cum__m3", series: [{ label: "Gas", readings: gas }] },
+];
+const screens = (["light", "dark"] as const)
+  .map(
+    mode =>
+      phone("Metingen", "Woonkamermodule", day, lrmCards, mode) +
+      phone("Metingen", "Slimme meter (P1)", week, p1Cards, mode)
+  )
+  .join("");
+writeFileSync(
+  (process.argv[2] ?? "chart-preview.html").replace(/\.html$/, "-screens.html"),
+  `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;display:flex;gap:16px;padding:16px;background:#888;font-family:Roboto,Arial,sans-serif;align-items:flex-start}
+.phone{width:390px;border-radius:28px;overflow:hidden;padding-bottom:12px}
+.sbar{height:52px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;border-bottom:1px solid}
+.pad{padding:12px}
+.drop{border:1px solid;border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;font-size:16px}
+.segs{display:flex;border-radius:12px;padding:3px;margin-top:12px}
+.segs b{flex:1;text-align:center;font-size:13px;font-weight:500;padding:7px 0;border-radius:9px}
+.pnav{display:flex;justify-content:space-between;align-items:center;margin:10px 4px 12px;font-size:24px}
+.pnav>div{text-align:center}
+.pcur{font-size:15px;font-weight:bold}
+.scard{border:1px solid;border-radius:20px;padding:16px 8px;margin-bottom:16px}
+.shead{display:flex;justify-content:space-between;gap:8px;padding:0 4px 8px}
+.stitle{font-weight:bold;font-size:16px}
+.sright{text-align:right}
+.sval{font-weight:bold;font-size:17px}
+.smuted{font-size:12px}
+.legend{display:flex;gap:14px;margin:4px 4px 0;font-size:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px}
+</style></head><body>${screens}</body></html>`
+);
 
 const out = process.argv[2] ?? "chart-preview.html";
 const columns = (["light", "dark"] as const).map(mode => {

@@ -14,12 +14,12 @@ Branch `feat/graphs`. Started 2026-12-12. Inspired by Home Assistant (Apache-2.0
 
 ## Steps
 - [x] 1 lib/charts pure logic + tests
-- [ ] 2 preview script + visual check
+- [x] 2 preview script + visual check
 - [x] 3 RN Chart component + gestures
 - [x] 4 MeasurementsScreen rework (period bar, property groups, remember choice)
 - [x] 5 translations nl/en, fix swapped e_use/e_ret translation
-- [ ] 6 tsc, eslint, jest
-- [ ] 7 docs/graphs.md (user needs, HA credit), README/TODO, NOTICE
+- [x] 6 tsc, eslint, jest
+- [x] 7 docs/graphs.md (user needs, HA credit), README/TODO, NOTICE
 - [ ] 8 PR + APK build, design artifact with screenshots
 
 ## Notes
@@ -28,3 +28,5 @@ Branch `feat/graphs`. Started 2026-12-12. Inspired by Home Assistant (Apache-2.0
 - Still to do: remove react-native-chart-kit from package.json + yarn.lock (yarn remove).
 - 12-12: draft PR #87 opened so CI runs tsc/eslint/jest remotely. Local yarn install and the preview-deps npm install were
   killed by the system for low memory; not restarted (needs the user's go-ahead). Screenshots still to do.
+- 12-12: CI green (tsc, eslint, jest). Screenshots via headless Chrome (extension not connected): scratchpad/render.sh, sent to the user.
+  APK build run 48947013732 on feat/graphs started (user allowed it if confident).

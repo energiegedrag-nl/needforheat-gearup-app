@@ -13,6 +13,61 @@
       },
       "property_sheet": {
         "title": "Selecteer een attribuut"
+      },
+      "period": {
+        "units": {
+          "24h": "24 u",
+          "day": "Dag",
+          "week": "Week",
+          "month": "Maand",
+          "year": "Jaar"
+        },
+        "current": {
+          "24h": "Afgelopen 24 uur",
+          "day": "Vandaag",
+          "week": "Deze week",
+          "month": "Deze maand",
+          "year": "Dit jaar"
+        },
+        "previous": "Vorige periode",
+        "next": "Volgende periode",
+        "to_now": "Naar nu"
+      },
+      "chart": {
+        "pending": "nog niet ontvangen",
+        "total": "Totaal",
+        "total_period": "totaal in deze periode",
+        "reset_zoom": "Zoom terug",
+        "no_data_period": "Geen metingen in deze periode",
+        "error": "Metingen konden niet worden opgehaald",
+        "tariff": {
+          "lo": "Dal",
+          "hi": "Piek"
+        },
+        "groups": {
+          "e_use_cum__kWh": "Elektriciteitsverbruik",
+          "e_ret_cum__kWh": "Teruglevering elektriciteit",
+          "g_use_cum__m3": "Gasverbruik"
+        },
+        "bucket": {
+          "line": {
+            "raw": "",
+            "5m": "gemiddelde per 5 minuten",
+            "15m": "gemiddelde per kwartier",
+            "hour": "uurgemiddelde, band: laagste–hoogste",
+            "day": "daggemiddelde, band: laagste–hoogste",
+            "week": "weekgemiddelde, band: laagste–hoogste"
+          },
+          "bars": {
+            "hour": "per uur",
+            "day": "per dag",
+            "week": "per week",
+            "month": "per maand"
+          },
+          "timeline": {
+            "raw": ""
+          }
+        }
       }
     },
     "device_overview": {
@@ -464,7 +519,13 @@
       "dsmr_version__0": "DSMR Versie",
       "meter_code__str": "Metercode",
       "e_ret_cum__kWh": "Meterstand elektriciteit, teruglevering (kWh)",
-      "e_use_cum__kWh": "Meterstand elektriciteit, levering (kWh)"
+      "e_use_cum__kWh": "Meterstand elektriciteit, levering (kWh)",
+      "battery_remaining__h": "Batterij, resterende tijd (h)",
+      "battery_soc__0": "Batterijlading",
+      "bbase_cells__V": "Spanning AAA-cellen BatteryBASE (V)",
+      "bbase_charge__A": "Laadstroom BatteryBASE (A)",
+      "bbase_used__mAh": "Verbruikt uit BatteryBASE (mAh)",
+      "co2_cal_correction__ppm": "CO₂-kalibratiecorrectie (ppm)"
     },
     "bluetooth_permission": {
       "not_granted_ios": "Bluetooth-machtigingen zijn niet verleend.\nZorg ervoor dat de app Bluetooth-machtigingen heeft en probeer opnieuw.",

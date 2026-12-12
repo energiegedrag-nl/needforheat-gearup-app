@@ -1,23 +1,27 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import { BottomSheetModalMethods } from "@gorhom/bottom-sheet/lib/typescript/types";
 import { Text, makeStyles, useTheme } from "@rneui/themed";
-import { useContext, useEffect, useRef, useState } from "react";
+import * as SecureStore from "expo-secure-store";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
-import { RefreshControl, ScrollView, TouchableOpacity } from "react-native";
+import { RefreshControl, ScrollView, TouchableOpacity, View } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
-
-import DeviceGraph from "./_deviceGraph";
 
 import RefreshStatus from "@/components/common/RefreshStatus";
 import StatusIndicator from "@/components/common/StatusIndicator";
 import DeviceBottomSheet from "@/components/common/bottomSheets/DeviceBottomSheet";
-import PropertyBottomSheet from "@/components/common/bottomSheets/PropertyBottomSheet";
+import ChartCard from "@/components/charts/ChartCard";
+import PeriodBar from "@/components/charts/PeriodBar";
 import Box from "@/components/elements/Box";
 import Screen from "@/components/elements/Screen";
 import useDevices from "@/hooks/device/useDevices";
 import useTranslation from "@/hooks/translation/useTranslation";
 import { UserContext } from "@/providers/UserProvider";
-import { DataSourceType, Property } from "@/types/api";
+import useProperties from "@/hooks/upload/useProperties";
+import { groupProperties } from "@/lib/charts/kinds";
+import { PERIOD_UNITS, Period, PeriodUnit, defaultPeriodUnit, periodAt } from "@/lib/charts/periods";
+import { DataSourceType } from "@/types/api";
+import { getTimeZone } from "@/utils/timezone";
 import { capitalizeFirstLetter, getManualUrl } from "@/utils/tools";
 
 export default function MeasurementsScreen() {
@@ -28,7 +32,6 @@ export default function MeasurementsScreen() {
   const { user } = useContext(UserContext);
 
   const deviceBottomSheetRef = useRef<BottomSheetModalMethods>(null);
-  const propertyBottomSheetRef = useRef<BottomSheetModalMethods>(null);
 
   const devicesQuery = useDevices();
   const { data: devices } = devicesQuery;
@@ -57,13 +60,40 @@ export default function MeasurementsScreen() {
   const CompleteURL = devices && devices.length > 0 ? getManualUrl(foundDataSource as DataSourceType) : "";
   const deviceDropdownDisabled = !hasMultipleDevices;
 
-  const [property, setProperty] = useState<Property | undefined>();
+  // Charts: one per property (meter tariffs together), all over the same period, as in Home Assistant's history.
+  const zone = getTimeZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "Europe/Amsterdam";
+  const { data: properties } = useProperties(deviceIdentifierName ?? "", "device");
+  const groups = useMemo(() => groupProperties((properties ?? []).map(p => p.name)), [properties]);
+  const [period, setPeriod] = useState<Period | undefined>();
+  const periodKey = deviceIdentifierName ? `chart_period_${deviceIdentifierName.replace(/[^\w.-]/g, "_")}` : undefined;
+
+  // The period of a source: the one chosen last for it, else the default for its first chart.
+  useEffect(() => {
+    if (!periodKey || !groups.length) return;
+    let cancelled = false;
+    SecureStore.getItemAsync(periodKey)
+      .catch(() => null)
+      .then(stored => {
+        if (cancelled) return;
+        const unit = (PERIOD_UNITS as string[]).includes(stored ?? "") ? (stored as PeriodUnit) : defaultPeriodUnit(groups[0].kind);
+        setPeriod(periodAt(unit, Date.now(), zone));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [periodKey, groups.length > 0]);
+
+  const changePeriod = (next: Period) => {
+    if (periodKey && next.unit !== period?.unit) SecureStore.setItemAsync(periodKey, next.unit).catch(() => undefined);
+    setPeriod(next);
+  };
 
   useEffect(() => {
-    if (devices?.length) {
+    // The first device once the devices are known (also when they arrive after the screen opened).
+    if (devices?.length && !deviceIdentifierName) {
       setDeviceIdentifierName(devices[0].name);
     }
-  }, []);
+  }, [devices]);
 
   useEffect(() => {
     if (CompleteURL) {
@@ -123,26 +153,20 @@ export default function MeasurementsScreen() {
             </Text>
             <Icon name="chevron-down" size={16} color={theme.colors.grey2} />
           </TouchableOpacity>
-          <TouchableOpacity
-            disabled={deviceDropdownDisabled}
-            style={[styles.dropdown, deviceDropdownDisabled ? { opacity: 0.5 } : null]}
-            onPress={() => propertyBottomSheetRef.current?.present()}
-          >
-            <Text style={{ fontStyle: "italic" }}>
-              {property !== undefined
-                ? t(`hooks.property_translation.${property.name}`, { defaultValue: property.name })
-                : null}
-            </Text>
-            <Icon name="chevron-down" size={16} color={theme.colors.grey2} />
-          </TouchableOpacity>
-
-          {/* Data of last 14, 30 & 90 days */}
-          {deviceIdentifierName ? (
-            <>
-              <DeviceGraph deviceName={deviceIdentifierName} property={property} />
-              <DeviceGraph deviceName={deviceIdentifierName} property={property} dayRange={30} />
-              <DeviceGraph deviceName={deviceIdentifierName} property={property} dayRange={90} />
-            </>
+          {deviceIdentifierName && period ? (
+            <View style={{ width: "100%", marginTop: 12 }}>
+              <PeriodBar period={period} zone={zone} onChange={changePeriod} />
+              {groups.map(group => (
+                <ChartCard
+                  key={`${deviceIdentifierName}-${group.key}`}
+                  source={{ name: deviceIdentifierName, type: "device" }}
+                  group={group}
+                  properties={properties ?? []}
+                  period={period}
+                  zone={zone}
+                />
+              ))}
+            </View>
           ) : null}
           <DeviceBottomSheet
             bottomSheetRef={deviceBottomSheetRef}
@@ -150,17 +174,6 @@ export default function MeasurementsScreen() {
             onDeviceIdentifier={setDisplayName}
             onDisplayName={setDeviceIdentifierName}
           />
-
-          {deviceIdentifierName ? (
-            <>
-              <PropertyBottomSheet
-                bottomSheetRef={propertyBottomSheetRef}
-                deviceName={deviceIdentifierName}
-                propertyId={property?.id}
-                onPropertySelect={setProperty}
-              />
-            </>
-          ) : null}
         </Box>
       </ScrollView>
     </Screen>

@@ -26,3 +26,5 @@ Branch `feat/graphs`. Started 2026-12-12. Inspired by Home Assistant (Apache-2.0
 - Node was not installed: portable node 22 in %LOCALAPPDATA%\Programs\node-v22.21.1-win-x64 (use from PowerShell, prepend to PATH); yarn 1.22.22 installed globally there.
 - Preview: from apps/expo `npx ts-node --transpile-only -O '{"module":"commonjs","resolveJsonModule":true,"esModuleInterop":true}' scripts/chart-preview.ts <out.html>`.
 - Still to do: remove react-native-chart-kit from package.json + yarn.lock (yarn remove).
+- 12-12: draft PR #87 opened so CI runs tsc/eslint/jest remotely. Local yarn install and the preview-deps npm install were
+  killed by the system for low memory; not restarted (needs the user's go-ahead). Screenshots still to do.

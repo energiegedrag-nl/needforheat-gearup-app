@@ -1,61 +1,100 @@
 import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import { fetchDeviceMeasurements } from "@/api/device";
+import { fetchChartMeasurements } from "@/api/charts";
 import { fetchEnergyQueryMeasurements } from "@/api/energyquery";
-import { ChartGroup } from "@/lib/charts/kinds";
+import { ChartGroup, PropertyChart } from "@/lib/charts/kinds";
 import { Series } from "@/lib/charts/layout";
-import { Period } from "@/lib/charts/periods";
-import { Measurement, Property } from "@/types/api";
+import { Period, shiftPeriod } from "@/lib/charts/periods";
+import { ChartData, serverAggregate, toReadings } from "@/lib/charts/readings";
+import { Property } from "@/types/api";
 
 const HOUR = 3600_000;
 
 /** The server compares with its UTC times as "YYYY-MM-DD HH:mm:ss". */
 const serverTime = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
 
+/** The source (device) of a member: its own in a chart that compares devices, else the chart's. */
+const sourceOf = (member: PropertyChart, fallback: string) => member.source ?? fallback;
+
 /**
  * The readings of the properties of a chart over a period, as series for the chart. Fetched from a little before
- * the period, so a line runs on from the left edge and a meter's first bar has a reading to count from.
+ * the period, so a line runs on from the left edge and a meter's first bar has a reading to count from. For a long
+ * period the server is asked for means per hour or day. With `withPrevious` the same members are also fetched for
+ * the period before, moved onto this one, as faded series to compare with.
  */
 export default function useChartSeries(
   source: { name: string; type: "device" | "energy_query" },
   group: ChartGroup,
-  properties: Property[],
+  propertiesOf: (source: string) => Property[],
   period: Period,
-  labelOf: (property: string) => string
+  labelOf: (member: PropertyChart) => string,
+  zone: string,
+  withPrevious = false,
+  previousWord = ""
 ) {
   const margin = group.kind === "bars" ? 24 * HOUR : HOUR;
-  const start = serverTime(period.start - margin);
-  // A period that is still running is fetched without an end: the key stays the same, a refresh adds new data.
-  const end = period.end > Date.now() ? undefined : serverTime(period.end);
-  const fetchFn = source.type === "device" ? fetchDeviceMeasurements : fetchEnergyQueryMeasurements;
+  const aggregate = source.type === "device" ? serverAggregate(group.kind, period.end - period.start) : undefined;
+  const previous = shiftPeriod(period, -1, zone);
+  const periods = withPrevious ? [period, previous] : [period];
 
-  const members = group.members.map(m => ({ chart: m, property: properties.find(p => p.name === m.property) }));
+  const requests = periods.flatMap((p, pi) =>
+    group.members.map(m => {
+      const from = sourceOf(m, source.name);
+      return {
+        member: m,
+        previous: pi === 1,
+        from,
+        property: propertiesOf(from).find(prop => prop.name === m.property),
+        start: serverTime(p.start - margin),
+        // A period that is still running is fetched without an end: the key stays the same, a refresh adds data.
+        end: p.end > Date.now() ? undefined : serverTime(p.end),
+      };
+    })
+  );
+
   const queries = useQueries({
-    queries: members.map(m => ({
-      queryKey: ["measurementsSchema", source.name, { property: m.property?.id, start, end }],
-      queryFn: () => fetchFn(source.name, { property: m.property?.id, start, end }),
-      enabled: m.property?.id !== undefined,
+    queries: requests.map(r => ({
+      // "chart": its own key, the data differ from other measurement queries (useMeasurements).
+      queryKey: [
+        "measurementsSchema",
+        "chart",
+        source.type,
+        r.from,
+        { property: r.property?.id, start: r.start, end: r.end, aggregate, zone },
+      ],
+      queryFn: async (): Promise<ChartData> =>
+        source.type === "device"
+          ? fetchChartMeasurements(r.from, { property: r.property?.id, start: r.start, end: r.end, aggregate, tz: aggregate ? zone : undefined })
+          : {
+              aggregated: false,
+              measurements: await fetchEnergyQueryMeasurements(r.from, { property: r.property?.id, start: r.start, end: r.end }),
+            },
+      enabled: r.property?.id !== undefined,
       staleTime: 60_000,
     })),
   });
 
   const series: Series[] = useMemo(
-    () =>
-      members.map((m, i) => {
-        const data: Measurement[] = queries[i].data ?? [];
-        const numeric = group.kind !== "timeline";
-        const readings = data
-          .map(d => ({
-            time: d.time * 1000,
-            value: numeric ? Number(String(d.value).trim().replace(",", ".")) * m.chart.factor : String(d.value),
-          }))
-          .filter(r => !numeric || Number.isFinite(r.value as number))
-          .sort((a, b) => a.time - b.time);
-        return { key: m.chart.property, label: labelOf(m.chart.property), readings, below: m.chart.below } as Series;
-      }),
+    () => {
+      const shift = period.start - previous.start;
+      return requests.map((r, i) => {
+        const { readings, resolution } = toReadings(queries[i].data, group.kind, r.member.factor, aggregate);
+        const moved = r.previous ? (readings as { time: number }[]).map(x => ({ ...x, time: x.time + shift })) : readings;
+        return {
+          key: `${r.previous ? "previous:" : ""}${r.from}|${r.member.property}`,
+          label: r.previous ? `${labelOf(r.member)} (${previousWord})` : labelOf(r.member),
+          readings: moved,
+          below: r.member.below,
+          resolution,
+          // The previous period of a member has the member's colour.
+          color: i % group.members.length,
+          previous: r.previous,
+        } as Series;
+      });
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [queries.map(q => q.dataUpdatedAt).join(","), group.key, labelOf]
+    [queries.map(q => q.dataUpdatedAt).join(","), group.key, group.members.length, labelOf, withPrevious, period.start, previousWord]
   );
 
   return {

@@ -10,7 +10,17 @@ import { ChartKind } from "./kinds";
 
 export type BucketSize = "raw" | "5m" | "15m" | "hour" | "day" | "week" | "month";
 
-export type Reading<T = number> = { time: number; value: T };
+/**
+ * A reading: one measurement, or a bucket the server aggregated already (its mean as `value`, with the lowest
+ * and highest value and the number of measurements).
+ */
+export type Reading<T = number> = { time: number; value: T; min?: number; max?: number; n?: number };
+
+export const BUCKET_SIZES: BucketSize[] = ["raw", "5m", "15m", "hour", "day", "week", "month"];
+
+/** The coarser of two bucket sizes: a chart never shows finer buckets than the data it has. */
+export const coarser = (a: BucketSize, b?: BucketSize): BucketSize =>
+  b && BUCKET_SIZES.indexOf(b) > BUCKET_SIZES.indexOf(a) ? b : a;
 
 /** A point of a line: the mean of a bucket with its spread, or one reading (min = max = mean, n = 1). */
 export type LinePoint = { start: number; end: number; time: number; mean: number; min: number; max: number; n: number };
@@ -91,7 +101,7 @@ export function typicalInterval(readings: Reading<unknown>[]): number | undefine
 /** Points of a line for the given bucket size; readings must be sorted by time. */
 export function linePoints(readings: Reading[], size: BucketSize, zone: string): LinePoint[] {
   if (size === "raw") {
-    return readings.map(r => ({ start: r.time, end: r.time, time: r.time, mean: r.value, min: r.value, max: r.value, n: 1 }));
+    return readings.map(r => ({ start: r.time, end: r.time, time: r.time, mean: r.value, min: r.min ?? r.value, max: r.max ?? r.value, n: r.n ?? 1 }));
   }
   const points: LinePoint[] = [];
   let current: (LinePoint & { sum: number }) | undefined;
@@ -100,12 +110,14 @@ export function linePoints(readings: Reading[], size: BucketSize, zone: string):
       if (current) points.push(finish(current));
       const start = bucketStart(r.time, size, zone);
       const end = bucketEnd(start, size, zone);
-      current = { start, end, time: (start + end) / 2, mean: 0, min: r.value, max: r.value, n: 0, sum: 0 };
+      current = { start, end, time: (start + end) / 2, mean: 0, min: r.min ?? r.value, max: r.max ?? r.value, n: 0, sum: 0 };
     }
-    current.sum += r.value;
-    current.n += 1;
-    current.min = Math.min(current.min, r.value);
-    current.max = Math.max(current.max, r.value);
+    // An aggregated reading counts with its number of measurements.
+    const n = r.n ?? 1;
+    current.sum += r.value * n;
+    current.n += n;
+    current.min = Math.min(current.min, r.min ?? r.value);
+    current.max = Math.max(current.max, r.max ?? r.value);
   }
   if (current) points.push(finish(current));
   return points;

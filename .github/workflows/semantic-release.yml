@@ -1,10 +1,12 @@
 name: Semantic Release
 
-# Run on every push to the main branch, if the user is not semantic-release-bot or nfh-bot
+# Run on every push to the main branch (a release) or the rc branch (a release candidate), if the user is not
+# semantic-release-bot or nfh-bot
 on:
   push:
     branches:
       - main
+      - rc
 
 jobs:
   semantic-release:

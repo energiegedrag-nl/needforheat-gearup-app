@@ -85,11 +85,17 @@
         "series": {
           "e_use_cum__kWh": "Use",
           "e_ret_cum__kWh": "Return"
-        }
+        },
+        "previous_period": "previous period"
       },
       "levels": {
         "more": "More measurements",
         "diagnostic": "Diagnostics"
+      },
+      "compare": {
+        "previous": "Previous period",
+        "devices": "All devices",
+        "all_devices": "All devices together"
       }
     },
     "device_overview": {

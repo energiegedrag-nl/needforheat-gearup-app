@@ -2,7 +2,7 @@
 import { BottomSheetModalMethods } from "@gorhom/bottom-sheet/lib/typescript/types";
 import { Text, makeStyles, useTheme } from "@rneui/themed";
 import * as SecureStore from "expo-secure-store";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { RefreshControl, ScrollView, TouchableOpacity, View } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
@@ -17,9 +17,8 @@ import Screen from "@/components/elements/Screen";
 import useDevices from "@/hooks/device/useDevices";
 import useTranslation from "@/hooks/translation/useTranslation";
 import { UserContext } from "@/providers/UserProvider";
-import useProperties from "@/hooks/upload/useProperties";
+import useChartSources from "@/hooks/charts/useChartSources";
 import { LEVELS, Level } from "@/lib/charts/catalog";
-import { groupProperties } from "@/lib/charts/kinds";
 import { PERIOD_UNITS, Period, PeriodUnit, defaultPeriodUnit, periodAt } from "@/lib/charts/periods";
 import { DataSourceType } from "@/types/api";
 import { getTimeZone } from "@/utils/timezone";
@@ -63,11 +62,19 @@ export default function MeasurementsScreen() {
 
   // Charts: one per property (meter tariffs together), all over the same period, as in Home Assistant's history.
   const zone = getTimeZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "Europe/Amsterdam";
-  const { data: properties } = useProperties(deviceIdentifierName ?? "", "device");
-  const groups = useMemo(() => groupProperties((properties ?? []).map(p => p.name)), [properties]);
+  // Compare: all devices together (one series per device for a property they share), as HA's history graph;
+  // and the previous period, faded, as HA's energy dashboard.
+  const [compareDevices, setCompareDevices] = useState(false);
+  const [withPrevious, setWithPrevious] = useState(false);
+  const comparing = compareDevices && hasMultipleDevices;
+  const { groups, propertiesOf, nameOf, titleOf } = useChartSources(devices, deviceIdentifierName, comparing, resolvedLanguage ?? "nl-NL");
   const [period, setPeriod] = useState<Period | undefined>();
   const [openLevels, setOpenLevels] = useState<Level[]>([]);
-  const periodKey = deviceIdentifierName ? `chart_period_${deviceIdentifierName.replace(/[^\w.-]/g, "_")}` : undefined;
+  const periodKey = comparing
+    ? "chart_period__all"
+    : deviceIdentifierName
+      ? `chart_period_${deviceIdentifierName.replace(/[^\w.-]/g, "_")}`
+      : undefined;
 
   // The period of a source: the one chosen last for it, else the default for its first chart.
   useEffect(() => {
@@ -140,24 +147,40 @@ export default function MeasurementsScreen() {
       >
         <Box style={{ flex: 1 }} padded>
           <TouchableOpacity
-            disabled={deviceDropdownDisabled}
+            disabled={deviceDropdownDisabled || comparing}
             style={{
               ...styles.dropdown,
-              ...(deviceDropdownDisabled ? { opacity: 0.5 } : null),
+              ...(deviceDropdownDisabled || comparing ? { opacity: 0.5 } : null),
               marginBottom: 2,
             }}
             onPress={() => deviceBottomSheetRef.current?.present()}
           >
             <Text>
-              {displayName === null
-                ? capitalizeFirstLetter(fetchedData?.[resolvedLanguage]) || t("screens.measurements.graph.no_devices")
-                : capitalizeFirstLetter(displayName) || t("screens.measurements.graph.no_devices")}
+              {comparing
+                ? t("screens.measurements.compare.all_devices")
+                : displayName === null
+                  ? capitalizeFirstLetter(fetchedData?.[resolvedLanguage]) || t("screens.measurements.graph.no_devices")
+                  : capitalizeFirstLetter(displayName) || t("screens.measurements.graph.no_devices")}
             </Text>
             <Icon name="chevron-down" size={16} color={theme.colors.grey2} />
           </TouchableOpacity>
           {deviceIdentifierName && period ? (
             <View style={{ width: "100%", marginTop: 12 }}>
               <PeriodBar period={period} zone={zone} onChange={changePeriod} />
+              <View style={styles.compare}>
+                <Chip
+                  label={String(t("screens.measurements.compare.previous"))}
+                  on={withPrevious}
+                  onPress={() => setWithPrevious(v => !v)}
+                />
+                {hasMultipleDevices ? (
+                  <Chip
+                    label={String(t("screens.measurements.compare.devices"))}
+                    on={compareDevices}
+                    onPress={() => setCompareDevices(v => !v)}
+                  />
+                ) : null}
+              </View>
               {LEVELS.map(level => {
                 const inLevel = groups.filter(g => g.level === level);
                 if (!inLevel.length) return null;
@@ -181,12 +204,15 @@ export default function MeasurementsScreen() {
                     {open
                       ? inLevel.map(group => (
                           <ChartCard
-                            key={`${deviceIdentifierName}-${group.key}`}
+                            key={`${comparing ? "all" : deviceIdentifierName}-${group.key}`}
                             source={{ name: deviceIdentifierName, type: "device" }}
                             group={group}
-                            properties={properties ?? []}
+                            propertiesOf={propertiesOf}
                             period={period}
                             zone={zone}
+                            nameOf={nameOf}
+                            titleOf={titleOf}
+                            withPrevious={withPrevious}
                           />
                         ))
                       : null}
@@ -207,7 +233,37 @@ export default function MeasurementsScreen() {
   );
 }
 
+/** A small on/off button for a way to compare. */
+function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  return (
+    <TouchableOpacity
+      style={[styles.chip, on && styles.chipOn]}
+      onPress={onPress}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+    >
+      <Icon name={on ? "checkmark" : "add"} size={14} style={on ? styles.chipTextOn : styles.chipText} />
+      <Text style={on ? styles.chipTextOn : styles.chipText}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
 const useStyles = makeStyles(theme => ({
+  compare: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center", marginBottom: theme.spacing.md },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 5,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  chipOn: { borderColor: theme.colors.tint, backgroundColor: theme.colors.surfaceAlt },
+  chipText: { fontSize: 13, color: theme.colors.textMuted },
+  chipTextOn: { fontSize: 13, color: theme.colors.tint, fontFamily: "RobotoBold" },
   fold: {
     flexDirection: "row",
     justifyContent: "space-between",

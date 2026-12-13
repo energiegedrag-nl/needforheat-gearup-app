@@ -31,6 +31,9 @@ export type PropertyChart = {
   bounds?: [number | undefined, number | undefined];
   /** A meter drawn below the zero line (see catalog.ts). */
   below?: boolean;
+  /** In a chart that compares devices: the device this member comes from, and how to call it. */
+  source?: string;
+  sourceLabel?: string;
 };
 
 /** Settings and diagnostics that tell a participant nothing over time; not offered as a chart. */
@@ -140,4 +143,22 @@ export function groupProperties(properties: string[], catalog: CatalogEntry[] = 
   return [...groups.values()]
     .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || a.rank - b.rank || a.key.localeCompare(b.key))
     .map(g => ({ key: g.key, kind: g.kind, unit: g.unit, level: g.level, members: g.members }));
+}
+
+/**
+ * Charts over several devices, as Home Assistant's history graph shows entities of several devices: the charts of
+ * all their properties, and a property that more devices have (the temperature of two rooms) as one series per
+ * device in the same chart.
+ */
+export function groupAcrossSources(
+  sources: { name: string; label: string; properties: string[] }[],
+  catalog: CatalogEntry[] = CATALOG
+): ChartGroup[] {
+  const names = [...new Set(sources.flatMap(s => s.properties))];
+  return groupProperties(names, catalog).map(group => ({
+    ...group,
+    members: group.members.flatMap(member =>
+      sources.filter(s => s.properties.includes(member.property)).map(s => ({ ...member, source: s.name, sourceLabel: s.label }))
+    ),
+  }));
 }

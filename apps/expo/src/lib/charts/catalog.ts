@@ -1,6 +1,8 @@
 /**
- * Which charts come first, which come after "more measurements", and which are diagnostics: the one place to
- * say so for a property of a (new) measurement device. See docs/graphs.md, "Adding a device type".
+ * Which charts come first, which come after "more measurements", and which are diagnostics. A device type says
+ * so in `docs/manuals/charts.json` of its firmware repository, served by the manual server (see
+ * docs/graphs.md, "Adding a device type"); the list below is the built-in default for the device types of
+ * NeedForHeat, used for what that file does not say and when it can not be fetched.
  *
  * As in Home Assistant (https://www.home-assistant.io, Apache-2.0), where an integration marks entities that
  * are not the point of a device as `diagnostic` (shown under a fold on the device page) and a dashboard shows
@@ -33,6 +35,8 @@ export type CatalogEntry = {
   chart?: string;
   /** A meter drawn below the zero line (bars only), such as the return of electricity. */
   below?: boolean;
+  /** The name of the property per language ("nl-NL", "en-US"), without the unit. */
+  names?: Record<string, string>;
 };
 
 export const CATALOG: CatalogEntry[] = [
@@ -53,12 +57,43 @@ export const CATALOG: CatalogEntry[] = [
   { match: /^onboarded__p$/, level: "diagnostic" },
 ];
 
-export type CatalogInfo = { level: Level; rank: number; chart?: string; below: boolean };
+export type CatalogInfo = { level: Level; rank: number; chart?: string; below: boolean; names?: Record<string, string> };
 
 /** What the catalog says about a property; `rank` is its place in the list (unknown properties last). */
 export function catalogOf(property: string, catalog: CatalogEntry[] = CATALOG): CatalogInfo {
   const rank = catalog.findIndex(e => e.match.test(property));
   if (rank < 0) return { level: "more", rank: catalog.length, below: false };
   const entry = catalog[rank];
-  return { level: entry.level, rank, chart: entry.chart, below: !!entry.below };
+  return { level: entry.level, rank, chart: entry.chart, below: !!entry.below, names: entry.names };
+}
+
+/** A catalog as fetched (charts.json): `match` is a property name or a regular expression for whole names. */
+export type RemoteCatalog = {
+  properties: { match: string; level: Level; chart?: string; below?: boolean; names?: Record<string, string> }[];
+  charts?: Record<string, Record<string, string>>;
+};
+
+/**
+ * The catalog for one or more device types: what their charts.json files say first (in their order), then the
+ * built-in entries for everything they leave out. A pattern that is not a valid regular expression is skipped.
+ */
+export function mergeCatalogs(remotes: (RemoteCatalog | undefined)[], builtIn: CatalogEntry[] = CATALOG): CatalogEntry[] {
+  const entries: CatalogEntry[] = [];
+  for (const remote of remotes) {
+    for (const p of remote?.properties ?? []) {
+      try {
+        entries.push({ match: new RegExp(`^(?:${p.match})$`), level: p.level, chart: p.chart, below: p.below, names: p.names });
+      } catch {
+        // An invalid pattern in a firmware repository must not break the charts.
+      }
+    }
+  }
+  return [...entries, ...builtIn];
+}
+
+/** Titles of combined charts per chart key and language, from the charts.json files (the first one wins). */
+export function chartTitles(remotes: (RemoteCatalog | undefined)[]): Record<string, Record<string, string>> {
+  const titles: Record<string, Record<string, string>> = {};
+  for (const remote of remotes) for (const [key, names] of Object.entries(remote?.charts ?? {})) titles[key] ??= names;
+  return titles;
 }

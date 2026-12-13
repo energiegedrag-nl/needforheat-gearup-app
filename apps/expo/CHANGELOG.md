@@ -1,3 +1,10 @@
+## [4.7.1](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.7.0...v4.7.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* screens follow new uploads and the clock; charts follow pinch and drag without lag ([#92](https://github.com/energiegedrag-nl/needforheat-gearup-app/issues/92)) ([b9bf170](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/b9bf1703eddca4adffb8deffee3debf30f6f6070)), closes [#93](https://github.com/energiegedrag-nl/needforheat-gearup-app/issues/93)
+
 # [4.7.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.6.0...v4.7.0) (2026-12-13)
 
 

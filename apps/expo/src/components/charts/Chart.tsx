@@ -5,6 +5,7 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Svg, { Circle, ClipPath, Defs, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 
 import useTranslation from "@/hooks/translation/useTranslation";
+import useNow from "@/hooks/useNow";
 import { ChartKind } from "@/lib/charts/kinds";
 import { ChartModel, Prim, Series, layoutChart } from "@/lib/charts/layout";
 import { chartTheme } from "@/lib/charts/theme";
@@ -43,14 +44,17 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
   const [view, setView] = useState({ start: period.start, end: period.end });
   const [yView, setYView] = useState<Domain | undefined>();
   const [selected, setSelected] = useState<number | undefined>();
-  const [now, setNow] = useState(Date.now());
+  // "Now" (the dotted line, the start of "not received yet") moves on with the clock while the chart is in view, and
+  // at once when new readings arrive: they are never drawn beyond it.
+  const tick = useNow();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const now = useMemo(() => Date.now(), [tick, series, period.start, period.end]);
 
   // A new period: show all of it again.
   useEffect(() => {
     setView({ start: period.start, end: period.end });
     setYView(undefined);
     setSelected(undefined);
-    setNow(Date.now());
   }, [period.start, period.end]);
 
   const colors = theme.colors;

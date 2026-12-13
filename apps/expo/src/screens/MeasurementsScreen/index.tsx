@@ -16,10 +16,12 @@ import Box from "@/components/elements/Box";
 import Screen from "@/components/elements/Screen";
 import useDevices from "@/hooks/device/useDevices";
 import useTranslation from "@/hooks/translation/useTranslation";
+import useNow from "@/hooks/useNow";
+import usePullToRefresh, { showsFetching } from "@/hooks/usePullToRefresh";
 import { UserContext } from "@/providers/UserProvider";
 import useChartSources from "@/hooks/charts/useChartSources";
 import { LEVELS, Level } from "@/lib/charts/catalog";
-import { PERIOD_UNITS, Period, PeriodUnit, defaultPeriodUnit, periodAt } from "@/lib/charts/periods";
+import { PERIOD_UNITS, Period, PeriodUnit, defaultPeriodUnit, isCurrent, periodAt } from "@/lib/charts/periods";
 import { DataSourceType } from "@/types/api";
 import { getTimeZone } from "@/utils/timezone";
 import { capitalizeFirstLetter, getManualUrl } from "@/utils/tools";
@@ -33,16 +35,17 @@ export default function MeasurementsScreen() {
 
   const deviceBottomSheetRef = useRef<BottomSheetModalMethods>(null);
 
-  const devicesQuery = useDevices();
+  // Asked for again every minute while in view: a new upload then fetches the charts again (hooks/device/useDevices).
+  const devicesQuery = useDevices({ live: true });
   const { data: devices } = devicesQuery;
   const queryClient = useQueryClient();
   // Measurements are fetched per chart; refreshing shows here as for the home screen.
   const fetchingMeasurements = useIsFetching(["measurementsSchema"]) > 0;
-  const isFetchingAny = fetchingMeasurements || devicesQuery.isFetching;
-  const refreshAll = () => {
-    devicesQuery.refetch();
-    queryClient.refetchQueries(["measurementsSchema"], { type: "active" });
-  };
+  const { refreshing, onRefresh } = usePullToRefresh(() =>
+    Promise.all([devicesQuery.refetch(), queryClient.refetchQueries(["measurementsSchema"], { type: "active" })])
+  );
+  const isFetchingAny =
+    refreshing || fetchingMeasurements || showsFetching(devicesQuery.isFetching, devicesQuery.dataUpdatedAt);
   const [deviceIdentifierName, setDeviceIdentifierName] = useState<string | undefined>();
   const [fetchedData, setFetchedData] = useState(null);
 
@@ -97,6 +100,18 @@ export default function MeasurementsScreen() {
     setPeriod(next);
   };
 
+  // A period that holds the present moves on with the clock while the screen stays open: "last 24 hours" an hour
+  // later, "today" after midnight. A period in the past stays where it was put.
+  const now = useNow();
+  const followsNow = useRef(false);
+  useEffect(() => {
+    // Whether the period held the present when it was chosen (or last moved on).
+    followsNow.current = !!period && isCurrent(period, Date.now());
+  }, [period?.start, period?.end]);
+  useEffect(() => {
+    if (period && followsNow.current && now >= period.end) setPeriod(periodAt(period.unit, now, zone));
+  }, [now]);
+
   useEffect(() => {
     // The first device once the devices are known (also when they arrive after the screen opened).
     if (devices?.length && !deviceIdentifierName) {
@@ -139,7 +154,7 @@ export default function MeasurementsScreen() {
         refreshControl={
           <RefreshControl
             refreshing={isFetchingAny}
-            onRefresh={refreshAll}
+            onRefresh={onRefresh}
             tintColor={theme.colors.tint}
             colors={[theme.colors.primary]}
           />

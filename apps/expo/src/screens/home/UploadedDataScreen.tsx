@@ -2,17 +2,21 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Button, makeStyles, useTheme, Text } from "@rneui/themed";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, View } from "react-native";
 
+import RefreshStatus from "@/components/common/RefreshStatus";
 import Box from "@/components/elements/Box";
 import useDeviceBattery from "@/hooks/device/useDeviceBattery";
 import useDeviceIntervals from "@/hooks/device/useDeviceIntervals";
+import useDevices from "@/hooks/device/useDevices";
 import useEnergyQuery from "@/hooks/energyquery/useEnergyQuery";
 import usePropertyLabels from "@/hooks/propertylabels/usePropertyLabels";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useMeasurements from "@/hooks/upload/useMeasurements";
 import useBatteryText from "@/hooks/useBatteryText";
 import useIntervalText from "@/hooks/useIntervalText";
+import useNow from "@/hooks/useNow";
+import usePullToRefresh, { showsFetching } from "@/hooks/usePullToRefresh";
 import {
   deviceSchedule,
   formatInterval,
@@ -44,13 +48,21 @@ const FALLBACK_LABELS: Record<string, string> = {
 };
 
 export default function UploadedDataScreen({ navigation, route }: UploadedDataScreenProps) {
-  const { source, name, latestUpload, uploadSchedule, measurementSchedule } = route.params;
+  const { source, name, uploadSchedule, measurementSchedule } = route.params;
   const isDevice = source === "device";
+  // The latest upload as the server has it now (asked for every minute while this screen is open; a new upload also
+  // fetches the measurements again, see hooks/device/useDevices), else as it was when the screen was opened.
+  const devicesQuery = useDevices({ live: isDevice });
+  const latestUpload = devicesQuery.data?.find(d => d.name === name)?.latest_upload ?? route.params.latestUpload;
+  // "Next upload at" and "late" move on with the clock.
+  useNow();
   const [options] = useState(() =>
     isDevice ? { start: dayjs().subtract(DEVICE_DAYS, "d").format("YYYY-MM-DD HH:mm:ss.SSS") } : {}
   );
-  const { data: query } = useEnergyQuery(isDevice ? "" : name);
-  const { data: measurements, isLoading } = useMeasurements(name, source, options);
+  const energyQuery = useEnergyQuery(isDevice ? "" : name);
+  const { data: query } = energyQuery;
+  const measurementsQuery = useMeasurements(name, source, options);
+  const { data: measurements, isLoading } = measurementsQuery;
   const { theme } = useTheme();
   const { t, resolvedLanguage } = useTranslation();
   const style = useStyles();
@@ -73,55 +85,82 @@ export default function UploadedDataScreen({ navigation, route }: UploadedDataSc
   const intervalText = useIntervalText()(schedule.measurement, schedule.upload);
   const clock = (d: Date) => d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
   const lateText = useLateText(schedule, sentAt, clock);
-  const { data: battery } = useDeviceBattery(name, isDevice);
+  const batteryQuery = useDeviceBattery(name, isDevice);
+  const { data: battery } = batteryQuery;
   const batteryText = useBatteryText()(battery);
+
+  const { refreshing, onRefresh } = usePullToRefresh(() =>
+    Promise.all(
+      isDevice
+        ? [devicesQuery.refetch(), measurementsQuery.refetch(), batteryQuery.refetch()]
+        : [energyQuery.refetch(), measurementsQuery.refetch()]
+    )
+  );
+  const fetching =
+    refreshing ||
+    showsFetching(measurementsQuery.isFetching, measurementsQuery.dataUpdatedAt) ||
+    (isDevice && showsFetching(devicesQuery.isFetching, devicesQuery.dataUpdatedAt));
 
   return (
     <Box padded style={{ flex: 1 }}>
-      <Text style={style.subtitle}>
-        {when
-          ? t(`screens.home_stack.uploaded_screen.${subtitle}`, {
-              date: readableDateTime(toLocalDateTime(when), locale),
-            })
-          : ""}
-      </Text>
-      {sentAt ? (
-        <Text style={style.subtitle} testID="uploaded-schedule">
-          {t(
-            nextAt && nextAt.getTime() > Date.now()
-              ? "screens.home_stack.uploaded_screen.sent_next"
-              : "screens.home_stack.uploaded_screen.sent_only",
-            {
-              sent: readableDateTime(sentAt, locale),
-              next: nextAt ? clock(nextAt) : "",
-            }
-          )}
-          {intervalText ? `
-${intervalText}` : ""}
+      <RefreshStatus
+        fetching={fetching}
+        updatedAt={measurementsQuery.dataUpdatedAt}
+        failed={measurementsQuery.isError && measurementsQuery.errorUpdatedAt > measurementsQuery.dataUpdatedAt}
+      />
+      <ScrollView
+        style={style.list}
+        refreshControl={
+          <RefreshControl
+            refreshing={fetching}
+            onRefresh={onRefresh}
+            tintColor={theme.colors.tint}
+            colors={[theme.colors.primary]}
+          />
+        }
+      >
+        <Text style={style.subtitle}>
+          {when
+            ? t(`screens.home_stack.uploaded_screen.${subtitle}`, {
+                date: readableDateTime(toLocalDateTime(when), locale),
+              })
+            : ""}
         </Text>
-      ) : null}
-      {lateText ? (
-        <Text style={[style.subtitle, { color: theme.colors.warning }]} testID="uploaded-late">
-          {lateText}
-        </Text>
-      ) : null}
-      {batteryText ? (
-        <Text
-          style={[style.subtitle, batteryText.warn ? { color: theme.colors.warning } : null]}
-          testID="uploaded-battery"
-        >
-          {batteryText.text}
-        </Text>
-      ) : null}
-      {isLoading ? (
-        <ActivityIndicator color={theme.colors.tint} style={{ marginTop: theme.spacing.lg }} />
-      ) : rows.length === 0 ? (
-        <Text style={style.empty}>
-          {t(isDevice ? "screens.home_stack.uploaded_screen.empty_device" : "screens.home_stack.uploaded_screen.empty")}
-        </Text>
-      ) : (
-        <ScrollView style={style.list}>
-          {rows.map(m => {
+        {sentAt ? (
+          <Text style={style.subtitle} testID="uploaded-schedule">
+            {t(
+              nextAt && nextAt.getTime() > Date.now()
+                ? "screens.home_stack.uploaded_screen.sent_next"
+                : "screens.home_stack.uploaded_screen.sent_only",
+              {
+                sent: readableDateTime(sentAt, locale),
+                next: nextAt ? clock(nextAt) : "",
+              }
+            )}
+            {intervalText ? `\n${intervalText}` : ""}
+          </Text>
+        ) : null}
+        {lateText ? (
+          <Text style={[style.subtitle, { color: theme.colors.warning }]} testID="uploaded-late">
+            {lateText}
+          </Text>
+        ) : null}
+        {batteryText ? (
+          <Text
+            style={[style.subtitle, batteryText.warn ? { color: theme.colors.warning } : null]}
+            testID="uploaded-battery"
+          >
+            {batteryText.text}
+          </Text>
+        ) : null}
+        {isLoading ? (
+          <ActivityIndicator color={theme.colors.tint} style={{ marginTop: theme.spacing.lg }} />
+        ) : rows.length === 0 ? (
+          <Text style={style.empty}>
+            {t(isDevice ? "screens.home_stack.uploaded_screen.empty_device" : "screens.home_stack.uploaded_screen.empty")}
+          </Text>
+        ) : (
+          rows.map(m => {
             const { name: propertyName, suffix } = splitPropertyName(m.property.name);
             return (
               <View key={m.property.name} style={style.row} testID="uploaded-property">
@@ -132,9 +171,9 @@ ${intervalText}` : ""}
                 <Text style={style.value}>{formatValue(m.value, suffix, locale, words)}</Text>
               </View>
             );
-          })}
-        </ScrollView>
-      )}
+          })
+        )}
+      </ScrollView>
       <Box style={{ flexDirection: "row", marginTop: 16, width: "100%" }}>
         <Button
           containerStyle={{ flex: 1 }}

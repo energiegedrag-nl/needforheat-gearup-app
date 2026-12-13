@@ -13,6 +13,7 @@ import StatusIndicator from "@/components/common/StatusIndicator";
 import useCloudFeeds from "@/hooks/cloud-feed/useCloudFeeds";
 import useDevices from "@/hooks/device/useDevices";
 import useEnergyQueries from "@/hooks/energyquery/useEnergyQueries";
+import usePullToRefresh, { showsFetching } from "@/hooks/usePullToRefresh";
 import { UserContext } from "@/providers/UserProvider";
 import { AllDataSourcesResponse, DataSourceListType } from "@/types/api";
 import { processDataSource } from "@/utils/tools";
@@ -29,7 +30,8 @@ export default function DataSourceList({
   const queryClient = useQueryClient();
   const { theme } = useTheme();
   const { isRefreshing: isRefreshingUser, refetch: refetchUser } = useContext(UserContext);
-  const devices = useDevices();
+  // Asked for again every minute while in view, so a new upload shows without leaving the screen.
+  const devices = useDevices({ live: true });
   const { data, isLoading, refetch } = devices;
   const cloudFeeds = useCloudFeeds();
   const { data: cloudFeedData, isLoading: isLoadingCloudFeeds } = cloudFeeds;
@@ -37,7 +39,13 @@ export default function DataSourceList({
   const { data: energyQueryData, isLoading: isLoadingEnergyQueries } = energyQueries;
   // Fetching new data while the old is on screen: shown by the pull-down indicator and the status line, also when
   // the app starts the refresh itself (on start, on return to the app, on returning to this screen).
-  const isFetchingAny = devices.isFetching || cloudFeeds.isFetching || energyQueries.isFetching || isRefreshingUser;
+  const { refreshing, onRefresh: onPull } = usePullToRefresh(refreshData);
+  const isFetchingAny =
+    refreshing ||
+    showsFetching(devices.isFetching, devices.dataUpdatedAt) ||
+    cloudFeeds.isFetching ||
+    energyQueries.isFetching ||
+    isRefreshingUser;
   const updatedAt = Math.min(
     ...[devices.dataUpdatedAt, energyQueries.dataUpdatedAt].filter(time => time > 0).concat([Infinity])
   );
@@ -157,7 +165,7 @@ export default function DataSourceList({
         refreshControl={
           <RefreshControl
             enabled
-            onRefresh={refreshData}
+            onRefresh={onPull}
             refreshing={isFetchingAny}
             tintColor={theme.colors.tint}
             colors={[theme.colors.primary]}
@@ -170,13 +178,15 @@ export default function DataSourceList({
 
   function refreshData() {
     // Pulled down: everything on this screen, stale or not.
-    refetchUser();
-    refetch();
-    energyQueries.refetch();
-    cloudFeeds.refetch();
-    // Also what each item fetches for itself: names from the manual server (otherwise kept a day), battery, intervals.
-    queryClient.invalidateQueries({ queryKey: ["manual-names"] });
-    queryClient.invalidateQueries({ queryKey: ["device-battery"] });
-    queryClient.invalidateQueries({ queryKey: ["device-intervals"] });
+    return Promise.all([
+      refetchUser(),
+      refetch(),
+      energyQueries.refetch(),
+      cloudFeeds.refetch(),
+      // Also what each item fetches for itself: names from the manual server (otherwise kept a day), battery, intervals.
+      queryClient.invalidateQueries({ queryKey: ["manual-names"] }),
+      queryClient.invalidateQueries({ queryKey: ["device-battery"] }),
+      queryClient.invalidateQueries({ queryKey: ["device-intervals"] }),
+    ]);
   }
 }

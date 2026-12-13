@@ -1,3 +1,10 @@
+# [4.7.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.6.0...v4.7.0) (2026-12-13)
+
+
+### Features
+
+* graphs with server means, charts.json per device type, compare periods and devices ([#89](https://github.com/energiegedrag-nl/needforheat-gearup-app/issues/89)) ([75ede0d](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/75ede0d6121c330fbb27519944dd6e394a24f475))
+
 # [4.6.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.5.0...v4.6.0) (2026-12-12)
 
 

@@ -1,3 +1,15 @@
+# [4.7.0-rc.1](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.6.0...v4.7.0-rc.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **charts:** time zone in the query key ([98de251](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/98de251fe909742729b4c3241a80ecfe82b7164f))
+
+
+### Features
+
+* **charts:** server means for long periods, charts.json per device type, compare with the previous period and across devices ([26e25e2](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/26e25e2458006fb7ce63086e8eddeebe0a61ec03))
+
 # [4.6.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.5.0...v4.6.0) (2026-12-12)
 
 

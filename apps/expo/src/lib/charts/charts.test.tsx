@@ -1,8 +1,9 @@
 import { describe, expect, it } from "@jest/globals";
 
 import { chooseBucket, linePoints, meterBars, splitAtGaps, timelineBands, typicalInterval } from "./buckets";
-import { catalogOf } from "./catalog";
-import { chartFor, groupProperties, isCharted } from "./kinds";
+import { catalogOf, chartTitles, mergeCatalogs } from "./catalog";
+import { chartFor, groupAcrossSources, groupProperties, isCharted } from "./kinds";
+import { serverAggregate, toReadings } from "./readings";
 import { layoutChart, ChartInput } from "./layout";
 import { counterpart, defaultPeriodUnit, isCurrent, periodAt, periodLabel, shiftPeriod } from "./periods";
 import { decimals, niceStep, niceTicks, timeTicks, valueDomain } from "./ticks";
@@ -278,27 +279,29 @@ describe("buckets", () => {
   });
 });
 
+const theme = {
+  text: "#000000",
+  textMuted: "#555555",
+  grid: "#dddddd",
+  surface: "#ffffff",
+  series: ["#1D4FE0", "#f47230"],
+  tooltipBackground: "#ffffff",
+  tooltipBorder: "#cccccc",
+};
+const layoutBase: Omit<ChartInput, "kind" | "series" | "unit"> = {
+  view: periodAt("24h", NOW, ZONE),
+  zone: ZONE,
+  locale: "nl",
+  now: NOW,
+  width: 340,
+  height: 220,
+  theme,
+  formatNumber: (v, d) => v.toFixed(d).replace(".", ","),
+  words: { pending: "nog niet ontvangen", total: "Totaal", noData: "Geen gegevens" },
+};
+
 describe("layout", () => {
-  const theme = {
-    text: "#000000",
-    textMuted: "#555555",
-    grid: "#dddddd",
-    surface: "#ffffff",
-    series: ["#1D4FE0", "#f47230"],
-    tooltipBackground: "#ffffff",
-    tooltipBorder: "#cccccc",
-  };
-  const base: Omit<ChartInput, "kind" | "series" | "unit"> = {
-    view: periodAt("24h", NOW, ZONE),
-    zone: ZONE,
-    locale: "nl",
-    now: NOW,
-    width: 340,
-    height: 220,
-    theme,
-    formatNumber: (v, d) => v.toFixed(d).replace(".", ","),
-    words: { pending: "nog niet ontvangen", total: "Totaal", noData: "Geen gegevens" },
-  };
+  const base = layoutBase;
 
   it("draws a line with its unit and marks what is not uploaded yet", () => {
     const view = base.view;
@@ -381,5 +384,111 @@ describe("layout", () => {
     });
     const strokes = model.prims.filter(p => p.t === "path" && p.width === 2).map(p => (p as { stroke?: string }).stroke);
     expect(strokes).toEqual([base.theme.series[1]]);
+  });
+});
+
+describe("charts.json, devices together, server aggregates", () => {
+  const remote = {
+    properties: [
+      { match: "temp_supply__degC", level: "main" as const, names: { "nl-NL": "Aanvoer" } },
+      { match: "co2__ppm", level: "diagnostic" as const },
+      { match: "bad(", level: "main" as const },
+    ],
+    charts: { water: { "nl-NL": "Water" } },
+  };
+
+  it("puts a device type's charts.json before the built-in catalog and skips invalid patterns", () => {
+    const catalog = mergeCatalogs([remote]);
+    expect(catalogOf("temp_supply__degC", catalog)).toMatchObject({ level: "main", names: { "nl-NL": "Aanvoer" } });
+    expect(catalogOf("co2__ppm", catalog).level).toBe("diagnostic"); // overrides the built-in main
+    expect(catalogOf("g_use_cum__m3", catalog).level).toBe("main"); // built-in still applies
+    expect(catalogOf("temp_supply_x__degC", catalog).level).toBe("more"); // whole names only
+    expect(chartTitles([undefined, remote])).toEqual({ water: { "nl-NL": "Water" } });
+  });
+
+  it("shows a property of several devices as one chart with a series per device", () => {
+    const groups = groupAcrossSources([
+      { name: "lrm-1", label: "Woonkamer", properties: ["temp_in__degC", "co2__ppm"] },
+      { name: "lrm-2", label: "Slaapkamer", properties: ["temp_in__degC"] },
+      { name: "p1", label: "Meter", properties: ["g_use_cum__m3"] },
+    ]);
+    const temp = groups.find(g => g.members.some(m => m.property === "temp_in__degC"));
+    expect(temp?.members.map(m => m.source)).toEqual(["lrm-1", "lrm-2"]);
+    expect(groups.find(g => g.key === "g_use_cum__m3")?.members.map(m => m.sourceLabel)).toEqual(["Meter"]);
+  });
+
+  it("asks the server for hourly or daily means only for long periods", () => {
+    expect(serverAggregate("line", 1 * D)).toBeUndefined();
+    expect(serverAggregate("line", 7 * D)).toBe("hour");
+    expect(serverAggregate("bars", 365 * D)).toBe("day");
+    expect(serverAggregate("timeline", 365 * D)).toBeUndefined();
+  });
+
+  it("reads server buckets as means with their spread, and meters as their last value", () => {
+    const data = {
+      aggregated: true as const,
+      buckets: [
+        { time: 3600, n: 6, mean: 0.5, min: 0.4, max: 0.6, last: "0.55", last_time: 7000 },
+        { time: 0, n: 6, mean: 0.45, min: 0.4, max: 0.5, last: "0.5", last_time: 3500 },
+      ],
+    };
+    const line = toReadings(data, "line", 100, "hour");
+    expect(line.resolution).toBe("hour");
+    expect(line.readings[0]).toEqual({ time: 0, value: 45, min: 40, max: 50, n: 6 });
+    const bars = toReadings(data, "bars", 1, "hour");
+    expect(bars.readings.map(r => r.value)).toEqual([0.5, 0.55]);
+    // An older server answers with the measurements themselves.
+    const raw = toReadings({ aggregated: false, measurements: [{ time: 10, value: "21,5" }] }, "line", 1, "hour");
+    expect(raw).toEqual({ readings: [{ time: 10000, value: 21.5 }] });
+  });
+
+  it("never shows finer buckets than the server sent, and weighs means by their count", () => {
+    const day = periodAt("24h", NOW, ZONE);
+    const readings = [];
+    for (let t = day.start; t < NOW - 3 * H; t += H) readings.push({ time: t, value: 20, min: 19, max: 22, n: 6 });
+    const model = layoutChart({
+      ...layoutBase,
+      kind: "line",
+      unit: "°C",
+      series: [{ key: "t", label: "T", readings, resolution: "hour" }],
+    });
+    expect(model.bucket).toBe("hour");
+    expect(model.yDomain.min).toBeLessThanOrEqual(19);
+    expect(model.yDomain.max).toBeGreaterThanOrEqual(22);
+    const points = linePoints(
+      [
+        { time: day.start, value: 10, n: 1 },
+        { time: day.start + 60_000, value: 20, n: 3 },
+      ],
+      "hour",
+      ZONE
+    );
+    expect(points[0].mean).toBe(17.5);
+  });
+
+  it("draws the previous period beside the current bars, faded, with its total in the tooltip", () => {
+    const week = periodAt("week", NOW, ZONE);
+    const now = [];
+    const before = [];
+    for (let t = week.start - H; t < NOW; t += H) {
+      now.push({ time: t, value: (t - week.start) / H / 10 });
+      before.push({ time: t, value: (t - week.start) / H / 20 });
+    }
+    const model = layoutChart({
+      ...layoutBase,
+      view: week,
+      kind: "bars",
+      unit: "kWh",
+      words: { ...layoutBase.words, previous: "vorige periode" },
+      series: [
+        { key: "a", label: "Gas", readings: now },
+        { key: "b", label: "Gas (vorige periode)", readings: before, previous: true, color: 0 },
+      ],
+      selected: NOW - D,
+    });
+    const faded = model.prims.filter(p => p.t === "path" && (p as { opacity?: number }).opacity === 0.35);
+    expect(faded.length).toBeGreaterThan(0);
+    const texts = model.prims.filter(p => p.t === "text").map(p => (p as { text: string }).text);
+    expect(texts).toContain("vorige periode: 1,2 kWh");
   });
 });

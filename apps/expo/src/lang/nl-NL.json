@@ -85,11 +85,17 @@
         "series": {
           "e_use_cum__kWh": "Verbruik",
           "e_ret_cum__kWh": "Teruglevering"
-        }
+        },
+        "previous_period": "vorige periode"
       },
       "levels": {
         "more": "Meer metingen",
         "diagnostic": "Diagnose"
+      },
+      "compare": {
+        "previous": "Vorige periode",
+        "devices": "Alle apparaten",
+        "all_devices": "Alle apparaten samen"
       }
     },
     "device_overview": {

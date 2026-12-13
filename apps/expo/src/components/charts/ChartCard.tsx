@@ -51,7 +51,8 @@ export default function ChartCard({ source, group, propertiesOf, period, zone, n
 
   const propertyName = useCallback(
     (property: string) =>
-      withoutUnit(nameOf?.(property) ?? t(`hooks.property_translation.${property}`, { defaultValue: splitPropertyName(property).name })),
+      // Names from the campaign or charts.json are used as written: "(A_inf)" in "Kieren en naden (A_inf)" is no unit.
+      nameOf?.(property) ?? withoutUnit(t(`hooks.property_translation.${property}`, { defaultValue: splitPropertyName(property).name })),
     [nameOf, t]
   );
   // Members of one meter are told apart by tariff ("Dal", "Piek"); members of several meters by the meter and

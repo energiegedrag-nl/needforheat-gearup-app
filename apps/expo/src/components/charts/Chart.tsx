@@ -1,7 +1,8 @@
 import { Text, useTheme } from "@rneui/themed";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import Svg, { Circle, ClipPath, Defs, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 
 import useTranslation from "@/hooks/translation/useTranslation";
@@ -28,6 +29,9 @@ type ChartProps = {
 };
 
 /** The shortest span one can zoom in to, per kind. */
+/** A window of the chart: time (start, end) and values (bottom, top). */
+type Win = { s: number; e: number; y0: number; y1: number };
+
 const MIN_SPAN: Record<ChartKind, number> = { line: 30 * 60_000, bars: 3 * 3600_000, timeline: 30 * 60_000 };
 
 /**
@@ -103,88 +107,153 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
     if (model) onModel?.(model);
   }, [model?.bucket, model?.empty]);
 
-  // Gesture state at the start of a pinch or drag.
-  const start = useRef<{ view: typeof view; y: Domain | undefined; axis: "x" | "y"; focal: { x: number; y: number } } | null>(null);
-  const pinchAxis = useRef<"x" | "y">("x");
-  const clipId = `plot${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  // Gestures, as photo viewers and map apps do: while the fingers move, what is drawn is only moved and stretched
+  // (a transform on the UI thread, no new layout, no new SVG); when they let go the chart is laid out once for the new
+  // window. Laying out and drawing the SVG for every move (60 times a second) made the screen lag seconds behind.
+  // `drawn`: the window the SVG on screen was laid out for; `live`: the window the fingers ask for. The plot layer is
+  // transformed from the one to the other.
   const plot = model?.plot ?? { x: 0, y: 0, w: 1, h: 1 };
+  const yDomain = model?.yDomain ?? { min: 0, max: 1 };
+  const drawn = useSharedValue<Win>({ s: view.start, e: view.end, y0: yDomain.min, y1: yDomain.max });
+  const live = useSharedValue<Win>({ s: view.start, e: view.end, y0: yDomain.min, y1: yDomain.max });
+  const gesture0 = useSharedValue<(Win & { fx: number; fy: number; axis: "x" | "y" }) | null>(null);
+  const pinchAxis = useSharedValue<"x" | "y">("x");
+  useLayoutEffect(() => {
+    if (!model) return;
+    const w = { s: view.start, e: view.end, y0: model.yDomain.min, y1: model.yDomain.max };
+    drawn.value = w;
+    // A gesture that is still going keeps its own window; the transform now starts from the new drawing.
+    if (!gesture0.value) live.value = w;
+  }, [model]);
+
+  const plotStyle = useAnimatedStyle(() => {
+    const d = drawn.value;
+    const l = live.value;
+    const lw = l.e - l.s || 1;
+    const lh = l.y1 - l.y0 || 1;
+    return {
+      transform: [
+        { translateX: ((d.s - l.s) / lw) * plot.w },
+        { translateY: ((l.y1 - d.y1) / lh) * plot.h },
+        { scaleX: (d.e - d.s) / lw },
+        { scaleY: (d.y1 - d.y0) / lh },
+      ],
+    };
+  }, [plot.w, plot.h]);
+
+  const clipId = `plot${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const zoomed = view.start > period.start || view.end < period.end || yView !== undefined;
   const span = period.end - period.start;
+  const minSpan = MIN_SPAN[kind];
+  const periodStart = period.start;
+  const periodEnd = period.end;
+  const lineChart = kind === "line";
 
-  const timeAt = (x: number) => view.start + ((x - plot.x) / plot.w) * (view.end - view.start);
   const clampView = (s: number, e: number) => {
-    const length = Math.min(span, Math.max(MIN_SPAN[kind], e - s));
+    "worklet";
+    const length = Math.min(span, Math.max(minSpan, e - s));
     let a = s;
-    if (a < period.start) a = period.start;
-    if (a + length > period.end) a = period.end - length;
+    if (a < periodStart) a = periodStart;
+    if (a + length > periodEnd) a = periodEnd - length;
     return { start: a, end: a + length };
   };
+  const commitView = (start: number, end: number) => setView({ start, end });
+  const commitY = (min: number, max: number) => setYView({ min, max });
   const reset = () => {
     setView({ start: period.start, end: period.end });
     setYView(undefined);
     setSelected(undefined);
   };
 
+  // Reading values along the chart: at most one new layout per frame, the latest position wins (no backlog).
+  const pendingSelect = useRef<number | undefined>();
+  const selectFrame = useRef<number | null>(null);
+  const selectAtX = (x: number) => {
+    pendingSelect.current = view.start + ((x - plot.x) / plot.w) * (view.end - view.start);
+    if (selectFrame.current !== null) return;
+    selectFrame.current = requestAnimationFrame(() => {
+      selectFrame.current = null;
+      setSelected(pendingSelect.current);
+    });
+  };
+  useEffect(
+    () => () => {
+      if (selectFrame.current !== null) cancelAnimationFrame(selectFrame.current);
+    },
+    []
+  );
+  const clearSelected = () => setSelected(undefined);
+
   const pinch = Gesture.Pinch()
-    .runOnJS(true)
     .onTouchesDown(e => {
       if (e.allTouches.length === 2) {
         const [a, b] = e.allTouches;
         // Fingers one above the other zoom the values (lines only); side by side zoom time.
-        pinchAxis.current = kind === "line" && Math.abs(a.y - b.y) > 1.5 * Math.abs(a.x - b.x) ? "y" : "x";
+        pinchAxis.value = lineChart && Math.abs(a.y - b.y) > 1.5 * Math.abs(a.x - b.x) ? "y" : "x";
       }
     })
     .onStart(e => {
-      start.current = { view, y: model?.yDomain, axis: pinchAxis.current, focal: { x: e.focalX, y: e.focalY } };
-      setSelected(undefined);
+      gesture0.value = { ...live.value, fx: e.focalX, fy: e.focalY, axis: pinchAxis.value };
+      runOnJS(clearSelected)();
     })
     .onUpdate(e => {
-      const s = start.current;
-      if (!s) return;
-      if (s.axis === "x") {
-        const length = s.view.end - s.view.start;
-        const focus = s.view.start + ((s.focal.x - plot.x) / plot.w) * length;
-        const next = length / Math.max(0.05, e.scale);
-        const from = focus - ((focus - s.view.start) / length) * next;
-        setView(clampView(from, from + next));
-      } else if (s.y) {
-        const range = s.y.max - s.y.min;
-        const focus = s.y.max - ((s.focal.y - plot.y) / plot.h) * range;
-        const next = range / Math.max(0.05, e.scale);
-        const min = focus - ((focus - s.y.min) / range) * next;
-        setYView({ min, max: min + next });
+      const g = gesture0.value;
+      if (!g) return;
+      const scale = Math.max(0.05, e.scale);
+      if (g.axis === "x") {
+        const length = g.e - g.s;
+        const focus = g.s + ((g.fx - plot.x) / plot.w) * length;
+        const next = length / scale;
+        const from = focus - ((focus - g.s) / length) * next;
+        const v = clampView(from, from + next);
+        live.value = { s: v.start, e: v.end, y0: g.y0, y1: g.y1 };
+      } else {
+        const range = g.y1 - g.y0;
+        const focus = g.y1 - ((g.fy - plot.y) / plot.h) * range;
+        const next = range / scale;
+        const min = focus - ((focus - g.y0) / range) * next;
+        live.value = { s: g.s, e: g.e, y0: min, y1: min + next };
       }
     })
     .onEnd(() => {
-      start.current = null;
+      const g = gesture0.value;
+      const l = live.value;
+      if (g?.axis === "x") runOnJS(commitView)(l.s, l.e);
+      else if (g) runOnJS(commitY)(l.y0, l.y1);
+    })
+    .onFinalize(() => {
+      gesture0.value = null;
     });
 
   const pan = Gesture.Pan()
-    .runOnJS(true)
     .maxPointers(1)
     .activeOffsetX([-8, 8])
     .failOffsetY([-12, 12])
     .onStart(() => {
-      start.current = { view, y: model?.yDomain, axis: "x", focal: { x: 0, y: 0 } };
+      gesture0.value = { ...live.value, fx: 0, fy: 0, axis: "x" };
     })
     .onUpdate(e => {
-      const s = start.current;
-      if (!s) return;
+      const g = gesture0.value;
+      if (!g) return;
       if (zoomed) {
-        const shift = (-e.translationX / plot.w) * (s.view.end - s.view.start);
-        setView(clampView(s.view.start + shift, s.view.end + shift));
+        const shift = (-e.translationX / plot.w) * (g.e - g.s);
+        const v = clampView(g.s + shift, g.e + shift);
+        live.value = { s: v.start, e: v.end, y0: g.y0, y1: g.y1 };
       } else {
-        setSelected(timeAt(e.x)); // not zoomed: drag along the chart to read values
+        runOnJS(selectAtX)(e.x); // not zoomed: drag along the chart to read values
       }
     })
     .onEnd(() => {
-      start.current = null;
+      if (zoomed) runOnJS(commitView)(live.value.s, live.value.e);
+    })
+    .onFinalize(() => {
+      gesture0.value = null;
     });
 
   const tap = Gesture.Tap()
     .runOnJS(true)
     .onEnd(e => {
-      const t0 = timeAt(e.x);
+      const t0 = view.start + ((e.x - plot.x) / plot.w) * (view.end - view.start);
       setSelected(selected !== undefined && Math.abs((selected - t0) / (view.end - view.start)) < 0.02 ? undefined : t0);
     });
 
@@ -195,6 +264,18 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
 
   const gesture = Gesture.Simultaneous(pinch, Gesture.Exclusive(pan, doubleTap, tap));
 
+  // The SVG elements change only with a new layout, not with each render.
+  const layers = useMemo(
+    () =>
+      model && !model.empty
+        ? {
+            plot: model.prims.filter(p => "clip" in p && p.clip).map(renderPrim),
+            rest: model.prims.filter(p => !("clip" in p && p.clip)).map(renderPrim),
+          }
+        : undefined,
+    [model]
+  );
+
   return (
     <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ height, width: "100%" }}>
       {model && model.empty ? (
@@ -202,17 +283,25 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
           <Text style={{ color: colors.textMuted }}>{t("screens.measurements.chart.no_data_period")}</Text>
         </View>
       ) : null}
-      {model && !model.empty ? (
+      {layers ? (
         <GestureDetector gesture={gesture}>
-          <View collapsable={false}>
-            <Svg width={width} height={height}>
-              <Defs>
-                <ClipPath id={clipId}>
-                  <Rect x={plot.x} y={plot.y} width={plot.w} height={plot.h} />
-                </ClipPath>
-              </Defs>
-              <G clipPath={`url(#${clipId})`}>{model.prims.filter(p => "clip" in p && p.clip).map(renderPrim)}</G>
-              {model.prims.filter(p => !("clip" in p && p.clip)).map(renderPrim)}
+          <View collapsable={false} style={{ width, height }}>
+            {/* The data, clipped to the plot area; moved and stretched while the fingers move. */}
+            <View style={[styles.clip, { left: plot.x, top: plot.y, width: plot.w, height: plot.h }]} pointerEvents="none">
+              <Animated.View style={[styles.layer, { width: plot.w, height: plot.h }, plotStyle]}>
+                <Svg width={width} height={height} style={{ position: "absolute", left: -plot.x, top: -plot.y }}>
+                  <Defs>
+                    <ClipPath id={clipId}>
+                      <Rect x={plot.x} y={plot.y} width={plot.w} height={plot.h} />
+                    </ClipPath>
+                  </Defs>
+                  <G clipPath={`url(#${clipId})`}>{layers.plot}</G>
+                </Svg>
+              </Animated.View>
+            </View>
+            {/* Axes, labels and the value under the finger: redrawn when the fingers let go. */}
+            <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
+              {layers.rest}
             </Svg>
           </View>
         </GestureDetector>
@@ -285,6 +374,8 @@ function renderPrim(p: Prim, i: number) {
 
 const styles = StyleSheet.create({
   empty: { alignItems: "center", justifyContent: "center" },
+  clip: { position: "absolute", overflow: "hidden" },
+  layer: { position: "absolute", left: 0, top: 0, transformOrigin: "left top" },
   reset: {
     position: "absolute",
     right: 4,

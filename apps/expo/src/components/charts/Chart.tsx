@@ -166,7 +166,7 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
   };
 
   // Reading values along the chart: at most one new layout per frame, the latest position wins (no backlog).
-  const pendingSelect = useRef<number | undefined>();
+  const pendingSelect = useRef<number | undefined>(undefined);
   const selectFrame = useRef<number | null>(null);
   const selectAtX = (x: number) => {
     pendingSelect.current = view.start + ((x - plot.x) / plot.w) * (view.end - view.start);

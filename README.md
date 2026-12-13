@@ -48,7 +48,7 @@ To deploy and successfully use the app you need an invitation link for a campaig
 Documentation specifically for the EnergyDoctor can be found in [here](./docs/energydoctor.md).
 
 ### Deploying
-Documentation for deploying to the Google Play Store and Apple App Store can be found in [here](./docs/deploying.md).
+Plan for publishing in the Google Play Store and Apple App Store, with costs ($ 25 once for Google, € 99 per year for Apple) and ways to test before paying: [docs/app-stores.md](./docs/app-stores.md). The older procedure in [docs/deploying.md](./docs/deploying.md) assumes accounts this organisation does not have.
 
 ### Developing
 Documentation for developing can be found [here](./docs/developing.md).

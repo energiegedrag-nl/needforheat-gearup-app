@@ -55,7 +55,7 @@ function meter(from: number, to: number, perHour: (hour: number) => number, step
   });
 }
 
-type Scenario = { title: string; property: string; series: { label: string; property?: string; below?: boolean; hidden?: boolean; readings: { time: number; value: number | string }[] }[]; period: Period; selected?: number; zoom?: { start: number; end: number } };
+type Scenario = { title: string; property: string; series: { label: string; property?: string; below?: boolean; hidden?: boolean; previous?: boolean; color?: number; readings: { time: number; value: number | string }[] }[]; period: Period; selected?: number; zoom?: { start: number; end: number } };
 
 const day = periodAt("24h", NOW, ZONE);
 const week = periodAt("week", NOW, ZONE);
@@ -194,6 +194,8 @@ function screenCard(c: ScreenCard, period: Period, mode: "light" | "dark", theme
     readings: (typeof x.readings[0]?.value === "number" ? x.readings.map(r => ({ time: r.time, value: (r.value as number) * chart.factor })) : x.readings) as never,
     below: x.below,
     hidden: x.hidden,
+    previous: x.previous,
+    color: x.color,
   }));
   const model = layoutChart({
     kind: chart.kind,
@@ -209,7 +211,7 @@ function screenCard(c: ScreenCard, period: Period, mode: "light" | "dark", theme
     height,
     theme,
     formatNumber: (v, d) => formatNumber(v, d, "nl"),
-    words: { pending: "nog niet ontvangen", total: "Totaal", net: "Netto", noData: "Geen gegevens", states: { true: "ja", false: "nee" } },
+    words: { pending: "nog niet ontvangen", total: "Totaal", net: "Netto", previous: "vorige periode", noData: "Geen gegevens", states: { true: "ja", false: "nee" } },
     selected: c.selected,
   });
   let headline = "";
@@ -217,10 +219,12 @@ function screenCard(c: ScreenCard, period: Period, mode: "light" | "dark", theme
   const totals = c.series.map(x => (chart.kind === "bars" ? meterTotal(x.readings as BucketReading[], ZONE, period.start, period.end) ?? 0 : 0));
   if (chart.kind === "bars") {
     const anyBelow = c.series.some(x => x.below);
-    const total = c.series.reduce((sum, x, i) => (x.hidden ? sum : sum + (x.below ? -1 : 1) * totals[i]), 0);
+    const net = (prev: boolean) => c.series.reduce((sum, x, i) => (x.hidden || !!x.previous !== prev ? sum : sum + (x.below ? -1 : 1) * totals[i]), 0);
+    const total = net(false);
     headline = `${formatNumber(total, Math.abs(total) < 10 ? 2 : 1, "nl")} ${chart.unit}`;
     note = anyBelow ? "netto in deze periode" : "totaal in deze periode";
-  } else if (c.series.length > 1) {
+    if (c.series.some(x => x.previous)) note += `<br>vorige periode: ${formatNumber(net(true), 1, "nl")} ${chart.unit}`;
+  } else if (c.series.filter(x => !x.previous).length > 1) {
     headline = "";
   } else {
     const last = series[0].readings[(series[0].readings as unknown[]).length - 1] as { time: number; value: number };
@@ -232,6 +236,7 @@ function screenCard(c: ScreenCard, period: Period, mode: "light" | "dark", theme
     c.series.length > 1
       ? `<div class="legend">${c.series
           .map((x, i) => {
+            if (x.previous) return "";
             const last = series[i].readings[(series[i].readings as unknown[]).length - 1] as { value: number } | undefined;
             const value =
               chart.kind === "bars"
@@ -239,10 +244,11 @@ function screenCard(c: ScreenCard, period: Period, mode: "light" | "dark", theme
                 : last
                   ? `${formatNumber(last.value, Math.abs(last.value) >= 100 ? 0 : Math.abs(last.value) >= 10 ? 1 : 2, "nl")} ${chart.unit}`
                   : "";
-            const dot = x.hidden ? `border:2px solid ${theme.series[i]};width:6px;height:6px` : `background:${theme.series[i]}`;
+            const col = theme.series[(x.color ?? i) % theme.series.length];
+            const dot = x.hidden ? `border:2px solid ${col};width:6px;height:6px` : `background:${col}`;
             return `<span style="${x.hidden ? "opacity:.45;text-decoration:line-through" : ""}"><i style="${dot}"></i>${x.label} <em style="color:${colors.textMuted}">${value}</em></span>`;
           })
-          .join("")}</div>`
+          .join("")}${c.series.some(x => x.previous) ? `<span style="color:${colors.textMuted}"><i style="background:none;border-top:2px dashed ${colors.textMuted};border-radius:0;height:0;width:16px;vertical-align:middle"></i>vorige periode</span>` : ""}</div>`
       : "";
   return `<div class="scard" style="background:${colors.surface};border-color:${colors.border};color:${colors.text}">
   <div class="shead"><div><div class="stitle">${c.title}</div><div class="smuted" style="color:${colors.textMuted}">${BUCKET_WORDS[`${chart.kind}.${model.bucket}`] ?? ""}</div></div>
@@ -252,7 +258,15 @@ function screenCard(c: ScreenCard, period: Period, mode: "light" | "dark", theme
 </div>`;
 }
 
-function phone(title: string, device: string, period: Period, cards: ScreenCard[], mode: "light" | "dark", folds: { label: string; count: number; cards?: ScreenCard[] }[] = []) {
+function phone(
+  title: string,
+  device: string,
+  period: Period,
+  cards: ScreenCard[],
+  mode: "light" | "dark",
+  folds: { label: string; count: number; cards?: ScreenCard[] }[] = [],
+  chips: [string, boolean][] = []
+) {
   const colors = brand[mode];
   const theme = chartTheme(brand[mode], mode);
   const rolling = isRolling(period.unit);
@@ -289,6 +303,7 @@ function phone(title: string, device: string, period: Period, cards: ScreenCard[
   <div class="modes">${modes}</div>
   <div class="segs" style="background:${colors.surfaceAlt}">${units}</div>
   <div class="pnav"><span style="color:${colors.tint}">‹</span><div><div class="pcur">${current}</div><div class="smuted" style="color:${colors.textMuted}">${periodLabel(period, "nl", ZONE)}</div></div><span></span></div>
+  ${chips.length ? `<div class="modes" style="margin:0 0 12px">${chips.map(([label, on]) => `<b style="${on ? `border-color:${colors.tint};color:${colors.tint};background:${colors.surfaceAlt};font-weight:bold` : `border-color:${colors.border};color:${colors.textMuted}`}">${on ? "✓" : "+"} ${label}</b>`).join("")}</div>` : ""}
   ${cards.map((c, i) => screenCard(c, period, mode, theme, i)).join("")}
   ${foldHtml}
   </div></div>`;
@@ -329,13 +344,61 @@ const diagCards: ScreenCard[] = [
   },
 ];
 const week7 = periodAt("7d", NOW, ZONE);
+const days30 = periodAt("30d", NOW, ZONE);
+const shift30 = days30.start - shiftPeriod(days30, -1, ZONE).start;
+const later = (readings: Reading[], by: number) => readings.map(r => ({ ...r, time: r.time + by }));
+/** A bedroom: cooler, heated only in the morning. */
+const bedroom = (t: number) => {
+  const hour = ((t / H + 1) % 24 + 24) % 24;
+  return Math.round(((hour >= 6.5 && hour < 8.5 ? 19 : 15.5) + Math.sin(t / 2.6e6) * 0.3) * 10) / 10;
+};
+const yesterday = (f: (t: number) => number) => later(every(10 * 60_000, day.start - 25 * H, uploadedUntil - 24 * H, f), 24 * H);
+const compareCards: ScreenCard[] = [
+  {
+    title: "Temperatuur",
+    property: "temp_in__degC",
+    series: [
+      { label: "Woonkamermodule 1", readings: tempReadings },
+      { label: "Woonkamermodule 2", readings: every(10 * 60_000, day.start - 2 * H, uploadedUntil, bedroom) },
+    ],
+  },
+  {
+    title: "CO₂-concentratie",
+    property: "co2__ppm",
+    series: [
+      { label: "Woonkamermodule 1", readings: every(10 * 60_000, day.start - 2 * H, uploadedUntil, co2) },
+      { label: "Woonkamermodule 2", readings: every(10 * 60_000, day.start - 2 * H, uploadedUntil, t => co2(t + 5 * H) - 80) },
+    ],
+  },
+];
+const previousCards: ScreenCard[] = [
+  {
+    title: "Temperatuur",
+    property: "temp_in__degC",
+    series: [
+      { label: "Temperatuur", readings: tempReadings },
+      { label: "Temperatuur (vorige periode)", readings: yesterday(t => temperature(t) - 0.6), previous: true, color: 0 },
+    ],
+  },
+];
+const gasBefore = later(meter(year.start - 2 * H, uploadedUntil, h => (h >= 6 && h < 23 ? 0.15 : 0.04), H), 0);
+const previousBars: ScreenCard[] = [
+  {
+    title: "Gasverbruik",
+    property: "g_use_cum__m3",
+    series: [
+      { label: "Gas", readings: gas },
+      { label: "Gas (vorige periode)", readings: later(gasBefore.filter(r => r.time < days30.start), shift30), previous: true, color: 0 },
+    ],
+    selected: NOW - 3 * 24 * H,
+  },
+];
 const screens = (["light", "dark"] as const)
   .map(
     mode =>
-      phone("Metingen", "Woonkamermodule", day, lrmCards, mode, [
-        { label: "Meer metingen", count: 1 },
-        { label: "Diagnose", count: 4, cards: diagCards },
-      ]) + phone("Metingen", "Slimme meter (P1)", week7, [{ ...p1Cards[0], selected: NOW - 24 * H }, p1Cards[1]], mode)
+      phone("Metingen", "Alle apparaten samen", day, compareCards, mode, [], [["Vorige periode", false], ["Alle apparaten", true]]) +
+      phone("Metingen", "Woonkamermodule", day, previousCards, mode, [], [["Vorige periode", true], ["Alle apparaten", false]]) +
+      phone("Metingen", "Slimme meter (P1)", days30, previousBars, mode, [], [["Vorige periode", true], ["Alle apparaten", false]])
   )
   .join("");
 writeFileSync(

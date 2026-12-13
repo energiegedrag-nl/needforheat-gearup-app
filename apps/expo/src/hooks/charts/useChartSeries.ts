@@ -56,7 +56,13 @@ export default function useChartSeries(
   const queries = useQueries({
     queries: requests.map(r => ({
       // "chart": its own key, the data differ from other measurement queries (useMeasurements).
-      queryKey: ["measurementsSchema", "chart", source.type, r.from, { property: r.property?.id, start: r.start, end: r.end, aggregate }],
+      queryKey: [
+        "measurementsSchema",
+        "chart",
+        source.type,
+        r.from,
+        { property: r.property?.id, start: r.start, end: r.end, aggregate, zone },
+      ],
       queryFn: async (): Promise<ChartData> =>
         source.type === "device"
           ? fetchChartMeasurements(r.from, { property: r.property?.id, start: r.start, end: r.end, aggregate, tz: aggregate ? zone : undefined })

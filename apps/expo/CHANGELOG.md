@@ -1,3 +1,10 @@
+# [4.7.0-rc.2](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.7.0-rc.1...v4.7.0-rc.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **charts:** keep brackets in names from the campaign and charts.json ([306ef50](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/306ef50e011eeaf0d95b04f08ffd511c234d6c65))
+
 # [4.7.0-rc.1](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.6.0...v4.7.0-rc.1) (2026-12-13)
 
 

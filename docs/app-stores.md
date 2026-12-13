@@ -16,6 +16,27 @@ organisation does not have.
 - Expo SDK 54 (React Native 0.81). The upgrade to the current SDK is a separate item (→ [expo](../TODO.md#expo)); do it
   before the first store release if it is close, because store reviews then only need to happen on the new base.
 
+## Costs, and testing before you pay
+
+Read this first if you consider publishing the app (or a fork of it) yourself. Prices as of December 2026; check them on the sites of Apple and Google.
+
+| | Google Play | Apple App Store |
+|---|---|---|
+| Developer account | **$ 25 once** | **€ 99 (US$ 99) per year**; the app disappears from the store when you stop paying |
+| Organisation account | Same price; needs a D-U-N-S number (free, 1–2 weeks) | Same price; needs a D-U-N-S number. Non-profits, accredited educational institutions and government bodies can ask for a fee waiver |
+| Personal account | Allowed, but shows your own name as developer, and new personal accounts must run a closed test with at least 12 testers for 14 days before a public release | Allowed; shows your own name as developer |
+| Testing without review | Internal testing track: up to 100 testers, available within minutes | TestFlight internal testers: up to 100 people in the account; external testers (up to 10 000) after a short beta review |
+| Building | GitHub Actions in this repository, no account needed | EAS Build (free tier with a queue) or a Mac; signing needs the paid account |
+
+Testing without a store account:
+
+- **Android:** the *Android APK* workflow builds an APK that anyone can install (allow installing from unknown sources). Everything works except what depends on Google Play itself, such as handing the invitation to the app through the Play install referrer.
+- **iOS:** without the paid program, an app can only be installed with a free Apple ID through a sideloading tool (Sideloadly, AltStore) on a computer with iTunes. Such an install expires after 7 days, needs Developer Mode on the iPhone and allows at most 3 such apps. Links do not open the app (no Universal Links), so activation goes by scanning the invitation QR code in the app. Fine for a developer's own phone, not for participants.
+- **Expo Go** and a **web version** are no way around this: the app pairs measurement devices over Bluetooth, which neither offers on iOS ([local-first-web.md](./local-first-web.md)).
+- **Borrowing an account:** an organisation that already has an Apple Developer account can add you as a TestFlight tester at no cost; ask before you pay yourself.
+
+Suggested order: test with the APK and, on iOS, a sideloaded build; take the Google Play account ($ 25) when you want to test the Play install flow; take the Apple account (yearly) only once participants with an iPhone are coming, preferably as or through an organisation.
+
 ## Decisions to take first
 
 1. **Publisher.** The store listing shows the developer name. Use an organisation account (Energiegedrag), not a

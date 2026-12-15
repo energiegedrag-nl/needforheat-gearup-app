@@ -194,13 +194,16 @@ export function meterBars(readings: Reading[], size: BucketSize, zone: string, f
   return bars;
 }
 
-/** Bands of a timeline: each value lasts until the next reading, or one usual interval when data stops. */
+/**
+ * Bands of a timeline: each value lasts until the next reading, or one usual interval when data stops for a
+ * while. The last value ends at the last reading: after it nothing has come in yet.
+ */
 export function timelineBands(readings: Reading<string>[], interval: number | undefined): Band[] {
   const bands: Band[] = [];
   const hold = interval ?? HOUR;
   readings.forEach((r, i) => {
     const next = readings[i + 1];
-    const end = next && next.time - r.time <= 3 * hold ? next.time : r.time + hold;
+    const end = !next ? r.time : next.time - r.time <= 3 * hold ? next.time : r.time + hold;
     const prev = bands[bands.length - 1];
     if (prev && prev.value === r.value && prev.end === r.time) prev.end = end;
     else bands.push({ start: r.time, end, value: r.value });

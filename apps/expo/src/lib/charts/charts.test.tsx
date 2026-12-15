@@ -285,7 +285,7 @@ describe("buckets", () => {
     );
     expect(bands).toEqual([
       { start: t0, end: t0 + 2 * H, value: "true" },
-      { start: t0 + 2 * H, end: t0 + 3 * H, value: "false" },
+      { start: t0 + 2 * H, end: t0 + 2 * H, value: "false" },
     ]);
   });
 });

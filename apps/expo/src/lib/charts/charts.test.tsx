@@ -445,7 +445,7 @@ describe("charts.json, devices together, server aggregates", () => {
     };
     const line = toReadings(data, "line", 100, "hour");
     expect(line.resolution).toBe("hour");
-    expect(line.readings[0]).toEqual({ time: 0, value: 45, min: 40, max: 50, n: 6 });
+    expect(line.readings[0]).toEqual({ time: 0, value: 45, min: 40, max: 50, n: 6, last: 3_500_000 });
     const bars = toReadings(data, "bars", 1, "hour");
     expect(bars.readings.map(r => r.value)).toEqual([0.5, 0.55]);
     // An older server answers with the measurements themselves.

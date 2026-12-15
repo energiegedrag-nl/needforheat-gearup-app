@@ -49,6 +49,7 @@ export function toReadings(
         min: (b.min ?? (b.mean as number)) * factor,
         max: (b.max ?? (b.mean as number)) * factor,
         n: b.n,
+        last: b.last_time * 1000,
       }));
     return { readings, resolution: aggregate };
   }

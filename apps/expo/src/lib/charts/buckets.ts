@@ -12,9 +12,10 @@ export type BucketSize = "raw" | "5m" | "15m" | "hour" | "day" | "week" | "month
 
 /**
  * A reading: one measurement, or a bucket the server aggregated already (its mean as `value`, with the lowest
- * and highest value and the number of measurements).
+ * and highest value, the number of measurements and the time of its last measurement as `last`; its `time` is
+ * the start of the bucket).
  */
-export type Reading<T = number> = { time: number; value: T; min?: number; max?: number; n?: number };
+export type Reading<T = number> = { time: number; value: T; min?: number; max?: number; n?: number; last?: number };
 
 export const BUCKET_SIZES: BucketSize[] = ["raw", "5m", "15m", "hour", "day", "week", "month"];
 
@@ -98,19 +99,26 @@ export function typicalInterval(readings: Reading<unknown>[]): number | undefine
   return gaps.length ? gaps[Math.floor(gaps.length / 2)] : undefined;
 }
 
-/** Points of a line for the given bucket size; readings must be sorted by time. */
+/** The time of the last measurement in a reading (an aggregated reading starts at its bucket). */
+export const lastOf = (r: Reading<unknown>) => r.last ?? r.time;
+
+/**
+ * Points of a line for the given bucket size; readings must be sorted by time. The mean of a bucket is drawn
+ * in its middle, but never after its last measurement nor before its first: the bucket still filling (this
+ * hour, today) would otherwise put a point in the stretch where no data has come in yet.
+ */
 export function linePoints(readings: Reading[], size: BucketSize, zone: string): LinePoint[] {
   if (size === "raw") {
     return readings.map(r => ({ start: r.time, end: r.time, time: r.time, mean: r.value, min: r.min ?? r.value, max: r.max ?? r.value, n: r.n ?? 1 }));
   }
   const points: LinePoint[] = [];
-  let current: (LinePoint & { sum: number }) | undefined;
+  let current: (LinePoint & { sum: number; first: number; last: number }) | undefined;
   for (const r of readings) {
     if (!current || r.time >= current.end) {
       if (current) points.push(finish(current));
       const start = bucketStart(r.time, size, zone);
       const end = bucketEnd(start, size, zone);
-      current = { start, end, time: (start + end) / 2, mean: 0, min: r.min ?? r.value, max: r.max ?? r.value, n: 0, sum: 0 };
+      current = { start, end, time: 0, mean: 0, min: r.min ?? r.value, max: r.max ?? r.value, n: 0, sum: 0, first: r.time, last: lastOf(r) };
     }
     // An aggregated reading counts with its number of measurements.
     const n = r.n ?? 1;
@@ -118,14 +126,16 @@ export function linePoints(readings: Reading[], size: BucketSize, zone: string):
     current.n += n;
     current.min = Math.min(current.min, r.min ?? r.value);
     current.max = Math.max(current.max, r.max ?? r.value);
+    current.last = Math.max(current.last, lastOf(r));
   }
   if (current) points.push(finish(current));
   return points;
 }
 
-function finish(p: LinePoint & { sum: number }): LinePoint {
-  const { sum, ...point } = p;
-  return { ...point, mean: sum / p.n };
+function finish(p: LinePoint & { sum: number; first: number; last: number }): LinePoint {
+  const { sum, first, last, ...point } = p;
+  const middle = (p.start + p.end) / 2;
+  return { ...point, time: Math.min(Math.max(middle, first), last), mean: sum / p.n };
 }
 
 /**

@@ -80,7 +80,9 @@ export default function useChartSeries(
       const shift = period.start - previous.start;
       return requests.map((r, i) => {
         const { readings, resolution } = toReadings(queries[i].data, group.kind, r.member.factor, aggregate);
-        const moved = r.previous ? (readings as { time: number }[]).map(x => ({ ...x, time: x.time + shift })) : readings;
+        const moved = r.previous
+          ? (readings as { time: number; last?: number }[]).map(x => ({ ...x, time: x.time + shift, ...(x.last !== undefined && { last: x.last + shift }) }))
+          : readings;
         return {
           key: `${r.previous ? "previous:" : ""}${r.from}|${r.member.property}`,
           label: r.previous ? `${labelOf(r.member)} (${previousWord})` : labelOf(r.member),

@@ -243,6 +243,17 @@ describe("buckets", () => {
     expect(points[0]).toMatchObject({ min: 0, max: 50, mean: 25, n: 6 });
   });
 
+  it("never draws a mean after the last measurement of its bucket", () => {
+    const start = Date.UTC(2026, 11, 12, 0);
+    // A full hour, then an hour with readings up to 01:10 only.
+    const points = linePoints(every10min(start, start + H + 15 * 60_000, () => 1), "hour", ZONE);
+    expect(points[0].time).toBe(start + H / 2);
+    expect(points[1].time).toBe(start + H + 10 * 60_000);
+    // A bucket of the server: its time is the start, its last measurement at 01:20.
+    const server = linePoints([{ time: start + H, value: 1, n: 3, last: start + H + 20 * 60_000 }], "hour", ZONE);
+    expect(server[0].time).toBe(start + H + 20 * 60_000);
+  });
+
   it("breaks a line where data is missing", () => {
     const start = Date.UTC(2026, 11, 12, 0);
     const readings = [...every10min(start, start + H, () => 1), ...every10min(start + 3 * H, start + 4 * H, () => 2)];

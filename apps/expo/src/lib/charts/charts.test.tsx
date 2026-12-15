@@ -243,6 +243,17 @@ describe("buckets", () => {
     expect(points[0]).toMatchObject({ min: 0, max: 50, mean: 25, n: 6 });
   });
 
+  it("never draws a mean after the last measurement of its bucket", () => {
+    const start = Date.UTC(2026, 11, 12, 0);
+    // A full hour, then an hour with readings up to 01:10 only.
+    const points = linePoints(every10min(start, start + H + 15 * 60_000, () => 1), "hour", ZONE);
+    expect(points[0].time).toBe(start + H / 2);
+    expect(points[1].time).toBe(start + H + 10 * 60_000);
+    // A bucket of the server: its time is the start, its last measurement at 01:20.
+    const server = linePoints([{ time: start + H, value: 1, n: 3, last: start + H + 20 * 60_000 }], "hour", ZONE);
+    expect(server[0].time).toBe(start + H + 20 * 60_000);
+  });
+
   it("breaks a line where data is missing", () => {
     const start = Date.UTC(2026, 11, 12, 0);
     const readings = [...every10min(start, start + H, () => 1), ...every10min(start + 3 * H, start + 4 * H, () => 2)];
@@ -274,7 +285,7 @@ describe("buckets", () => {
     );
     expect(bands).toEqual([
       { start: t0, end: t0 + 2 * H, value: "true" },
-      { start: t0 + 2 * H, end: t0 + 3 * H, value: "false" },
+      { start: t0 + 2 * H, end: t0 + 2 * H, value: "false" },
     ]);
   });
 });
@@ -434,7 +445,7 @@ describe("charts.json, devices together, server aggregates", () => {
     };
     const line = toReadings(data, "line", 100, "hour");
     expect(line.resolution).toBe("hour");
-    expect(line.readings[0]).toEqual({ time: 0, value: 45, min: 40, max: 50, n: 6 });
+    expect(line.readings[0]).toEqual({ time: 0, value: 45, min: 40, max: 50, n: 6, last: 3_500_000 });
     const bars = toReadings(data, "bars", 1, "hour");
     expect(bars.readings.map(r => r.value)).toEqual([0.5, 0.55]);
     // An older server answers with the measurements themselves.

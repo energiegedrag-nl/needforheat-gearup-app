@@ -13,6 +13,7 @@ import {
   bucketEnd,
   bucketStart,
   chooseBucket,
+  lastOf,
   coarser,
   linePoints,
   meterBars,
@@ -233,7 +234,7 @@ function pendingZone(input: ChartInput, frame: Frame, last: number | undefined, 
 }
 
 const lastTime = (series: Series[]) => {
-  const times = series.filter(s => !s.hidden).map(s => s.readings[s.readings.length - 1]?.time).filter((t): t is number => t !== undefined);
+  const times = series.filter(s => !s.hidden).map(s => s.readings[s.readings.length - 1]).map(r => (r ? lastOf(r) : undefined)).filter((t): t is number => t !== undefined);
   return times.length ? Math.max(...times) : undefined;
 };
 

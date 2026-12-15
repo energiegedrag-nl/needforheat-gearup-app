@@ -78,6 +78,8 @@ A participant sees the **main** charts of a device first: what the device is for
 
 For a period of more than 3 days the app asks the server for a mean, lowest and highest value and the last value per hour (up to 93 days) or per day (`/device/{name}/measurements?aggregate=hour&tz=Europe/Amsterdam`, needforheat-server-api), as HA keeps hourly long-term statistics. A year is then 365 buckets instead of about 50 000 measurements. The chart never shows finer buckets than it received; zooming in on a week of a year shows daily means. A server without `aggregate` returns the measurements, and the chart aggregates them itself.
 
+A mean is drawn in the middle of its bucket, but never after the last measurement in it (the server sends its time as `last_time`) and never before the first. So the bucket still filling, this hour or today, never puts a point in the *not received yet* stretch. For the same reason the last state of a timeline ends at the last reading.
+
 ## Code
 
 | File | Role |

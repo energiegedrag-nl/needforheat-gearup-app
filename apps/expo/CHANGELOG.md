@@ -1,3 +1,10 @@
+## [4.7.2](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.7.1...v4.7.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* a bucket's mean is never drawn after its last measurement; a timeline's last state ends at the last reading ([#94](https://github.com/energiegedrag-nl/needforheat-gearup-app/issues/94)) ([766efe5](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/766efe51c4902ee876bf41c54144b4520f26a69d))
+
 ## [4.7.1](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.7.0...v4.7.1) (2026-12-13)
 
 

@@ -60,41 +60,37 @@ export async function fetchEnergyQuery(queryType: string) {
   return energyQueryScherma.parse(jsonData);
 }
 
+/** The answered energy queries. A failed request throws, as fetchDevices does (an empty list would wipe the answers). */
 export async function fetchEnergyQueries() {
-  try {
-    const response = await fetch(`${API_URL}/energy_query/all`, {
-      ...(await FETCH_HEADERS()),
-    });
+  const response = await fetch(`${API_URL}/energy_query/all`, {
+    ...(await FETCH_HEADERS()),
+  });
 
-    const data = await handleRequestErrors(response);
-    const jsonData = await data.json();
+  const data = await handleRequestErrors(response);
+  const jsonData = await data.json();
 
-    if (!Array.isArray(jsonData)) {
-      console.warn("Invalid or null data format received from server for energy queries");
-      return [];
-    }
-
-    const parsedEnergyQueries = [];
-    for (const energyQueryData of jsonData) {
-      try {
-        const { energy_query_type } = energyQueryData;
-        if (energy_query_type && energy_query_type.name) {
-          energyQueryData.name = energy_query_type.name;
-          energyQueryData.type = energy_query_type.name;
-        }
-
-        const parsedEnergyQuery = allDataSourcesSchema.parse(energyQueryData);
-        parsedEnergyQueries.push(parsedEnergyQuery);
-      } catch (error) {
-        console.error("Error parsing energy query data:", error);
-      }
-    }
-
-    return parsedEnergyQueries;
-  } catch (error) {
-    console.warn("Error fetching or parsing energy query:", error);
-    return [];
+  if (jsonData === null) return [];
+  if (!Array.isArray(jsonData)) {
+    throw new Error("Invalid data format received from server for energy queries");
   }
+
+  const parsedEnergyQueries = [];
+  for (const energyQueryData of jsonData) {
+    try {
+      const { energy_query_type } = energyQueryData;
+      if (energy_query_type && energy_query_type.name) {
+        energyQueryData.name = energy_query_type.name;
+        energyQueryData.type = energy_query_type.name;
+      }
+
+      const parsedEnergyQuery = allDataSourcesSchema.parse(energyQueryData);
+      parsedEnergyQueries.push(parsedEnergyQuery);
+    } catch (error) {
+      console.error("Error parsing energy query data:", error);
+    }
+  }
+
+  return parsedEnergyQueries;
 }
 
 export async function postEnergyQuery(energyQuery: EnergyQuery) {

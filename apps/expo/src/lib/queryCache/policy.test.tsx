@@ -2,9 +2,13 @@ import { describe, expect, it } from "@jest/globals";
 
 import {
   formatUpdatedAt,
+  isServerUnreachable,
   isUsableQueryCache,
   QUERY_CACHE_MAX_AGE_MS,
   QUERY_CACHE_VERSION,
+  SERVER_BACKOFF_BASE_MS,
+  SERVER_BACKOFF_MAX_MS,
+  serverBackoffMs,
   shouldPersistQuery,
 } from "./policy";
 
@@ -38,5 +42,22 @@ describe("when the data on screen is from", () => {
     expect(formatUpdatedAt(new Date(2026, 10, 21, 14, 32).getTime(), now, days)).toBe("14:32");
     expect(formatUpdatedAt(new Date(2026, 10, 18, 9, 5).getTime(), now, days)).toBe("wo 09:05");
     expect(formatUpdatedAt(new Date(2026, 10, 10, 9, 5).getTime(), now, days)).toBe("10-11 09:05");
+  });
+});
+
+describe("backoff while the server is unreachable", () => {
+  it("doubles from one minute to at most 30", () => {
+    expect(serverBackoffMs(0)).toBe(0);
+    expect(serverBackoffMs(1)).toBe(SERVER_BACKOFF_BASE_MS);
+    expect(serverBackoffMs(2)).toBe(2 * SERVER_BACKOFF_BASE_MS);
+    expect(serverBackoffMs(4)).toBe(8 * SERVER_BACKOFF_BASE_MS);
+    expect(serverBackoffMs(10)).toBe(SERVER_BACKOFF_MAX_MS);
+  });
+
+  it("counts no network and 5xx, not a wrong request (4xx)", () => {
+    expect(isServerUnreachable(new TypeError("Network request failed"))).toBe(true);
+    expect(isServerUnreachable(Object.assign(new Error("x"), { status: 502 }))).toBe(true);
+    expect(isServerUnreachable(Object.assign(new Error("x"), { status: 404 }))).toBe(false);
+    expect(isServerUnreachable(new Error("parse"))).toBe(false);
   });
 });

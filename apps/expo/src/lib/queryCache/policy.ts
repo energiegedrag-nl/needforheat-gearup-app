@@ -19,6 +19,27 @@ export const QUERY_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
  */
 export const STALE_TIME_MS = 5 * 60 * 1000;
 
+/**
+ * Server unreachable (no network answer, or a 5xx such as a 502 while the server restarts): wait longer after each
+ * failure in a row before asking again by itself, as the living room module does with its uploads: 1, 2, 4, 8 ...
+ * minutes, at most 30. A pull down still asks at once; the first success ends the backoff.
+ */
+export const SERVER_BACKOFF_BASE_MS = 60 * 1000;
+export const SERVER_BACKOFF_MAX_MS = 30 * 60 * 1000;
+
+/** How long to wait after this many failures in a row (0: no backoff). */
+export function serverBackoffMs(failuresInARow: number): number {
+  if (failuresInARow <= 0) return 0;
+  return Math.min(SERVER_BACKOFF_BASE_MS * 2 ** (failuresInARow - 1), SERVER_BACKOFF_MAX_MS);
+}
+
+/** An error that says the server cannot be reached (and not that a request was wrong: a 4xx). */
+export function isServerUnreachable(error: unknown): boolean {
+  if (error instanceof TypeError) return true; // fetch: "Network request failed"
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === "number" && status >= 500;
+}
+
 const PERSISTED_KEYS = ["user", "devices", "energy_queries", "cloud-feeds", "manual-names"];
 /** Names of data sources from the manual server: they hardly change. */
 export const MANUAL_NAMES_STALE_TIME_MS = 24 * 60 * 60 * 1000;

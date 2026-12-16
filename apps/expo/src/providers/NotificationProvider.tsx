@@ -27,7 +27,9 @@ export default function NotificationProvider({ children }: PropsWithChildren<unk
         console.log(`[BackgroundFetch] Task received: ${taskId} at ${Date.now().toLocaleString()}`);
 
         try {
-          checkDataSources();
+          // Awaited: a failed request (server down) now rejects instead of reporting "no devices", and must not
+          // become an unhandled rejection. Then nothing is checked or notified this time.
+          await checkDataSources();
         } catch (error) {
           console.error("Error in background task:", error);
         }

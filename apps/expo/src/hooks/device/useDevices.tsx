@@ -2,6 +2,7 @@ import { QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { fetchDevices } from "@/api/device";
+import { pollInterval } from "@/lib/queryCache/backoff";
 import useScreenFocused from "@/hooks/useScreenFocused";
 
 /**
@@ -42,7 +43,8 @@ export default function useDevices({ live = false }: { live?: boolean } = {}) {
   const query = useQuery({
     queryKey: ["devices"],
     queryFn: () => fetchDevices(),
-    refetchInterval: live && focused ? LIVE_DEVICES_POLL_MS : false,
+    // Every minute, or the backoff while the server is unreachable.
+    refetchInterval: live && focused ? () => pollInterval(LIVE_DEVICES_POLL_MS) : false,
   });
 
   useEffect(() => {

@@ -76,37 +76,37 @@ export async function fetchDevice(deviceName: string) {
   return deviceReadSchema.parse(jsonData);
 }
 
+/**
+ * The devices of the account. A failed request THROWS (no network, server down, 5xx): an empty list would count as
+ * a successful answer, replace the last known devices on screen and in the saved cache, and show every data source
+ * as not connected (16-12-2026, during a server reboot). Only `null` (no devices) is an empty list.
+ */
 export async function fetchDevices() {
-  try {
-    const response = await fetch(`${API_URL}/device/all`, {
-      ...(await FETCH_HEADERS()),
-    });
-    const data = await handleRequestErrors(response);
-    const jsonData = await data.json();
+  const response = await fetch(`${API_URL}/device/all`, {
+    ...(await FETCH_HEADERS()),
+  });
+  const data = await handleRequestErrors(response);
+  const jsonData = await data.json();
 
-    if (!Array.isArray(jsonData)) {
-      console.warn("Invalid or null data format received from server for devices");
-      return [];
-    }
-
-    const parsedDevices = [];
-    for (const deviceData of jsonData) {
-      try {
-        const { device_type } = deviceData;
-        if (device_type && device_type.name) {
-          // Add a type property based on device_type.name
-          deviceData.type = device_type.name;
-        }
-        const parsedDevice = allDataSourcesSchema.parse(deviceData);
-        parsedDevices.push(parsedDevice);
-      } catch (error) {
-        console.error("Error parsing device data:", error);
-      }
-    }
-
-    return parsedDevices;
-  } catch (error) {
-    console.error("Error fetching or parsing devices:", error);
-    return [];
+  if (jsonData === null) return [];
+  if (!Array.isArray(jsonData)) {
+    throw new Error("Invalid data format received from server for devices");
   }
+
+  const parsedDevices = [];
+  for (const deviceData of jsonData) {
+    try {
+      const { device_type } = deviceData;
+      if (device_type && device_type.name) {
+        // Add a type property based on device_type.name
+        deviceData.type = device_type.name;
+      }
+      const parsedDevice = allDataSourcesSchema.parse(deviceData);
+      parsedDevices.push(parsedDevice);
+    } catch (error) {
+      console.error("Error parsing device data:", error);
+    }
+  }
+
+  return parsedDevices;
 }

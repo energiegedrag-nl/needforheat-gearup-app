@@ -1,3 +1,18 @@
+# [4.8.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.7.2...v4.8.0) (2026-12-16)
+
+
+### Bug Fixes
+
+* a failed refresh keeps the last known data; answered energy queries do not go stale ([6b202f4](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/6b202f42366ead4619540a9475273f873dd4f5ab))
+* **charts:** a failed refresh keeps the charts; current charts are kept between app starts ([476cff7](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/476cff76a30a3dac1b91fc66722e83682eff0edb))
+* **measurements:** the screen works from the saved cache while the server is down ([3a7c672](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/3a7c672a99954d531cb1cfb399c7b6e5135e133d))
+
+
+### Features
+
+* back off while the server is unreachable (1, 2, 4 ... 30 min) ([adadc58](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/adadc58a676c8f0c895884fce161134474cae50a))
+* **devices:** "over" in the upload ring, so it reads as a countdown ([eb1a3c8](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/eb1a3c85c27409a684aab0e4bf8dd8745146e1e0))
+
 ## [4.7.2](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.7.1...v4.7.2) (2026-12-15)
 
 

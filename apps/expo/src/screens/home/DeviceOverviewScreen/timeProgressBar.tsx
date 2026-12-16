@@ -42,6 +42,8 @@ const TimeProgressBar: React.FC<TimeProgressBarProps> = ({ progress, onTimePasse
   let progressPercentage = (remainingTime / totalTime) * 100;
   if (remainingTime === totalTime && remainingTime === 0 && totalTime === 0) progressPercentage = 100;
 
+  const countingDown = !superLate && !tooLate && remainingTime > 0;
+
   //formattime hours and minutes
   const formatTime = (time: number) => {
     if (time >= 60) {
@@ -80,15 +82,24 @@ const TimeProgressBar: React.FC<TimeProgressBarProps> = ({ progress, onTimePasse
           transform="rotate(-90, 21, 21)"
         />
       </Svg>
-      <Text style={{ ...styles.progressText, fontSize: getFontSize(remainingTime), color: theme.colors.grey1 }}>
-        {superLate
-          ? t("screens.device_overview.device_list.super_late")
-          : tooLate
-          ? t("screens.device_overview.device_list.late")
-          : remainingTime === 0
-          ? t("screens.device_overview.device_list.updating_now")
-          : formatTime(remainingTime)}
-      </Text>
+      {/* A countdown: one small word ("over" / "in") above the time, so it does not read as time since the last
+          upload (TODO #countdown, variant A). Now, Late and Offline stay without it. */}
+      <View style={styles.progressText}>
+        {countingDown && (
+          <Text style={{ ...styles.countdownWord, color: theme.colors.grey1 }}>
+            {t("screens.device_overview.device_list.countdown_word")}
+          </Text>
+        )}
+        <Text style={{ textAlign: "center", fontSize: getFontSize(remainingTime), color: theme.colors.grey1 }}>
+          {superLate
+            ? t("screens.device_overview.device_list.super_late")
+            : tooLate
+            ? t("screens.device_overview.device_list.late")
+            : remainingTime === 0
+            ? t("screens.device_overview.device_list.updating_now")
+            : formatTime(remainingTime)}
+        </Text>
+      </View>
     </View>
   );
 };
@@ -105,8 +116,13 @@ const styles = StyleSheet.create({
   },
   progressText: {
     position: "absolute",
-    textAlign: "center",
+    alignItems: "center",
     zIndex: 2,
+  },
+  countdownWord: {
+    fontSize: 7,
+    lineHeight: 8,
+    textAlign: "center",
   },
 });
 

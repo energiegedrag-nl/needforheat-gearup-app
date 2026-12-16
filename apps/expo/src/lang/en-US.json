@@ -136,6 +136,7 @@
         "updating_now": "Now",
         "late": "Late",
         "super_late": "Offline",
+        "countdown_word": "in",
         "next_update": "Next in",
         "hours": "h"
       },

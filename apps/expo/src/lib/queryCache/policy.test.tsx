@@ -24,6 +24,12 @@ describe("which data stays on the phone between starts", () => {
     expect(shouldPersistQuery(["devices"], "error")).toBe(false);
   });
 
+  it("keeps what the measurements screen needs to draw its charts", () => {
+    expect(shouldPersistQuery(["properties", "776B-979798"], "success")).toBe(true);
+    expect(shouldPersistQuery(["remoteCharts", "nfh-living-room-module-firmware"], "success")).toBe(true);
+    expect(shouldPersistQuery(["propertyLabels", "nl-NL"], "success")).toBe(true);
+  });
+
   it("keeps the charts of current periods, not those of past periods", () => {
     const current = ["measurementsSchema", "chart", "device", "776B-979798", { property: 1, start: "x" }];
     const past = ["measurementsSchema", "chart", "device", "776B-979798", { property: 1, start: "x", end: "y" }];

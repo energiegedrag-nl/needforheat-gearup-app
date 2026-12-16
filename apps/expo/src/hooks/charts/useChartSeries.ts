@@ -1,4 +1,4 @@
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { fetchChartMeasurements } from "@/api/charts";
@@ -53,6 +53,7 @@ export default function useChartSeries(
     })
   );
 
+  const queryClient = useQueryClient();
   const queries = useQueries({
     queries: requests.map(r => ({
       // "chart": its own key, the data differ from other measurement queries (useMeasurements).
@@ -75,11 +76,36 @@ export default function useChartSeries(
     })),
   });
 
+  /**
+   * The data of request i, or else the last data of the same series under an older key: a period up to now starts
+   * a new key every hour (its start moves on), and without this the chart was empty, or "could not be fetched" with
+   * the server down, until the new key had loaded.
+   */
+  const dataOf = (i: number): ChartData | undefined => {
+    if (queries[i].data !== undefined) return queries[i].data;
+    const r = requests[i];
+    if (r.end !== undefined) return undefined;
+    let best: { at: number; data: ChartData } | undefined;
+    for (const q of queryClient.getQueryCache().findAll(["measurementsSchema", "chart", source.type, r.from])) {
+      const args = q.queryKey[4] as { property?: number; end?: string; aggregate?: unknown; zone?: string } | undefined;
+      const sameSeries =
+        !!args &&
+        args.end === undefined &&
+        args.property === r.property?.id &&
+        args.aggregate === aggregate &&
+        args.zone === zone;
+      if (!sameSeries) continue;
+      if (q.state.data !== undefined && (!best || q.state.dataUpdatedAt > best.at))
+        best = { at: q.state.dataUpdatedAt, data: q.state.data as ChartData };
+    }
+    return best?.data;
+  };
+
   const series: Series[] = useMemo(
     () => {
       const shift = period.start - previous.start;
       return requests.map((r, i) => {
-        const { readings, resolution } = toReadings(queries[i].data, group.kind, r.member.factor, aggregate);
+        const { readings, resolution } = toReadings(dataOf(i), group.kind, r.member.factor, aggregate);
         const moved = r.previous
           ? (readings as { time: number; last?: number }[]).map(x => ({ ...x, time: x.time + shift, ...(x.last !== undefined && { last: x.last + shift }) }))
           : readings;
@@ -99,9 +125,12 @@ export default function useChartSeries(
     [queries.map(q => q.dataUpdatedAt).join(","), group.key, group.members.length, labelOf, withPrevious, period.start, previousWord]
   );
 
+  // Loading and error only when there is nothing to show: a failed refresh keeps the last data on screen (the
+  // screen's RefreshStatus says the refresh failed).
+  const hasData = requests.map((_, i) => dataOf(i) !== undefined);
   return {
     series,
-    isLoading: queries.some(q => q.isLoading && q.fetchStatus !== "idle"),
-    isError: queries.some(q => q.isError),
+    isLoading: queries.some((q, i) => q.isLoading && q.fetchStatus !== "idle" && !hasData[i]),
+    isError: queries.some((q, i) => q.isError && !hasData[i]),
   };
 }

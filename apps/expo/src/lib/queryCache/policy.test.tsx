@@ -24,6 +24,18 @@ describe("which data stays on the phone between starts", () => {
     expect(shouldPersistQuery(["devices"], "error")).toBe(false);
   });
 
+  it("keeps the charts of current periods, not those of past periods", () => {
+    const current = ["measurementsSchema", "chart", "device", "776B-979798", { property: 1, start: "x" }];
+    const past = ["measurementsSchema", "chart", "device", "776B-979798", { property: 1, start: "x", end: "y" }];
+    expect(shouldPersistQuery(current, "success")).toBe(true);
+    expect(shouldPersistQuery(past, "success")).toBe(false);
+  });
+
+  it("keeps the last data of a query whose refresh failed", () => {
+    expect(shouldPersistQuery(["devices"], "error", true)).toBe(true);
+    expect(shouldPersistQuery(["devices"], "error", false)).toBe(false);
+  });
+
   it("restores a saved cache only in the current format and when not too old", () => {
     const now = 1_800_000_000_000;
     const ok = { version: QUERY_CACHE_VERSION, savedAt: now - 1000, state: {} };

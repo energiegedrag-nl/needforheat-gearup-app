@@ -3,7 +3,7 @@ import { BottomSheetModalMethods } from "@gorhom/bottom-sheet/lib/typescript/typ
 import { Text, makeStyles, useTheme } from "@rneui/themed";
 import * as SecureStore from "expo-secure-store";
 import { useContext, useEffect, useRef, useState } from "react";
-import { useIsFetching, useQueryClient } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshControl, ScrollView, TouchableOpacity, View } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 
@@ -21,6 +21,7 @@ import usePullToRefresh, { showsFetching } from "@/hooks/usePullToRefresh";
 import { UserContext } from "@/providers/UserProvider";
 import useChartSources from "@/hooks/charts/useChartSources";
 import { LEVELS, Level } from "@/lib/charts/catalog";
+import { MANUAL_NAMES_STALE_TIME_MS } from "@/lib/queryCache/policy";
 import { PERIOD_UNITS, Period, PeriodUnit, defaultPeriodUnit, isCurrent, periodAt } from "@/lib/charts/periods";
 import { DataSourceType } from "@/types/api";
 import { getTimeZone } from "@/utils/timezone";
@@ -47,7 +48,6 @@ export default function MeasurementsScreen() {
   const isFetchingAny =
     refreshing || fetchingMeasurements || showsFetching(devicesQuery.isFetching, devicesQuery.dataUpdatedAt);
   const [deviceIdentifierName, setDeviceIdentifierName] = useState<string | undefined>();
-  const [fetchedData, setFetchedData] = useState(null);
 
   const [displayName, setDisplayName] = useState<string | null>(null);
 
@@ -119,23 +119,19 @@ export default function MeasurementsScreen() {
     }
   }, [devices]);
 
-  useEffect(() => {
-    if (CompleteURL) {
-      fetch(CompleteURL)
-        .then(response => {
-          if (!response.ok) {
-            throw new Error(`HTTP error! Status: ${response.status}`);
-          }
-          return response.json();
-        })
-        .then(data => {
-          setFetchedData(data);
-        })
-        .catch(error => {
-          console.error(`Error fetching data measurementsscreen: ${CompleteURL}:`, error);
-        });
-    }
-  }, [CompleteURL, resolvedLanguage]);
+  // The device's name from the manual server: the same query (and saved cache) as the data sources list, so the name
+  // is there after a start while the server is down (it was fetched here each time, and showed "no devices linked").
+  const { data: fetchedData } = useQuery({
+    queryKey: ["manual-names", CompleteURL],
+    queryFn: async () => {
+      const response = await fetch(`${CompleteURL}`);
+      if (!response.ok) throw new Error(`manual names: HTTP ${response.status}`);
+      return (await response.json()) as Record<string, string>;
+    },
+    enabled: !!CompleteURL,
+    staleTime: MANUAL_NAMES_STALE_TIME_MS,
+    retry: 1,
+  });
 
   if (isLoading) {
     return (

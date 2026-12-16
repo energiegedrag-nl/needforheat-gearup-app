@@ -3,7 +3,8 @@
  * the last known data at once, fetch new data in the background and say so on screen).
  *
  * Kept: the account with its campaign and data sources, the devices, the energy queries and the cloud feeds; that is
- * what the home screen needs. Also the charts of the current periods (up to now, this day, week ...): without them
+ * what the home screen needs. For the measurements screen: the properties of the devices, the chart definitions of
+ * their types, the type names and the property labels, and the charts of the current periods (up to now, this day, week ...): without them
  * every chart showed "could not be fetched" after an app start while the server was down (16-12-2026). Not kept:
  * API keys (such as the EP-online key, which must not be stored), Wi-Fi networks, other measurement queries and the
  * charts of past periods (large, and fetched per screen anyway).
@@ -45,7 +46,19 @@ export function isServerUnreachable(error: unknown): boolean {
   return typeof status === "number" && status >= 500;
 }
 
-const PERSISTED_KEYS = ["user", "devices", "energy_queries", "cloud-feeds", "manual-names"];
+// The measurements screen also needs, before any chart can be drawn: the properties of a device (their ids are in
+// the chart queries), the charts.json of its type, the type's name and the property labels. All small.
+const PERSISTED_KEYS = [
+  "user",
+  "devices",
+  "energy_queries",
+  "cloud-feeds",
+  "manual-names",
+  "properties",
+  "remoteCharts",
+  "typeName",
+  "propertyLabels",
+];
 /** Names of data sources from the manual server: they hardly change. */
 export const MANUAL_NAMES_STALE_TIME_MS = 24 * 60 * 60 * 1000;
 

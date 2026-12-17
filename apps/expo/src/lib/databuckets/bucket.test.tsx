@@ -5,6 +5,10 @@ import { join } from "path";
 import {
   BucketIndex,
   bucketFileName,
+  chooseHome,
+  formatAddress,
+  nearestInBucket,
+  parseAddressText,
   bucketForPoint,
   bucketForPostcode,
   dwellingsOfPostcode,
@@ -77,7 +81,8 @@ describe("choosing the home", () => {
   });
   it("orders by distance to a point", async () => {
     const ab = await dwellingsOfPostcode(file, "1111AB");
-    expect(nearest(ab, 52.10105, 5.10105, 2).map(numberText)).toEqual(["6", "4"]);
+    // no ties: float32 coordinates are good to about 4e-6 degree
+    expect(nearest(ab, 52.101035, 5.101035, 2).map(numberText)).toEqual(["4", "6"]);
   });
   it("tells apartments from single-family homes", async () => {
     const ac = await dwellingsOfPostcode(file, "1111AC");
@@ -100,5 +105,46 @@ describe("values to upload", () => {
   it("leaves out what the bucket does not have", async () => {
     const ad = await dwellingsOfPostcode(file, "1111AD");
     expect(uploadValues(matchAddress(ad, 14)[0])).toEqual({});
+  });
+});
+
+describe("typed addresses", () => {
+  it("reads postcode, number, letter and addition in the usual ways", () => {
+    expect(parseAddressText("1234 AB 12a")).toEqual({
+      postcode: "1234AB",
+      huisnummer: "12",
+      huisletter: "A",
+      toevoeging: null,
+      straat: null,
+    });
+    expect(parseAddressText("1234AB, 12-2")).toMatchObject({ huisnummer: "12", huisletter: null, toevoeging: "2" });
+    expect(parseAddressText("Straat 12A bis, 1234 AB Plaats, Nederland")).toEqual({
+      postcode: "1234AB",
+      huisnummer: "12",
+      huisletter: "A",
+      toevoeging: "bis",
+      straat: "Straat",
+    });
+    expect(parseAddressText("1234AB")).toBeNull();
+    expect(parseAddressText("Straat 12")).toBeNull();
+  });
+  it("finds the home, with the street to break a tie", async () => {
+    const ac = await dwellingsOfPostcode(file, "1111AC");
+    const typed = parseAddressText("Molenweg 7, 1111 AC Proefdorp");
+    expect(typed).not.toBeNull();
+    expect(chooseHome(ac, typed!)[0].straat).toBe("Molenweg");
+    expect(chooseHome(ac, parseAddressText("1111AC 1-2")!).map(numberText)).toEqual(["1 2"]);
+    expect(chooseHome(ac, parseAddressText("1111AC 9")!)).toEqual([]);
+  });
+  it("formats a dwelling as an address", async () => {
+    const aa = await dwellingsOfPostcode(file, "1111AA");
+    expect(formatAddress(matchAddress(aa, 3, "A")[0])).toBe("Proefstraat 3A, 1111 AA Proefdorp");
+  });
+});
+
+describe("the address at a map point", () => {
+  it("finds the nearest dwellings in the whole bucket", async () => {
+    const near = await nearestInBucket(file, 52.10303, 5.10303, 2);
+    expect(near.map(d => `${d.postcode} ${numberText(d)}`)).toEqual(["1111AD 14", "1111AD 12B bis"]);
   });
 });

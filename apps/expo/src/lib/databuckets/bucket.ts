@@ -221,6 +221,106 @@ export function nearest(dwellings: Dwelling[], latitude: number, longitude: numb
     .map(x => x.d);
 }
 
+/** The n dwellings nearest to a point in a whole bucket (reads the coordinates group by group). */
+export async function nearestInBucket(
+  file: ArrayBuffer,
+  latitude: number,
+  longitude: number,
+  n = 5,
+): Promise<Dwelling[]> {
+  const metadata = parquetMetadata(file);
+  const best: { e: number; row: number }[] = [];
+  let start = 0;
+  for (const group of metadata.row_groups) {
+    const rows = Number(group.num_rows);
+    const coords = (await parquetReadObjects({
+      file,
+      metadata,
+      columns: ["lat__degN", "lon__degE"],
+      rowStart: start,
+      rowEnd: start + rows,
+      compressors: COMPRESSORS,
+    })) as { lat__degN: number | null; lon__degE: number | null }[];
+    coords.forEach((c, i) => {
+      if (c.lat__degN === null || c.lon__degE === null) return;
+      const e = dist2(latitude, longitude, c.lat__degN, c.lon__degE);
+      if (best.length < n || e < best[best.length - 1].e) {
+        best.push({ e, row: start + i });
+        best.sort((a, b) => a.e - b.e);
+        if (best.length > n) best.pop();
+      }
+    });
+    start += rows;
+  }
+  const present = new Set(metadata.schema.map(s => s.name));
+  const columns = COLUMNS.filter(c => present.has(c));
+  const out: Dwelling[] = [];
+  for (const { row } of best) {
+    const [r] = (await parquetReadObjects({
+      file,
+      metadata,
+      columns,
+      rowStart: row,
+      rowEnd: row + 1,
+      compressors: COMPRESSORS,
+    })) as Record<string, unknown>[];
+    if (r) out.push(toDwelling(r));
+  }
+  return out;
+}
+
+/** "Proefstraat 3A, 1111 AA Proefdorp" */
+export function formatAddress(d: Dwelling): string {
+  const pc = d.postcode.replace(/^(\d{4})([A-Z]{2})$/, "$1 $2");
+  const street = d.straat ? `${d.straat} ` : "";
+  return `${street}${numberText(d)}, ${pc}${d.woonplaats ? ` ${d.woonplaats}` : ""}`;
+}
+
+export type AddressText = {
+  postcode: string;
+  huisnummer: string;
+  huisletter: string | null;
+  toevoeging: string | null;
+  straat: string | null;
+};
+
+/**
+ * Postcode, number, letter and addition from what the participant typed: "1234 AB 12a",
+ * "1234AB, 12-2", or a whole address ("Straat 12A bis, 1234 AB Plaats"). Null without postcode
+ * or number.
+ */
+export function parseAddressText(text: string): AddressText | null {
+  const pc = text.match(/\b([1-9]\d{3})\s?([A-Za-z]{2})\b/);
+  if (!pc) return null;
+  const rest = `${text.slice(0, pc.index)} , ${text.slice((pc.index ?? 0) + pc[0].length)}`;
+  const m = rest.match(/(?:^|[\s,])(\d{1,5})(?:\s?([A-Za-z])(?![A-Za-z]))?(?:\s*[-\s]\s*([A-Za-z0-9]{1,4}))?\s*(?=,|$)/);
+  if (!m || m.index === undefined) return null;
+  const street = rest.slice(0, m.index).replace(/[,\s]+$/, "").trim();
+  return {
+    postcode: `${pc[1]}${pc[2].toUpperCase()}`,
+    huisnummer: String(Number(m[1])),
+    huisletter: m[2] ? m[2].toUpperCase() : null,
+    toevoeging: m[3] ?? null,
+    straat: street.length ? street : null,
+  };
+}
+
+/** The home for a typed address: exact match first, else the number alone; the street breaks ties. */
+export function chooseHome(dwellings: Dwelling[], a: AddressText): Dwelling[] {
+  let found = matchAddress(dwellings, a.huisnummer, a.huisletter, a.toevoeging);
+  if (!found.length && (a.huisletter || a.toevoeging)) {
+    // "12 A" may be number 12 with addition A, or letter A: try the other reading
+    found = matchAddress(dwellings, a.huisnummer, a.toevoeging, a.huisletter);
+  }
+  if (!found.length) return [];
+  if (a.straat) {
+    const s = norm(a.straat);
+    const same = found.filter(d => norm(d.straat) === s);
+    if (same.length) return [...same, ...found.filter(d => norm(d.straat) !== s)];
+  }
+  return found;
+}
+
 /** The method works for single-family homes only (one dwelling in the building), as before. */
 export function isSingleFamily(d: Dwelling): boolean {
   return d.pandWoningen === 1;

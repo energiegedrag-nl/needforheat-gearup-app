@@ -15,7 +15,6 @@ module.exports = {
           resolveJsonModule: true,
           module: "commonjs",
           target: "es2020",
-          allowJs: true,
         },
       },
     ],

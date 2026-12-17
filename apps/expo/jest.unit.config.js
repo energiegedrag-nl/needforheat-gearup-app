@@ -3,13 +3,22 @@ module.exports = {
   rootDir: ".",
   testEnvironment: "node",
   testMatch: ["<rootDir>/src/lib/**/*.test.tsx"],
+  // hyparquet is published as ES modules only: ts-jest turns it into CommonJS too (allowJs).
   transform: {
-    "^.+\.tsx?$": [
+    "^.+\.[tj]sx?$": [
       "ts-jest",
       {
         diagnostics: false,
-        tsconfig: { jsx: "react", esModuleInterop: true, resolveJsonModule: true, module: "commonjs", target: "es2020" },
+        tsconfig: {
+          jsx: "react",
+          esModuleInterop: true,
+          resolveJsonModule: true,
+          module: "commonjs",
+          target: "es2020",
+          allowJs: true,
+        },
       },
     ],
   },
+  transformIgnorePatterns: ["/node_modules/(?!hyparquet/)"],
 };

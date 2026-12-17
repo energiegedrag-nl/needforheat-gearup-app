@@ -1,6 +1,6 @@
 # Building profile from the data buckets (design)
 
-Status: design, for review. Nothing in the app has changed yet.
+Status: design, decisions taken (see the end). Nothing in the app has changed yet.
 
 ## Why
 
@@ -19,7 +19,8 @@ whole bucket, picks the home in it, rounds with the campaign's rules and uploads
 ## What changes for the participant
 
 Nothing visible but the timeline: "fetching the address list" and "fetching the data of your
-region" (one download of about 10 MB, kept for the month) replace the BAG and 3DBAG steps. The
+region" (one download of about 10 MB) replace the BAG and 3DBAG steps. The app needs the bucket
+once: when the participant answers the building-profile energy query. The
 address no longer leaves the phone in any request: not to PDOK, not to 3DBAG, not to EP-Online,
 not to the NeedForHeat server.
 
@@ -45,9 +46,9 @@ not to the NeedForHeat server.
 - **Whole file, never a range.** A ranged request would say which rows the app wants. Once on
   the phone, the app reads only the footer and the one row group (64,000 rows, sorted by
   postcode and house number) that holds the postcode, so memory stays small.
-- **Cache.** The bucket and the index are stored in the app's cache directory under the month.
-  A second energy query in the same month, or a retry, does not download again. A new month
-  replaces the old one.
+- **Once.** The bucket is needed only while answering the building-profile energy query. It is
+  kept in the app's cache directory until the upload has succeeded (so a retry does not
+  download again), then deleted. No monthly refresh.
 - **Check.** The sha256 and size of each file are in the manifest; a mismatch is an error, the
   file is deleted.
 
@@ -56,8 +57,8 @@ not to the NeedForHeat server.
 Two ways in, as now:
 
 - **Typed address.** Today `utils/geocoding.ts` sends the typed text to the PDOK Locatieserver.
-  Proposed: ask for postcode and house number (with letter and addition chosen from a list once
-  the bucket is there), and look them up locally. Then no request carries the address at all.
+  Instead the app asks for postcode and house number (letter and addition chosen from a list
+  once the bucket is there) and looks them up locally. No request carries the address at all.
 - **Map pin or GPS.** The coordinate gives an H3 resolution-5 cell (`h3-js`, already a
   dependency) and so a bucket; the app shows the nearest addresses from the bucket's `lat__degN`
   and `lon__degE` to choose from. Near a cell border the postcode can sit in the neighbouring
@@ -90,10 +91,11 @@ switch in the builder, off), the uploaded values are the ones without label for 
 - `lib/heatSignature/publicData.ts`, `facades.ts`, `signature.ts` and their tests and fixtures:
   the computation lives in AnonyMate and the builder.
 - The EP-Online key (`useAPIKey("EP-online")`): the app no longer asks the server for it.
-- `mathjs` and the formula evaluation on the 3DBAG attributes: formulas are computed by the
-  builder for every dwelling and stored as bucket columns (`formulas.py` there). A campaign's
-  `Formula` field then names bucket columns to upload, not expressions.
-- PDOK Locatieserver calls in `utils/geocoding.ts` (if decision 2 below is taken).
+- `mathjs` and the formula evaluation on the 3DBAG attributes. No campaign uses a formula now
+  (the building-profile type on the NeedForHeat server has none). A formula needed later is
+  added to the builder (`formulas.py`), computed for every dwelling and stored as a bucket
+  column; the app uploads that column.
+- PDOK Locatieserver calls in `utils/geocoding.ts`.
 
 What stays: `lib/privacy/rounding.ts`, `uhi.ts` (decision 1), the single-family check, the
 upload and the timeline with its timing.
@@ -111,26 +113,25 @@ small per-PC4 JSON slices inside one zip; the app unzips only the slice it needs
 
 - Write `postcode-bucket.json` (PC4 default, PC6 exceptions, cell table) next to the buckets and
   list it in the manifest under `app_layers`.
-- Formula columns: move the expressions now configured in campaigns into `formulas.py`.
+- Formula columns: none to move now (see above).
 
 ## Server
 
 The mirror and the `/buckets/` route are in place on the NeedForHeat server (no API change).
 The app derives the bucket URL from its API URL: `https://<host of API_URL>/buckets/`.
 
-## Decisions for review
+## Decisions (17-12)
 
-1. **Heat island.** Keep folding the RIVM heat island into H on the phone (as now; the bucket's
-   H is without it, the decile classes of §C6 stay valid), or upload the bucket's H as it is?
-   Proposed: keep it in the app.
-2. **Typed address.** Drop the PDOK Locatieserver and ask postcode + house number, looked up in
-   the bucket? Proposed: yes.
-3. **Formulas.** Which formulas are configured in campaigns now, so they can move to the
-   builder?
-4. **No bucket available** (server down, first month). Show an error and retry later, without
-   falling back to PDOK and 3DBAG? Proposed: yes, and remove the old path in the same release.
-5. **Mobile data.** About 10 MB once a month per phone. Warn on mobile data before the download?
-   Proposed: a line in the timeline, no question.
+1. **Heat island:** the app keeps folding the RIVM heat island into H, as now. The source of the
+   heat island will later change to a modern method (see the builder's
+   `docs/urban-heat-island.md`); then it moves out of the app.
+2. **Typed address:** the PDOK Locatieserver goes; postcode + house number, looked up in the
+   bucket.
+3. **Formulas:** none configured now; later ones go to the builder.
+4. **No bucket available:** an error, retry later; no fallback to PDOK and 3DBAG. The old path
+   goes in the same release.
+5. **Data use:** the bucket is fetched once, while answering the building-profile energy
+   query, and deleted after the upload. A line in the timeline says it is about 10 MB.
 
 ## Plan
 

@@ -89,7 +89,10 @@ switch in the builder, off), the uploaded values are the ones without label for 
 ## What goes from the app
 
 - `lib/heatSignature/publicData.ts`, `facades.ts`, `signature.ts` and their tests and fixtures:
-  the computation lives in AnonyMate and the builder.
+  the formulas of the heat signature (H, C, A_sol, A_inf, q_v;10) were a port of AnonyMate; the
+  builder now computes them with AnonyMate itself. Two calculations stay on the phone because
+  they work on what the phone holds: the heat island folded into H (`uhi.ts`) and τ = C/H from
+  the *rounded* C and H (`rounding.ts`).
 - The EP-Online key (`useAPIKey("EP-online")`): the app no longer asks the server for it.
 - `mathjs` and the formula evaluation on the 3DBAG attributes. No campaign uses a formula now
   (the building-profile type on the NeedForHeat server has none). A formula needed later is

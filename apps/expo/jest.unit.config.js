@@ -3,19 +3,17 @@ module.exports = {
   rootDir: ".",
   testEnvironment: "node",
   testMatch: ["<rootDir>/src/lib/**/*.test.tsx"],
-  // hyparquet is published as ES modules only: ts-jest turns it into CommonJS too (allowJs).
+  // hyparquet is published as ES modules only: Babel turns it into CommonJS for these tests.
   transform: {
-    "^.+\.[tj]sx?$": [
+    "^.+/node_modules/hyparquet/.+\.js$": [
+      "babel-jest",
+      { configFile: false, babelrc: false, plugins: ["@babel/plugin-transform-modules-commonjs"] },
+    ],
+    "^.+\.tsx?$": [
       "ts-jest",
       {
         diagnostics: false,
-        tsconfig: {
-          jsx: "react",
-          esModuleInterop: true,
-          resolveJsonModule: true,
-          module: "commonjs",
-          target: "es2020",
-        },
+        tsconfig: { jsx: "react", esModuleInterop: true, resolveJsonModule: true, module: "commonjs", target: "es2020" },
       },
     ],
   },

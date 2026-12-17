@@ -369,12 +369,15 @@
         },
         "homeaddress_screen": {
           "title": "Fill in your address",
-          "subtitle": "Drag and zoom the map to place the pin on your home or edit the address.",
+          "subtitle": "Fill in your postcode and house number, or place the pin on your home and tap \"Address at the pin\".",
           "button": "Use this address",
           "error": {
             "title": "Incorrect address",
             "message": "This does not seem a valid address.\nPlease try again. Check the manual or FAQ for more info."
-          }
+          },
+          "pin_button": "Address at the pin",
+          "placeholder": "Postcode and house number, e.g. 1234 AB 12A",
+          "pin_note": "This fetches the data of your region once (about 10 MB)."
         },
         "weather_location_result_screen": {
           "title": "Weather zone to send",
@@ -418,16 +421,16 @@
           "title": "Processing Address",
           "alert": {
             "initial_data": {
-              "title": "Fetching addresses and buildings...",
-              "message": "Retrieving the addresses of your postcode and the buildings nearby"
+              "title": "Fetching the address list...",
+              "message": "The list that tells which region your postcode is in"
             },
             "data": {
-              "title": "Fetching 3D data...",
-              "message": "Retrieving the 3D data of your building, together with that of seven other buildings"
+              "title": "Fetching the data of your region...",
+              "message": "One file of about 10 MB with the public data of all homes in your region; your address is not sent"
             },
             "calculating": {
-              "title": "Calculating...",
-              "message": "Calculating the heat signature of your home"
+              "title": "Choosing your home...",
+              "message": "Your home is looked up in that file, and its heat signature rounded"
             },
             "sending": {
               "title": "Sending heat signature...",
@@ -444,10 +447,10 @@
               "message": "Error fetching keys. Ensure you have internet/Wi-Fi or contact support."
             },
             "bag": {
-              "message": "Error fetching initial data. Ensure you have internet/Wi-Fi or contact support."
+              "message": "Error fetching the address list. Ensure you have internet/Wi-Fi, or try again later."
             },
             "3dbag": {
-              "message": "Error fetching data. Ensure you have internet/Wi-Fi or contact support."
+              "message": "Error fetching the data of your region. Ensure you have internet/Wi-Fi, or try again later."
             },
             "calculating": {
               "message": "Error calculating data. Try again or contact support."
@@ -458,6 +461,9 @@
             },
             "sending": {
               "message": "Error sending data. Ensure you have internet/Wi-Fi or contact support."
+            },
+            "notfound": {
+              "message": "Your address was not found. Check the postcode and house number and try again."
             }
           },
           "success": {

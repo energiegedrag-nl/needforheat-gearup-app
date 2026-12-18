@@ -1,3 +1,12 @@
+# [4.9.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.8.0...v4.9.0) (2026-12-18)
+
+
+### Features
+
+* **building-profile:** take the home from the data bucket; remove the old path ([17e0e39](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/17e0e3958c6db77fdab6846fc16f97b83e7b7817))
+* **databuckets:** read the home from a data bucket ([39936a0](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/39936a03c3860dd371ec1ba84996d3897ee20ad7))
+* **databuckets:** typed addresses, the address at a map point, downloading ([b00a1de](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/b00a1de2d41c3871a461fca508a48f4b87d2d1df))
+
 # [4.8.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.7.2...v4.8.0) (2026-12-16)
 
 

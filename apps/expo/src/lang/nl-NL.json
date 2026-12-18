@@ -369,12 +369,15 @@
         },
         "homeaddress_screen": {
           "title": "Wat is uw adres?",
-          "subtitle": "Sleep en zoom de kaart, zet zo de pin op uw huis of wijzig het adres.",
+          "subtitle": "Vul uw postcode en huisnummer in, of zet de pin op uw huis en tik op \"Adres bij de pin\".",
           "button": "Gebruik dit adres",
           "error": {
             "title": "Ongeldig adres",
             "message": "Dit lijkt geen geldig adres.\nProbeer het opnieuw. Check de handleiding of FAQ voor meer informatie."
-          }
+          },
+          "pin_button": "Adres bij de pin",
+          "placeholder": "Postcode en huisnummer, bijv. 1234 AB 12A",
+          "pin_note": "Dit haalt eenmalig de gegevens van uw regio op (ongeveer 10 MB)."
         },
         "weather_location_result_screen": {
           "title": "Te verzenden weerzone",
@@ -418,16 +421,16 @@
           "title": "Adres verwerken",
           "alert": {
             "initial_data": {
-              "title": "Adressen en gebouwen ophalen...",
-              "message": "Adressen van uw postcode en gebouwen in de buurt worden opgehaald"
+              "title": "Adressenlijst ophalen...",
+              "message": "De lijst die zegt in welke regio uw postcode ligt"
             },
             "data": {
-              "title": "3D-gegevens ophalen...",
-              "message": "3D-gegevens van uw gebouw worden opgehaald, samen met die van zeven andere gebouwen"
+              "title": "Gegevens van uw regio ophalen...",
+              "message": "Eén bestand van ongeveer 10 MB met de openbare gegevens van alle woningen in uw regio; uw adres wordt niet verstuurd"
             },
             "calculating": {
-              "title": "Berekenen...",
-              "message": "Warmtesignatuur van uw woning wordt berekend"
+              "title": "Uw woning kiezen...",
+              "message": "Uw woning wordt in dat bestand opgezocht en de warmtesignatuur afgerond"
             },
             "sending": {
               "title": "Warmtesignatuur verzenden...",
@@ -444,10 +447,10 @@
               "message": "Fout bij het ophalen van sleutels. Zorg voor internet/wifi of neem contact op met de helpdesk."
             },
             "bag": {
-              "message": "Fout bij het ophalen van initiële gegevens. Zorg voor internet/wifi of neem contact op met de helpdesk."
+              "message": "Fout bij het ophalen van de adressenlijst. Zorg voor internet/wifi, of probeer het later opnieuw."
             },
             "3dbag": {
-              "message": "Fout bij het ophalen van gegevens. Zorg voor internet/wifi of neem contact op met de helpdesk."
+              "message": "Fout bij het ophalen van de gegevens van uw regio. Zorg voor internet/wifi, of probeer het later opnieuw."
             },
             "calculating": {
               "message": "Fout bij het berekenen. Probeer opnieuw of neem contact op met de helpdesk."
@@ -458,6 +461,9 @@
             },
             "sending": {
               "message": "Fout bij het verzenden van gegevens. Zorg voor internet/wifi of neem contact op met de helpdesk."
+            },
+            "notfound": {
+              "message": "Uw adres is niet gevonden. Controleer postcode en huisnummer en probeer het opnieuw."
             }
           },
           "success": {

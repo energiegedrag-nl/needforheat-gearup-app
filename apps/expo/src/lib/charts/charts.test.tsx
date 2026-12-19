@@ -374,6 +374,15 @@ describe("layout", () => {
       selected: NOW - D,
     });
     expect(model.yDomain.min).toBeLessThan(0);
+    const zoomedValues = layoutChart({
+      ...base,
+      view: week,
+      kind: "bars",
+      unit: "kWh",
+      yView: { min: -0.5, max: 2 },
+      series: [{ key: "use", label: "Verbruik", readings: use }],
+    });
+    expect(zoomedValues.yDomain).toEqual({ min: -0.5, max: 2 });
     const texts = model.prims.filter(p => p.t === "text").map(p => (p as { text: string }).text);
     expect(texts.some(t => t.startsWith("-"))).toBe(false);
     expect(texts).toContain("Teruglevering: 0,6 kWh");

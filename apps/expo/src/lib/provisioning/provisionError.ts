@@ -7,10 +7,11 @@
  *              QR code again.
  * - "session": the Bluetooth session failed or hung before the credentials were sent. Nothing reached the device;
  *              connect again.
+ * - "server":  the server could not be asked to accept the device (renewSecret.ts). Nothing reached the device either.
  * - "unclear": after the credentials were sent, e.g. the device ended the Bluetooth session while it went online.
  *              The device may well be online: wait for its first measurement.
  */
-export type ProvisionErrorKind = "wifi" | "session" | "unclear";
+export type ProvisionErrorKind = "wifi" | "session" | "server" | "unclear";
 
 /** Phase in which the error happened: before the credentials were handed to the device, or while/after. */
 export type ProvisionPhase = "session" | "credentials";

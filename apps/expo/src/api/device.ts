@@ -57,6 +57,8 @@ export async function activateDevice({ name, activationSecret }: { name: string;
     body: JSON.stringify({
       name,
       activation_secret: activationSecret,
+      // The secret ends after it was used; this app renews it when the device is paired again. Older servers ignore it.
+      single_use_secret: true,
     }),
   });
 
@@ -64,6 +66,17 @@ export async function activateDevice({ name, activationSecret }: { name: string;
   const jsonData = await data.json();
 
   return createDeviceSchema.parse(jsonData);
+}
+
+/** Let the participant's own device activate once more with this secret; see lib/provisioning/renewSecret.ts. */
+export async function renewActivationSecret({ name, activationSecret }: { name: string; activationSecret: string }) {
+  const response = await fetch(`${API_URL}/device/${name}/activation_secret`, {
+    ...(await FETCH_HEADERS()),
+    method: "PUT",
+    body: JSON.stringify({ activation_secret: activationSecret }),
+  });
+
+  await handleRequestErrors(response);
 }
 
 export async function fetchDevice(deviceName: string) {

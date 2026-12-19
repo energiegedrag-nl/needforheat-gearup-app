@@ -1,4 +1,4 @@
-import { getJwtPayload } from "@/utils/jwt";
+import { getJwtPayload } from "../../utils/jwt";
 
 /**
  * Why activating with an invitation did not work:

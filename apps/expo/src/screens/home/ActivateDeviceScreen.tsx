@@ -51,6 +51,9 @@ export default function ActivateDeviceScreen({ navigation, route }: ActivateDevi
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const onActivated = (data: any) => {
+    // Only while this screen is in front: it stays in the stack during provisioning, and a refetch of this device
+    // there (a refreshed device list, the app back in the foreground) must not pull the user back to the manual.
+    if (!focused) return;
     const device = data as Device;
 
     if (!dataSource.data_source || device.device_type.name !== dataSource.data_source.item.Name) {

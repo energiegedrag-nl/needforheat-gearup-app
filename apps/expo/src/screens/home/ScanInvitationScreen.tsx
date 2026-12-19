@@ -1,7 +1,7 @@
 import { useIsFocused } from "@react-navigation/native";
 import { makeStyles, Button, Text } from "@rneui/themed";
 import { CameraView, BarcodeScanningResult } from "expo-camera";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { openSettings } from "react-native-permissions";
 
@@ -16,6 +16,9 @@ import { UserContext } from "@/providers/UserProvider";
  */
 export default function ScanInvitationScreen() {
   const [scanned, setScanned] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // The camera can report the same code again before the next render.
+  const busy = useRef(false);
   const [hasPermission, setHasPermission] = useState(false);
   const styles = useStyles();
   const focused = useIsFocused();
@@ -46,24 +49,34 @@ export default function ScanInvitationScreen() {
     }
   }
 
+  function scanAgain() {
+    busy.current = false;
+    setFailed(false);
+    setScanned(false);
+  }
+
   async function onBarcodeScanned({ data }: BarcodeScanningResult) {
+    if (busy.current) return;
+    busy.current = true;
     setScanned(true);
-    const isInvitation = await activateInvitation(data);
-    if (!isInvitation) {
+    const result = await activateInvitation(data);
+    if (result === "none") {
       Alert.alert(
         t("screens.home_stack.scan_invitation.not_an_invitation.title") as string,
         t("screens.home_stack.scan_invitation.not_an_invitation.message") as string,
-        [{ text: "OK", onPress: () => setScanned(false) }]
+        [{ text: "OK", onPress: scanAgain }],
+        { onDismiss: scanAgain }
       );
       return;
     }
-    // After a failed activation (the error is shown by the provider) the user can scan again.
-    setScanned(false);
+    // The provider has shown the error. Scan again only on request: the camera still sees the same QR code, so
+    // scanning on by itself would repeat the error without end.
+    if (result === "failed") setFailed(true);
   }
 
   useEffect(() => {
     if (!focused) {
-      setScanned(false);
+      scanAgain();
     } else if (!hasPermission) {
       askForCameraPermission();
     }
@@ -73,7 +86,13 @@ export default function ScanInvitationScreen() {
     <Box center>
       <Text style={styles.title}>{t("screens.home_stack.scan_invitation.expanded_title")}</Text>
       <Text style={styles.description}>{t("screens.home_stack.scan_invitation.description")}</Text>
-      {hasPermission ? (
+      {failed ? (
+        <Button
+          containerStyle={{ width: "100%" }}
+          title={t("screens.home_stack.scan_invitation.scan_again") as string}
+          onPress={scanAgain}
+        />
+      ) : hasPermission ? (
         focused && (
           <CameraView
             onBarcodeScanned={scanned ? undefined : onBarcodeScanned}

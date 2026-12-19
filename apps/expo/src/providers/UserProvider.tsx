@@ -6,16 +6,20 @@ import * as SecureStore from "expo-secure-store";
 import { createContext, PropsWithChildren, useEffect, useRef } from "react";
 import { Alert, Platform } from "react-native";
 
-import { setAuthToken } from "@/constants";
+import { getAuthToken, setAuthToken } from "@/constants";
 import useActivateAccount from "@/hooks/account/useActivateAccount";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useAppLinks from "@/hooks/useAppLinks";
 import useUser from "@/hooks/user/useUser";
+import { activationProblem } from "@/lib/invitation/activationProblem";
 import { invitationTokenFrom } from "@/lib/invitation/invitationToken";
 import { clearQueryCache } from "@/lib/queryCache";
 import { Maybe } from "@/types";
 import { AccountResponse } from "@/types/api";
 import { HomeStackParamList } from "@/types/navigation";
+
+/** `none`: no invitation token in the text (nothing is shown); `failed`: the user has seen why. */
+export type InvitationResult = "none" | "activated" | "failed";
 
 type UserContextProps = {
   user: Maybe<AccountResponse>;
@@ -28,9 +32,9 @@ type UserContextProps = {
   ) => Promise<QueryObserverResult<Maybe<AccountResponse>>>;
   /**
    * Activates the account with the token in an invitation (link or scanned QR code text).
-   * Resolves to false when the text holds no token, without any message; errors are shown to the user.
+   * An invitation that was used before for the account on this phone counts as activated.
    */
-  activateInvitation: (text: string) => Promise<boolean>;
+  activateInvitation: (text: string) => Promise<InvitationResult>;
 };
 
 /** Set once the Google Play install referrer has been read, so it is used only on the first start. */
@@ -45,7 +49,7 @@ export const UserContext = createContext<UserContextProps>({
     return {} as QueryObserverResult<Maybe<AccountResponse>>;
   },
   async activateInvitation(_text: string) {
-    return false;
+    return "none" as const;
   },
 });
 
@@ -59,8 +63,8 @@ export default function UserProvider({ children }: PropsWithChildren<unknown>) {
   // An activation started in this session (from a link, a scan or the install referrer): no second one in parallel.
   const activating = useRef(false);
 
-  async function activateWithToken(accountToken: string): Promise<boolean> {
-    if (activating.current) return false;
+  async function activateWithToken(accountToken: string): Promise<InvitationResult> {
+    if (activating.current) return "failed";
     activating.current = true;
     // A token arrived some other way: the install referrer is no longer needed.
     SecureStore.setItemAsync(INSTALL_REFERRER_CHECKED_KEY, "1").catch(() => undefined);
@@ -88,15 +92,28 @@ export default function UserProvider({ children }: PropsWithChildren<unknown>) {
       await clearQueryCache();
       await refetch();
       navigation.navigate("HomeScreen");
-      return true;
+      return "activated";
     } catch (err) {
       Burnt.dismissAllAlerts();
 
+      const problem = activationProblem(err, accountToken, await getAuthToken());
+      if (problem === "already_active") {
+        // The invitation was opened or scanned once more on the same phone: all is well.
+        Burnt.alert({
+          title: t("providers.user_provider.already_active.title"),
+          message: t("providers.user_provider.already_active.message") as string,
+          preset: "done",
+        });
+        refetch();
+        navigation.navigate("HomeScreen");
+        return "activated";
+      }
+
+      const explanation = t(`providers.user_provider.activate_error.${problem}`);
       const alertData = {
         title: t("providers.user_provider.activate_error.title"),
-        message: `${t("providers.user_provider.activate_error.message")}${err ? `
-
-${err}` : ""}`,
+        // The server's own words only help when it is not clear what is wrong.
+        message: problem === "invalid" && err ? `${explanation}\n\n${err}` : explanation,
       };
 
       if (Platform.OS === "android") {
@@ -109,17 +126,15 @@ ${err}` : ""}`,
           duration: 4,
         });
       }
-      return false;
+      return "failed";
     } finally {
       activating.current = false;
     }
   }
 
-  async function activateInvitation(text: string): Promise<boolean> {
+  async function activateInvitation(text: string): Promise<InvitationResult> {
     const accountToken = invitationTokenFrom(text);
-    if (!accountToken) return false;
-    await activateWithToken(accountToken);
-    return true;
+    return accountToken ? activateWithToken(accountToken) : "none";
   }
 
   // Invitation link (https://energiegedrag.nl/nfh/activate?prod_token=… or nfh://…?prod_token=…) that opened the app.
@@ -145,6 +160,8 @@ ${err}` : ""}`,
   }, [isLoading, isAuthed]);
 
   return (
-    <UserContext.Provider value={{ user, isAuthed, isLoading, isRefreshing, refetch, activateInvitation }}>{children}</UserContext.Provider>
+    <UserContext.Provider value={{ user, isAuthed, isLoading, isRefreshing, refetch, activateInvitation }}>
+      {children}
+    </UserContext.Provider>
   );
 }

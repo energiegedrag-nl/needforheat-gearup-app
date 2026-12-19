@@ -171,6 +171,7 @@
         "title": "Scan invitation",
         "expanded_title": "Scan the QR code on your invitation",
         "description": "Hold the camera over the QR code on the letter or in the email. Your account is then activated at once.",
+        "scan_again": "Scan again",
         "not_an_invitation": {
           "title": "Not an invitation",
           "message": "This QR code is not an invitation to a study. You scan the QR code of a measuring device later, when you connect that device."
@@ -602,9 +603,15 @@
         "title": "Account activated",
         "message": "Your account was successfully activated."
       },
+      "already_active": {
+        "title": "Your account is already active",
+        "message": "This invitation was already used on this phone. You do not need to do anything."
+      },
       "activate_error": {
         "title": "Account activation error",
-        "message": "The activation link is invalid."
+        "invalid": "The activation link is invalid.",
+        "used": "This invitation has been used before, on another phone or before the app was installed again. Please contact the researcher.",
+        "unreachable": "The server cannot be reached. Check your internet connection, then open or scan the invitation again."
       }
     }
   },

@@ -171,6 +171,7 @@
         "title": "Uitnodiging scannen",
         "expanded_title": "Scan de QR-code op uw uitnodiging",
         "description": "Houd de camera boven de QR-code op de brief of in de mail. Uw account wordt dan meteen geactiveerd.",
+        "scan_again": "Opnieuw scannen",
         "not_an_invitation": {
           "title": "Geen uitnodiging",
           "message": "Deze QR-code is geen uitnodiging voor een onderzoek. De QR-code van een meetapparaat scant u later, bij het koppelen van dat apparaat."
@@ -603,9 +604,15 @@
         "title": "Account geactiveerd",
         "message": "Uw account is succesvol geactiveerd."
       },
+      "already_active": {
+        "title": "Uw account is al actief",
+        "message": "Deze uitnodiging is al gebruikt op deze telefoon. U hoeft niets te doen."
+      },
       "activate_error": {
         "title": "Accountactivatiefout",
-        "message": "De activatielink is ongeldig."
+        "invalid": "De activatielink is ongeldig.",
+        "used": "Deze uitnodiging is al eerder gebruikt, op een andere telefoon of voordat de app opnieuw is geïnstalleerd. Neem contact op met de onderzoeker.",
+        "unreachable": "De server is niet bereikbaar. Controleer uw internetverbinding en open of scan de uitnodiging daarna opnieuw."
       }
     }
   },

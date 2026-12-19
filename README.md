@@ -27,7 +27,7 @@ The user is then asked to proceed by scanning, one-by-one, the QR-code that is a
 For each device scanned, the proper device installation instructions are retrieved from the NeedForHeat server and presented. The app then connects with the device, which then scans for available wifi networks. The user is asked to select their home wifi network from the list of available networks and supply the password for that network. \
 If everything has been entered correctly, the user is notified that the setup was completed successfully and can choose to configure the next device.
 
-After adding one or more devices the collected measurement data can be viewed in various graphs. \
+After adding one or more devices the collected measurement data can be viewed in charts: lines for measurements, bars of daily or hourly use for meters, with a choice of period and pinch-zoom; the main measurements of a device first (see [docs/graphs.md](docs/graphs.md)). \
 A list with all setup devices connected to the account is also available.
 
 The app currently supports the following languages:
@@ -48,7 +48,7 @@ To deploy and successfully use the app you need an invitation link for a campaig
 Documentation specifically for the EnergyDoctor can be found in [here](./docs/energydoctor.md).
 
 ### Deploying
-Documentation for deploying to the Google Play Store and Apple App Store can be found in [here](./docs/deploying.md).
+Plan for publishing in the Google Play Store and Apple App Store, with costs ($ 25 once for Google, € 99 per year for Apple) and ways to test before paying: [docs/app-stores.md](./docs/app-stores.md). The older procedure in [docs/deploying.md](./docs/deploying.md) assumes accounts this organisation does not have.
 
 ### Developing
 Documentation for developing can be found [here](./docs/developing.md).
@@ -75,8 +75,9 @@ For adding or updating a language or translation see [Translating - Getting Star
 
 ### **Ready but not field tested:**
 - **Data source list and monitoring**
-  - The campaign's list of data sources to complete, with progress, and per source whether data arrives on time or late (from its upload schedule), with a local notification when a source is late.
+  - The campaign's list of data sources to complete, with progress, and per source whether data arrives on time or late (from its upload schedule), with a local notification when a source is late. Per source it shows when it last sent data, how often it measures and how often it sends ("measures every 10 min, sends every 3 h"): from the intervals and upload offset the device reports itself, else from the server's schedules for its type. On the device's data screen it shows when the measurements taken since then are expected, and after a missed upload when the module tries again and by when data should be back. After pairing a device the list refreshes at once.
   - Tap a connected device to see its latest measurements.
+  - **Charts** per source: lines (with a min–max band when averaged) for measurements, several lines of the same unit in one chart; stacked bars of use per hour, day, week or month for meters (off-peak and peak; electricity returned below the zero line, with a net total); a timeline for states. Periods up to now (24 hours, 7 days, 30 days, 12 months) or by calendar (day, week, month, year) with arrows, defaults per kind of data, remembered per device; pinch-zoom on time and values, tap for a value; a legend with values in which series can be hidden; units from the property names; a hatched *not received yet* stretch after the last upload. Compare with the previous period, or all devices together (the temperature of two rooms in one chart). The main measurements of a device come first, the others under *More measurements* and *Diagnostics*; a device type sets which are main, and their names, in `docs/manuals/charts.json` of its firmware repository (see *Adding a device type* in [docs/graphs.md](docs/graphs.md)). Long periods use means per hour or day from the server. Inspired by Home Assistant.
   - The last known data is shown at once from a local cache, while new data is fetched.
 - **Energy queries**
   - **Weather zone (from location)**: put a marker on the home on a map (MapLibre with OpenStreetMap data, no Google services); the app sends only an H3 cell at level 5 after a random offset (σ ≈ 10 km) that is fixed per installation.
@@ -165,7 +166,6 @@ We use and gratefully acknowlegde the efforts of the makers of the following sou
 - [React Native Maps](https://github.com/react-native-maps/react-native-maps), by Airbnb, licensed under [MIT](https://github.com/react-native-maps/react-native-maps/blob/master/LICENSE)
 - [react-native-background-fetch](https://github.com/transistorsoft/react-native-background-fetch), by Transistor Software, licensed under [Apache 2.0](https://github.com/transistorsoft/react-native-background-fetch/blob/master/LICENSE)
 - [react-native-bluetooth-state-manager](https://github.com/ccoenraets/react-native-bluetooth-state-manager), by Christophe Coenraets, licensed under [MIT](https://github.com/ccoenraets/react-native-bluetooth-state-manager/blob/master/LICENSE)
-- [react-native-chart-kit](https://github.com/indiespirit/react-native-chart-kit), by Catalin Miron, licensed under [MIT](https://github.com/indiespirit/react-native-chart-kit/blob/master/LICENSE)
 - [react-native-dotenv](https://github.com/goatandsheep/react-native-dotenv), by Juhan Aasaru, licensed under [MIT](https://github.com/goatandsheep/react-native-dotenv/blob/main/LICENSE)
 - [react-native-esp-idf-provisioning](https://github.com/espressif/react-native-esp-idf-provisioning), by Espressif Systems, licensed under [Apache 2.0](https://github.com/espressif/react-native-esp-idf-provisioning/blob/master/LICENSE)
 - [react-native-exit-app](https://github.com/wumke/react-native-exit-app), by Wumke, licensed under [MIT](https://github.com/wumke/react-native-exit-app/blob/master/LICENSE)
@@ -189,6 +189,10 @@ We use and gratefully acknowlegde the efforts of the makers of the following sou
 - [react-native-web](https://github.com/necolas/react-native-web), by Nicolas Gallagher, licensed under [MIT](https://github.com/necolas/react-native-web/blob/main/LICENSE)
 - [react-native-wifi-reborn](https://github.com/JuanSeBestia/react-native-wifi-reborn), by Juan Sebastian Saborio, licensed under [MIT](https://github.com/JuanSeBestia/react-native-wifi-reborn/blob/main/LICENSE)
 - [react-i18next](https://github.com/i18next/react-i18next/tree/master), by i18next, licensed under [MIT](https://github.com/i18next/react-i18next/blob/master/LICENSE)
+
+---
+
+The charts follow the design of the charts in [Home Assistant](https://www.home-assistant.io) ([frontend](https://github.com/home-assistant/frontend), licensed under [Apache 2.0](https://github.com/home-assistant/frontend/blob/dev/LICENSE.md)): chart kinds per kind of data, period buttons and rolling periods, several series per chart, return below the zero line, min–max bands, zoom gestures, diagnostic measurements under a fold, comparison with the previous period and long-term means per hour. The ideas were re-implemented; no Home Assistant code is included. See [docs/graphs.md](docs/graphs.md#credits).
 
 ---
 

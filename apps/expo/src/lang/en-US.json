@@ -13,6 +13,89 @@
       },
       "property_sheet": {
         "title": "Select a property"
+      },
+      "period": {
+        "units": {
+          "24h": "24 h",
+          "7d": "7 days",
+          "30d": "30 days",
+          "12m": "12 mo",
+          "day": "Day",
+          "week": "Week",
+          "month": "Month",
+          "year": "Year"
+        },
+        "current": {
+          "24h": "Last 24 hours",
+          "7d": "Last 7 days",
+          "30d": "Last 30 days",
+          "12m": "Last 12 months",
+          "day": "Today",
+          "week": "This week",
+          "month": "This month",
+          "year": "This year"
+        },
+        "previous": "Previous period",
+        "next": "Next period",
+        "to_now": "Back to now",
+        "modes": {
+          "rolling": "Up to now",
+          "calendar": "Calendar"
+        }
+      },
+      "chart": {
+        "pending": "not received yet",
+        "total": "Total",
+        "total_period": "total in this period",
+        "reset_zoom": "Zoom out",
+        "no_data_period": "No measurements in this period",
+        "error": "Measurements could not be fetched",
+        "tariff": {
+          "lo": "Off-peak",
+          "hi": "Peak"
+        },
+        "groups": {
+          "e_use_cum__kWh": "Electricity use",
+          "e_ret_cum__kWh": "Electricity returned",
+          "g_use_cum__m3": "Gas use",
+          "electricity": "Electricity",
+          "voltage": "Voltage"
+        },
+        "bucket": {
+          "line": {
+            "raw": "",
+            "5m": "mean per 5 minutes",
+            "15m": "mean per quarter hour",
+            "hour": "hourly mean, band: lowest–highest",
+            "day": "daily mean, band: lowest–highest",
+            "week": "weekly mean, band: lowest–highest"
+          },
+          "bars": {
+            "hour": "per hour",
+            "day": "per day",
+            "week": "per week",
+            "month": "per month"
+          },
+          "timeline": {
+            "raw": ""
+          }
+        },
+        "net": "Net",
+        "net_period": "net in this period",
+        "series": {
+          "e_use_cum__kWh": "Use",
+          "e_ret_cum__kWh": "Return"
+        },
+        "previous_period": "previous period"
+      },
+      "levels": {
+        "more": "More measurements",
+        "diagnostic": "Diagnostics"
+      },
+      "compare": {
+        "previous": "Previous period",
+        "devices": "All devices",
+        "all_devices": "All devices together"
       }
     },
     "device_overview": {
@@ -25,14 +108,35 @@
       },
       "device_list": {
         "device_info": {
-          "last_seen": "Last seen at {{date}}",
-          "no_data": "No data received yet"
+          "no_data": "No data received yet",
+          "sent": "Sent {{date}}",
+          "activated": "Activated {{date}}, nothing sent yet",
+          "interval_split": "Measures every {{measure}}, sends every {{upload}}",
+          "interval_same": "Measures and sends every {{upload}}",
+          "interval_upload": "Sends every {{upload}}",
+          "interval_minutes": "{{count}} min",
+          "interval_hours": "{{count}} h",
+          "interval_days": "day",
+          "battery_left": "Battery: {{amount}} left",
+          "battery_left_bbase": "Battery with AAA cells: {{amount}} left",
+          "battery_warn": "Battery: {{amount}} left. Connect the USB power supply.",
+          "battery_warn_bbase": "Battery: {{amount}} left. Replace the AAA batteries or connect the USB power supply.",
+          "battery_charging_bbase": "Battery: being topped up from the AAA batteries",
+          "battery_days": "±{{count}} days",
+          "battery_hours": "±{{count}} hours",
+          "battery_less": "less than {{count}} hours",
+          "battery_short_days": "±{{count}} d",
+          "battery_short_hours": "±{{count}} h",
+          "battery_short_less": "<{{count}} h",
+          "battery_action": "Connect the USB power supply",
+          "battery_action_bbase": "Replace the AAA batteries or connect USB"
         },
         "reset_device": "Wi-Fi again",
         "empty_collection": "No items found for this campaign or there is no internet/Wi-Fi.",
         "updating_now": "Now",
         "late": "Late",
         "super_late": "Offline",
+        "countdown_word": "in",
         "next_update": "Next in",
         "hours": "h"
       },
@@ -256,7 +360,12 @@
         "yes": "yes",
         "no": "no",
         "thermal_inertia": "Thermal inertia (τ)",
-        "time_zone": "Time zone"
+        "time_zone": "Time zone",
+        "sent_next": "Sent {{sent}}. What the device measures after that arrives with the next upload, around {{next}}.",
+        "sent_only": "Sent {{sent}}.",
+        "and": "and",
+        "late_expect": "An upload was missed. On battery the module tries again after {{retries}}, and in any case at {{next}}; on mains power every {{measure}}. Then it sends what it kept. Still nothing by {{deadline}}? Check the module's Status menu or press Nu meten.",
+        "late_expect_slot": "An upload was missed. The module tries again, in any case at {{next}}, and then sends what it kept. Still nothing by {{deadline}}? Check the module's Status menu or press Nu meten."
       },
       "energy_query": {
         "information_screen": {
@@ -270,12 +379,15 @@
         },
         "homeaddress_screen": {
           "title": "Fill in your address",
-          "subtitle": "Drag and zoom the map to place the pin on your home or edit the address.",
+          "subtitle": "Fill in your postcode and house number, or place the pin on your home and tap \"Address at the pin\".",
           "button": "Use this address",
           "error": {
             "title": "Incorrect address",
             "message": "This does not seem a valid address.\nPlease try again. Check the manual or FAQ for more info."
-          }
+          },
+          "pin_button": "Address at the pin",
+          "placeholder": "Postcode and house number, e.g. 1234 AB 12A",
+          "pin_note": "This fetches the data of your region once (about 10 MB)."
         },
         "weather_location_result_screen": {
           "title": "Weather zone to send",
@@ -319,16 +431,16 @@
           "title": "Processing Address",
           "alert": {
             "initial_data": {
-              "title": "Fetching addresses and buildings...",
-              "message": "Retrieving the addresses of your postcode and the buildings nearby"
+              "title": "Fetching the address list...",
+              "message": "The list that tells which region your postcode is in"
             },
             "data": {
-              "title": "Fetching 3D data...",
-              "message": "Retrieving the 3D data of your building, together with that of seven other buildings"
+              "title": "Fetching the data of your region...",
+              "message": "One file of about 10 MB with the public data of all homes in your region; your address is not sent"
             },
             "calculating": {
-              "title": "Calculating...",
-              "message": "Calculating the heat signature of your home"
+              "title": "Choosing your home...",
+              "message": "Your home is looked up in that file, and its heat signature rounded"
             },
             "sending": {
               "title": "Sending heat signature...",
@@ -345,10 +457,10 @@
               "message": "Error fetching keys. Ensure you have internet/Wi-Fi or contact support."
             },
             "bag": {
-              "message": "Error fetching initial data. Ensure you have internet/Wi-Fi or contact support."
+              "message": "Error fetching the address list. Ensure you have internet/Wi-Fi, or try again later."
             },
             "3dbag": {
-              "message": "Error fetching data. Ensure you have internet/Wi-Fi or contact support."
+              "message": "Error fetching the data of your region. Ensure you have internet/Wi-Fi, or try again later."
             },
             "calculating": {
               "message": "Error calculating data. Try again or contact support."
@@ -359,6 +471,9 @@
             },
             "sending": {
               "message": "Error sending data. Ensure you have internet/Wi-Fi or contact support."
+            },
+            "notfound": {
+              "message": "Your address was not found. Check the postcode and house number and try again."
             }
           },
           "success": {
@@ -447,8 +562,14 @@
       "onboarded__p": "Occupants registered (p)",
       "dsmr_version__0": "DSMR version",
       "meter_code__str": "Meter code",
-      "e_ret_cum__kWh": "Electricity meter, use (kWh)",
-      "e_use_cum__kWh": "Electricity meter, return (kWh)"
+      "e_ret_cum__kWh": "Electricity meter, return (kWh)",
+      "e_use_cum__kWh": "Electricity meter, use (kWh)",
+      "battery_remaining__h": "Battery, time remaining (h)",
+      "battery_soc__0": "Battery charge",
+      "bbase_cells__V": "BatteryBASE AAA cell voltage (V)",
+      "bbase_charge__A": "BatteryBASE charge current (A)",
+      "bbase_used__mAh": "Used from BatteryBASE (mAh)",
+      "co2_cal_correction__ppm": "CO₂ calibration correction (ppm)"
     },
     "bluetooth_permission": {
       "not_granted_ios": "Bluetooth permission is not granted. Please grant the permission and try again.",
@@ -498,6 +619,11 @@
       "message": "This app needs notifications to alert you if a data source stops uploading.\n\nGrant permission?",
       "button": "Okay, ask away!",
       "enable_button": "Grant Notification Permission"
+    },
+    "battery": {
+      "title": "Battery nearly empty",
+      "message": "A device has {{amount}} of battery left. Connect the USB power supply.",
+      "message_bbase": "A device has {{amount}} of battery left. Replace the AAA batteries or connect the USB power supply."
     }
   },
   "components": {
@@ -512,7 +638,7 @@
     },
     "manual_content": {
       "loading": "Loading manual...",
-      "error": "The manual could not be loaded. Contact the device manufacturer for more information or continue at your own risk."
+      "error": "The manual could not be loaded. Contact the device manufacturer for more information or press Connect to continue anyway."
     },
     "status_indicator": {
       "loading": "Loading...\nPlease make sure you have an internet connection available.",

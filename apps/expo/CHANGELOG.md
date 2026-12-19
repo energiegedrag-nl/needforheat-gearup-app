@@ -1,3 +1,83 @@
+# [4.9.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.8.0...v4.9.0) (2026-12-18)
+
+
+### Features
+
+* **building-profile:** take the home from the data bucket; remove the old path ([17e0e39](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/17e0e3958c6db77fdab6846fc16f97b83e7b7817))
+* **databuckets:** read the home from a data bucket ([39936a0](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/39936a03c3860dd371ec1ba84996d3897ee20ad7))
+* **databuckets:** typed addresses, the address at a map point, downloading ([b00a1de](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/b00a1de2d41c3871a461fca508a48f4b87d2d1df))
+
+# [4.8.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.7.2...v4.8.0) (2026-12-16)
+
+
+### Bug Fixes
+
+* a failed refresh keeps the last known data; answered energy queries do not go stale ([6b202f4](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/6b202f42366ead4619540a9475273f873dd4f5ab))
+* **charts:** a failed refresh keeps the charts; current charts are kept between app starts ([476cff7](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/476cff76a30a3dac1b91fc66722e83682eff0edb))
+* **measurements:** the screen works from the saved cache while the server is down ([3a7c672](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/3a7c672a99954d531cb1cfb399c7b6e5135e133d))
+
+
+### Features
+
+* back off while the server is unreachable (1, 2, 4 ... 30 min) ([adadc58](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/adadc58a676c8f0c895884fce161134474cae50a))
+* **devices:** "over" in the upload ring, so it reads as a countdown ([eb1a3c8](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/eb1a3c85c27409a684aab0e4bf8dd8745146e1e0))
+
+## [4.7.2](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.7.1...v4.7.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* a bucket's mean is never drawn after its last measurement; a timeline's last state ends at the last reading ([#94](https://github.com/energiegedrag-nl/needforheat-gearup-app/issues/94)) ([766efe5](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/766efe51c4902ee876bf41c54144b4520f26a69d))
+
+## [4.7.1](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.7.0...v4.7.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* screens follow new uploads and the clock; charts follow pinch and drag without lag ([#92](https://github.com/energiegedrag-nl/needforheat-gearup-app/issues/92)) ([b9bf170](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/b9bf1703eddca4adffb8deffee3debf30f6f6070)), closes [#93](https://github.com/energiegedrag-nl/needforheat-gearup-app/issues/93)
+
+# [4.7.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.6.0...v4.7.0) (2026-12-13)
+
+
+### Features
+
+* graphs with server means, charts.json per device type, compare periods and devices ([#89](https://github.com/energiegedrag-nl/needforheat-gearup-app/issues/89)) ([75ede0d](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/75ede0d6121c330fbb27519944dd6e394a24f475))
+
+# [4.6.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.5.0...v4.6.0) (2026-12-12)
+
+
+### Features
+
+* rolling periods, several series per chart, main charts first ([#88](https://github.com/energiegedrag-nl/needforheat-gearup-app/issues/88)) ([af0d293](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/af0d2932820a022dcac0e0e9f4482995f138f7fd))
+
+# [4.5.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.4.0...v4.5.0) (2026-12-12)
+
+
+### Features
+
+* charts in the spirit of Home Assistant (period buttons, pinch-zoom, meter bars) ([#87](https://github.com/energiegedrag-nl/needforheat-gearup-app/issues/87)) ([3716b22](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/3716b22a9415ddefa7f546c10101bfb2d800f1f3))
+
+# [4.4.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.3.0...v4.4.0) (2026-12-05)
+
+
+### Bug Fixes
+
+* **intervals:** comment closed early by a cron expression ([4108cb7](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/4108cb7b8eeabefb2476819fe0cb79c4919b0ef8))
+* **intervals:** next upload and Late in the device's own rhythm, not at cron clock times ([51584cb](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/51584cb743f3e39f1e90551c60768bc39d83562d))
+* **intervals:** uploads at the clock times of the upload schedule, as the firmware will send them ([39dde20](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/39dde2012f0ac6cb8e883484667cf57cc5c807fa))
+* **list:** pulling down also refreshes the data source names, battery and intervals ([54d5d7a](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/54d5d7ae0eb76300de0731100afea8e4951d4e08))
+* **manual:** show the manual error instead of the server's error page ([37ec710](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/37ec71087db72dd6bd9332523f14c77eec938c10))
+* **provision:** after pairing, refresh only the device list, not the activation screen's device query ([6501e7b](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/6501e7b38febee5fc11e166be7097f51c03e731a))
+
+
+### Features
+
+* **battery:** show how long a device's battery lasts, warn and notify when a day or less is left ([5c722b2](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/5c722b2e917e04b61387e8a74f8a7824db3a6a1c))
+* **intervals:** expect each device at its own reported intervals and offset; say when data is expected after a missed upload; refresh the list after pairing ([ea75a42](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/ea75a4233f88e4110d5e6ec9c4f60e91488ccd4b))
+* **intervals:** show measurement and upload interval separately, and when newer data is expected ([d52296d](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/d52296d64fd83b16145f08030e7e56150a214682))
+* **list:** one compact row of icons for a device instead of three sentences ([41b396e](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/41b396ed31973dd47b11c75a6d100c2d0170506f))
+* **list:** the ruler (Material "straighten") for measuring, as on the device; order: measure, send, sent, battery ([13d948a](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/13d948a2984a5de7f580c437788b5834e0787486))
+
 # [4.3.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.2.0...v4.3.0) (2026-11-29)
 
 

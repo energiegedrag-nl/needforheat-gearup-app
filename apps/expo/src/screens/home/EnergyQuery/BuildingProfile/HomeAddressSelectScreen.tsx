@@ -7,13 +7,13 @@ import { TextInput, TouchableOpacity } from "react-native-gesture-handler";
 
 import Box from "@/components/elements/Box";
 import OpenMap, { OpenMapRef, Region } from "@/components/map/OpenMap";
-import { NL_ADDRESS_REGEX } from "@/constants";
 import usePreciseLocationPermission from "@/hooks/location/usePreciseLocationPermission";
 import useTranslation from "@/hooks/translation/useTranslation";
+import { bucketForPoint, formatAddress, nearestInBucket, parseAddressText } from "@/lib/databuckets/bucket";
+import { fetchIndex, fetchManifest, getBucket } from "@/lib/databuckets/download";
 import { currentPosition, NL_CENTRE, STREET_VIEW, ZONE_VIEW } from "@/lib/location/startRegion";
 import { UserLocation } from "@/types/energyquery";
 import { HomeStackParamList } from "@/types/navigation";
-import { geocodeAddress, reverseGeocode } from "@/utils/geocoding";
 
 type HomeAddressSelectScreenProps = NativeStackScreenProps<HomeStackParamList, "HomeAddressSelectScreen">;
 
@@ -30,55 +30,22 @@ export default function HomeAddressSelectScreen({ navigation, route }: HomeAddre
   const [mapReady, setMapReady] = useState<boolean>(false);
   const [selectedAddress, setSelectedAddress] = useState<string>("");
 
-  const setAdressChange = async (address: string) => {
-    setSelectedAddress(address);
-    return selectedAddress;
-  };
-
-  const updateAddress = async () => {
+  // No address search service: the typed text is read on the phone (postcode and house number), and the
+  // address at the pin comes from the data bucket of that region (downloaded once, about 10 MB).
+  const [pinBusy, setPinBusy] = useState<boolean>(false);
+  const addressAtPin = async () => {
+    if (pinBusy) return;
+    setPinBusy(true);
     try {
-      if (selectedAddress !== "") {
-        const found = await geocodeAddress(selectedAddress);
-        if (!found) {
-          console.log("Address not found");
-          return;
-        }
-
-        // Address found, update the marker's location
-        const { latitude: lat, longitude: lng } = found;
-        setSelectedAddress(found.address);
-        setLocation({
-          latitude: lat,
-          longitude: lng,
-          latitudeDelta: location.latitudeDelta,
-          longitudeDelta: location.longitudeDelta,
-        });
-
-        refMap.current?.animateToRegion(
-          {
-            latitude: lat,
-            longitude: lng,
-            latitudeDelta: location.latitudeDelta,
-            longitudeDelta: location.longitudeDelta,
-          },
-          500
-        );
-      } else {
-        getAddressFromCoordinates(location.latitude, location.longitude);
-      }
+      const manifest = await fetchManifest();
+      const index = await fetchIndex(manifest);
+      const file = await getBucket(manifest, bucketForPoint(index, location.latitude, location.longitude));
+      const [home] = await nearestInBucket(file, location.latitude, location.longitude, 1);
+      if (home) setSelectedAddress(formatAddress(home));
     } catch (error) {
-      console.error("Error fetching location from address: ", error);
-    }
-    return selectedAddress;
-  };
-
-  const getAddressFromCoordinates = async (latitude: number, longitude: number) => {
-    try {
-      const address = await reverseGeocode(latitude, longitude);
-      setSelectedAddress(address ?? "");
-    } catch (error) {
-      console.error("Error fetching address: ", error);
-      setSelectedAddress(""); // Als er een fout optreedt, leeg het adres
+      console.error("Error finding the address at the pin: ", error);
+    } finally {
+      setPinBusy(false);
     }
   };
 
@@ -97,7 +64,6 @@ export default function HomeAddressSelectScreen({ navigation, route }: HomeAddre
       const here = permission ? await currentPosition() : null;
       if (here) {
         setLocation({ ...here, ...STREET_VIEW });
-        getAddressFromCoordinates(here.latitude, here.longitude);
       }
       setMapReady(true);
     };
@@ -105,27 +71,9 @@ export default function HomeAddressSelectScreen({ navigation, route }: HomeAddre
   }, []);
 
   const onContinue = () => {
-    const match = selectedAddress.match(NL_ADDRESS_REGEX);
-    console.log("Matched address:" + match);
-    if (match) {
-      const houseNumber = match[2];
-      const postalCode = match[5];
-
-      if (houseNumber && postalCode) {
-        navigation.navigate("BuildingProfileProgressScreen", { location: selectedAddress, dataSource });
-      } else {
-        Alert.alert(
-          t("screens.home_stack.energy_query.homeaddress_screen.error.title"),
-          t("screens.home_stack.energy_query.homeaddress_screen.error.message") as string,
-          [
-            {
-              text: t("common.retry") as string,
-            },
-          ]
-        );
-      }
+    if (parseAddressText(selectedAddress)) {
+      navigation.navigate("BuildingProfileProgressScreen", { location: selectedAddress, dataSource });
     } else {
-      console.error("Error: Address does not match the expected format.");
       Alert.alert(
         t("screens.home_stack.energy_query.homeaddress_screen.error.title"),
         t("screens.home_stack.energy_query.homeaddress_screen.error.message") as string,
@@ -209,7 +157,6 @@ export default function HomeAddressSelectScreen({ navigation, route }: HomeAddre
         const region = { ...here, ...STREET_VIEW };
         setLocation(region);
         refMap.current?.animateToRegion(region, 300);
-        getAddressFromCoordinates(here.latitude, here.longitude);
       }
     } else {
       await askForPreciseLocationPermission();
@@ -226,7 +173,6 @@ export default function HomeAddressSelectScreen({ navigation, route }: HomeAddre
 
     if (latDifference > threshold || lonDifference > threshold) {
       setLocation(newRegion);
-      getAddressFromCoordinates(newRegion.latitude, newRegion.longitude);
     }
   };
 
@@ -288,10 +234,20 @@ export default function HomeAddressSelectScreen({ navigation, route }: HomeAddre
             <TextInput
               style={style.input}
               value={selectedAddress}
-              onChangeText={setAdressChange}
-              onSubmitEditing={updateAddress}
+              onChangeText={setSelectedAddress}
+              placeholder={t("screens.home_stack.energy_query.homeaddress_screen.placeholder") as string}
+              autoCapitalize="characters"
             />
           </View>
+          <Button
+            type="outline"
+            containerStyle={{ width: "100%", marginBottom: 8 }}
+            title={t("screens.home_stack.energy_query.homeaddress_screen.pin_button") as string}
+            onPress={addressAtPin}
+            loading={pinBusy}
+            disabled={pinBusy}
+          />
+          <Text style={style.addressText}>{t("screens.home_stack.energy_query.homeaddress_screen.pin_note")}</Text>
           <Button
             containerStyle={{ width: "100%" }}
             title={t("screens.home_stack.energy_query.homeaddress_screen.button") as string}

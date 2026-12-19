@@ -92,14 +92,16 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
     },
   ];
 
-  // The device list on the home screen counts as fresh for a minute, so returning there would not refetch it and the
-  // device stayed grey until a pull-down. Only the list (exact): ["devices", name] belongs to the activation screen
-  // further back in the stack.
-  const refreshDeviceList = () => queryClient.invalidateQueries({ queryKey: ["devices"], exact: true });
-
-  // Back to the data sources (the home screen), never to the manual of this device.
+  // The device list must show the new state at once (activated, latest upload, the intervals the new firmware
+  // reports), not after a pull-down refresh: these queries are not stale yet when the user comes back.
+  const refreshDeviceData = () => {
+    // Only the list (exact): ["devices", name] belongs to the activation screen, still mounted below this one; a
+    // refetch there runs its onSuccess again and navigates back to the Bluetooth search (4-12).
+    queryClient.invalidateQueries(["devices"], { exact: true });
+    queryClient.invalidateQueries(["device-intervals"]);
+  };
   const onLeave = () => {
-    refreshDeviceList();
+    refreshDeviceData();
     navigation.navigate("HomeScreen");
   };
 
@@ -142,7 +144,7 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
   // returns to the data sources by itself.
   useEffect(() => {
     if (!isReceivingMeasurements) return;
-    refreshDeviceList();
+    refreshDeviceData();
     const timer = setTimeout(onLeave, AUTO_LEAVE_AFTER_SUCCESS_MS);
     return () => clearTimeout(timer);
   }, [isReceivingMeasurements]);

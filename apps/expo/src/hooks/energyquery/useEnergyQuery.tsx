@@ -8,6 +8,7 @@ export default function useEnergyQuery(queryType: string, onSuccess?: any, onErr
     queryKey: ["energy_queries", queryType],
     queryFn: () => fetchEnergyQuery(queryType),
     retry: false,
+    staleTime: Infinity, // an answer does not age (see useEnergyQueries)
     enabled: !!queryType,
     onSuccess,
     onError,

@@ -1,0 +1,16 @@
+{
+ "format": 1,
+ "buckets": 16,
+ "h3_resolution": 5,
+ "pc4": {
+  "1111": 0,
+  "2222": 3
+ },
+ "pc6": {
+  "2222ZZ": 7
+ },
+ "cells": {
+  "8519690bfffffff": 0
+ },
+ "other_cells": 15
+}

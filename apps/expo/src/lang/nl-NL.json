@@ -13,6 +13,89 @@
       },
       "property_sheet": {
         "title": "Selecteer een attribuut"
+      },
+      "period": {
+        "units": {
+          "24h": "24 uur",
+          "7d": "7 dagen",
+          "30d": "30 dagen",
+          "12m": "12 mnd",
+          "day": "Dag",
+          "week": "Week",
+          "month": "Maand",
+          "year": "Jaar"
+        },
+        "current": {
+          "24h": "Afgelopen 24 uur",
+          "7d": "Afgelopen 7 dagen",
+          "30d": "Afgelopen 30 dagen",
+          "12m": "Afgelopen 12 maanden",
+          "day": "Vandaag",
+          "week": "Deze week",
+          "month": "Deze maand",
+          "year": "Dit jaar"
+        },
+        "previous": "Vorige periode",
+        "next": "Volgende periode",
+        "to_now": "Naar nu",
+        "modes": {
+          "rolling": "Tot nu",
+          "calendar": "Kalender"
+        }
+      },
+      "chart": {
+        "pending": "nog niet ontvangen",
+        "total": "Totaal",
+        "total_period": "totaal in deze periode",
+        "reset_zoom": "Zoom terug",
+        "no_data_period": "Geen metingen in deze periode",
+        "error": "Metingen konden niet worden opgehaald",
+        "tariff": {
+          "lo": "Dal",
+          "hi": "Piek"
+        },
+        "groups": {
+          "e_use_cum__kWh": "Elektriciteitsverbruik",
+          "e_ret_cum__kWh": "Teruglevering elektriciteit",
+          "g_use_cum__m3": "Gasverbruik",
+          "electricity": "Elektriciteit",
+          "voltage": "Spanning"
+        },
+        "bucket": {
+          "line": {
+            "raw": "",
+            "5m": "gemiddelde per 5 minuten",
+            "15m": "gemiddelde per kwartier",
+            "hour": "uurgemiddelde, band: laagste–hoogste",
+            "day": "daggemiddelde, band: laagste–hoogste",
+            "week": "weekgemiddelde, band: laagste–hoogste"
+          },
+          "bars": {
+            "hour": "per uur",
+            "day": "per dag",
+            "week": "per week",
+            "month": "per maand"
+          },
+          "timeline": {
+            "raw": ""
+          }
+        },
+        "net": "Netto",
+        "net_period": "netto in deze periode",
+        "series": {
+          "e_use_cum__kWh": "Verbruik",
+          "e_ret_cum__kWh": "Teruglevering"
+        },
+        "previous_period": "vorige periode"
+      },
+      "levels": {
+        "more": "Meer metingen",
+        "diagnostic": "Diagnose"
+      },
+      "compare": {
+        "previous": "Vorige periode",
+        "devices": "Alle apparaten",
+        "all_devices": "Alle apparaten samen"
       }
     },
     "device_overview": {
@@ -25,14 +108,35 @@
       },
       "device_list": {
         "device_info": {
-          "last_seen": "Laatst gezien op {{date}}",
-          "no_data": "Nog geen data ontvangen"
+          "no_data": "Nog geen data ontvangen",
+          "sent": "Verstuurd {{date}}",
+          "activated": "Geactiveerd {{date}}, nog niets verstuurd",
+          "interval_split": "Meet elke {{measure}}, verstuurt elke {{upload}}",
+          "interval_same": "Meet en verstuurt elke {{upload}}",
+          "interval_upload": "Verstuurt elke {{upload}}",
+          "interval_minutes": "{{count}} min",
+          "interval_hours": "{{count}} uur",
+          "interval_days": "dag",
+          "battery_left": "Batterij: nog {{amount}}",
+          "battery_left_bbase": "Batterij met AAA: nog {{amount}}",
+          "battery_warn": "Batterij: nog {{amount}}. Sluit de USB-voeding aan.",
+          "battery_warn_bbase": "Batterij: nog {{amount}}. Vervang de AAA-batterijen of sluit de USB-voeding aan.",
+          "battery_charging_bbase": "Batterij: wordt bijgeladen uit de AAA-batterijen",
+          "battery_days": "±{{count}} dagen",
+          "battery_hours": "±{{count}} uur",
+          "battery_less": "minder dan {{count}} uur",
+          "battery_short_days": "±{{count}} d",
+          "battery_short_hours": "±{{count}} u",
+          "battery_short_less": "<{{count}} u",
+          "battery_action": "Sluit de USB-voeding aan",
+          "battery_action_bbase": "Vervang de AAA-batterijen of sluit USB aan"
         },
         "reset_device": "Wifi opnieuw",
         "empty_collection": "Er is geen lijst met bronnen gevonden voor deze campagne of er is geen internet/wifi.",
         "updating_now": "Nu",
         "late": "Laat",
         "super_late": "Offline",
+        "countdown_word": "over",
         "next_update": "Volg. in",
         "hours": "u"
       },
@@ -256,7 +360,12 @@
         "yes": "ja",
         "no": "nee",
         "thermal_inertia": "Thermische inertie (τ)",
-        "time_zone": "Tijdzone"
+        "time_zone": "Tijdzone",
+        "sent_next": "Verstuurd {{sent}}. Wat het apparaat daarna meet, komt bij de volgende upload, rond {{next}}.",
+        "sent_only": "Verstuurd {{sent}}.",
+        "and": "en",
+        "late_expect": "Een upload is gemist. Op batterij probeert de module het opnieuw na {{retries}}, en in elk geval om {{next}}; op netstroom elke {{measure}}. Daarna stuurt hij wat hij bewaard heeft. Om {{deadline}} nog niets? Kijk dan in het Status-menu van de module of druk op Nu meten.",
+        "late_expect_slot": "Een upload is gemist. De module probeert het opnieuw, in elk geval om {{next}}, en stuurt dan wat hij bewaard heeft. Om {{deadline}} nog niets? Kijk dan in het Status-menu van de module of druk op Nu meten."
       },
       "energy_query": {
         "information_screen": {
@@ -270,12 +379,15 @@
         },
         "homeaddress_screen": {
           "title": "Wat is uw adres?",
-          "subtitle": "Sleep en zoom de kaart, zet zo de pin op uw huis of wijzig het adres.",
+          "subtitle": "Vul uw postcode en huisnummer in, of zet de pin op uw huis en tik op \"Adres bij de pin\".",
           "button": "Gebruik dit adres",
           "error": {
             "title": "Ongeldig adres",
             "message": "Dit lijkt geen geldig adres.\nProbeer het opnieuw. Check de handleiding of FAQ voor meer informatie."
-          }
+          },
+          "pin_button": "Adres bij de pin",
+          "placeholder": "Postcode en huisnummer, bijv. 1234 AB 12A",
+          "pin_note": "Dit haalt eenmalig de gegevens van uw regio op (ongeveer 10 MB)."
         },
         "weather_location_result_screen": {
           "title": "Te verzenden weerzone",
@@ -319,16 +431,16 @@
           "title": "Adres verwerken",
           "alert": {
             "initial_data": {
-              "title": "Adressen en gebouwen ophalen...",
-              "message": "Adressen van uw postcode en gebouwen in de buurt worden opgehaald"
+              "title": "Adressenlijst ophalen...",
+              "message": "De lijst die zegt in welke regio uw postcode ligt"
             },
             "data": {
-              "title": "3D-gegevens ophalen...",
-              "message": "3D-gegevens van uw gebouw worden opgehaald, samen met die van zeven andere gebouwen"
+              "title": "Gegevens van uw regio ophalen...",
+              "message": "Eén bestand van ongeveer 10 MB met de openbare gegevens van alle woningen in uw regio; uw adres wordt niet verstuurd"
             },
             "calculating": {
-              "title": "Berekenen...",
-              "message": "Warmtesignatuur van uw woning wordt berekend"
+              "title": "Uw woning kiezen...",
+              "message": "Uw woning wordt in dat bestand opgezocht en de warmtesignatuur afgerond"
             },
             "sending": {
               "title": "Warmtesignatuur verzenden...",
@@ -345,10 +457,10 @@
               "message": "Fout bij het ophalen van sleutels. Zorg voor internet/wifi of neem contact op met de helpdesk."
             },
             "bag": {
-              "message": "Fout bij het ophalen van initiële gegevens. Zorg voor internet/wifi of neem contact op met de helpdesk."
+              "message": "Fout bij het ophalen van de adressenlijst. Zorg voor internet/wifi, of probeer het later opnieuw."
             },
             "3dbag": {
-              "message": "Fout bij het ophalen van gegevens. Zorg voor internet/wifi of neem contact op met de helpdesk."
+              "message": "Fout bij het ophalen van de gegevens van uw regio. Zorg voor internet/wifi, of probeer het later opnieuw."
             },
             "calculating": {
               "message": "Fout bij het berekenen. Probeer opnieuw of neem contact op met de helpdesk."
@@ -359,6 +471,9 @@
             },
             "sending": {
               "message": "Fout bij het verzenden van gegevens. Zorg voor internet/wifi of neem contact op met de helpdesk."
+            },
+            "notfound": {
+              "message": "Uw adres is niet gevonden. Controleer postcode en huisnummer en probeer het opnieuw."
             }
           },
           "success": {
@@ -449,7 +564,13 @@
       "dsmr_version__0": "DSMR Versie",
       "meter_code__str": "Metercode",
       "e_ret_cum__kWh": "Meterstand elektriciteit, teruglevering (kWh)",
-      "e_use_cum__kWh": "Meterstand elektriciteit, levering (kWh)"
+      "e_use_cum__kWh": "Meterstand elektriciteit, levering (kWh)",
+      "battery_remaining__h": "Batterij, resterende tijd (h)",
+      "battery_soc__0": "Batterijlading",
+      "bbase_cells__V": "Spanning AAA-cellen BatteryBASE (V)",
+      "bbase_charge__A": "Laadstroom BatteryBASE (A)",
+      "bbase_used__mAh": "Verbruikt uit BatteryBASE (mAh)",
+      "co2_cal_correction__ppm": "CO₂-kalibratiecorrectie (ppm)"
     },
     "bluetooth_permission": {
       "not_granted_ios": "Bluetooth-machtigingen zijn niet verleend.\nZorg ervoor dat de app Bluetooth-machtigingen heeft en probeer opnieuw.",
@@ -499,6 +620,11 @@
       "message": "Deze app heeft meldingen nodig om u te waarschuwen als een databron stopt met uploaden.\n\nWilt u deze toestemming verlenen?",
       "button": "Oké, vraag maar!",
       "enable_button": "Meldingstoestemming Verlenen"
+    },
+    "battery": {
+      "title": "Batterij bijna leeg",
+      "message": "Een module heeft nog {{amount}} batterij. Sluit de USB-voeding aan.",
+      "message_bbase": "Een module heeft nog {{amount}} batterij. Vervang de AAA-batterijen of sluit de USB-voeding aan."
     }
   },
   "components": {
@@ -513,7 +639,7 @@
     },
     "manual_content": {
       "loading": "Handleiding laden...",
-      "error": "De handleiding kon niet worden geladen. Neem contact op met de maker van het meetapparaatje en/of de helpdesk voor meer informatie of ga verder op eigen risico."
+      "error": "De handleiding kon niet worden geladen. Neem contact op met de maker van het meetapparaatje en/of de helpdesk voor meer informatie of druk op Verbinden om toch verder te gaan."
     },
     "status_indicator": {
       "loading": "Aan het laden...\n Zorg ervoor dat u een internetverbinding heeft.",

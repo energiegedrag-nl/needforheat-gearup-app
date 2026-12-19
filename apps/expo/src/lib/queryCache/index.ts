@@ -32,8 +32,16 @@ export function persistQueryCache(client: QueryClient): () => void {
   const save = async () => {
     try {
       const state = dehydrate(client, {
-        shouldDehydrateQuery: query => shouldPersistQuery(query.queryKey, query.state.status),
+        shouldDehydrateQuery: query =>
+          shouldPersistQuery(query.queryKey, query.state.status, query.state.data !== undefined),
       });
+      // A query whose last refresh failed is saved with its last data as a success: restored, it shows that data
+      // (with its time) instead of an error, and refreshes as usual.
+      for (const q of state.queries) {
+        if (q.state.status === "error" && q.state.data !== undefined) {
+          q.state = { ...q.state, status: "success", error: null, fetchStatus: "idle" };
+        }
+      }
       await FileSystem.writeAsStringAsync(
         FILE,
         JSON.stringify({ version: QUERY_CACHE_VERSION, savedAt: Date.now(), state })

@@ -1,5 +1,6 @@
 module.exports = {
-  branches: ["main"],
+  // main gives releases; rc gives release candidates (4.7.0-rc.1, -rc.2 ...) to test before they go to main.
+  branches: ["main", { name: "rc", prerelease: true }],
   plugins: [
     "@semantic-release/commit-analyzer",
     "@semantic-release/release-notes-generator",

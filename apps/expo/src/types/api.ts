@@ -64,6 +64,7 @@ export const dataSourceType = z.object({
     .array(z.object({ id: z.number() }))
     .optional()
     .nullable(),
+  measurement_schedule: z.string().optional().nullable(),
   upload_schedule: z.string().optional().nullable(),
   notification_threshold: z.string().optional().nullable(),
 });

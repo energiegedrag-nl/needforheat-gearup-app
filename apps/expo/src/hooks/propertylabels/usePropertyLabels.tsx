@@ -8,7 +8,8 @@ const ONE_DAY__ms = 24 * 60 * 60 * 1000;
 export default function usePropertyLabels(language: string) {
   return useQuery({
     queryKey: ["propertyLabels", language],
-    queryFn: () => fetchPropertyLabels(language).catch(() => ({}) as Record<string, string>),
+    // An error keeps the labels already known (fetchPropertyLabels gives {} only for a server without labels).
+    queryFn: () => fetchPropertyLabels(language),
     staleTime: ONE_DAY__ms,
     retry: false,
   });

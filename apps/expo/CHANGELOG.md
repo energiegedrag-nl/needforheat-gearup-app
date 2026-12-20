@@ -1,3 +1,16 @@
+# [4.12.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.11.0...v4.12.0) (2026-12-20)
+
+
+### Bug Fixes
+
+* **invitation:** types of the switch question ([e72e5f0](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/e72e5f053f0111f93c3c6bf9cf9b183177ed1df8))
+
+
+### Features
+
+* **info:** details for the help desk, and ask before switching accounts ([21b4339](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/21b43393690608e856dc953ab77c7d301e88e663))
+* **invitation:** short invitation codes, and say when this phone has lost access ([75de176](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/75de1769ddcd74a59f5c93c886baad5ecb9d0335))
+
 # [4.11.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.10.0...v4.11.0) (2026-12-20)
 
 

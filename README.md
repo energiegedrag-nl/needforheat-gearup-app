@@ -27,7 +27,7 @@ The user is then asked to proceed by scanning, one-by-one, the QR-code that is a
 For each device scanned, the proper device installation instructions are retrieved from the NeedForHeat server and presented. The app then connects with the device, which then scans for available wifi networks. The user is asked to select their home wifi network from the list of available networks and supply the password for that network. \
 If everything has been entered correctly, the user is notified that the setup was completed successfully and can choose to configure the next device.
 
-After adding one or more devices the collected measurement data can be viewed in charts: lines for measurements, bars of daily or hourly use for meters, with a choice of period and pinch-zoom; the main measurements of a device first (see [docs/graphs.md](docs/graphs.md)). \
+After adding one or more devices the collected measurement data can be viewed in charts: lines for measurements, bars of daily or hourly use for meters, with a choice of period, and zooming and moving with two fingers in both directions; the main measurements of a device first (see [docs/graphs.md](docs/graphs.md)). \
 A list with all setup devices connected to the account is also available.
 
 The app currently supports the following languages:
@@ -61,6 +61,7 @@ For adding or updating a language or translation see [Translating - Getting Star
 
 ### **Ready and field tested:**
 - Account activation with a personal invitation link from the Cockpit (Android App Link, also as QR code on paper).
+- Activation after installing the app: the token comes along via Google Play (install referrer); otherwise the welcome screen asks to tap the invitation link again or to scan the invitation QR code in the app (works for every install, also a sideloaded APK). Opening or scanning the same invitation again on that phone is harmless.
 - Provisioning of NeedForHeat measurement devices:
   - scanning the QR code of a device (QR v1 and v2, `NFH:` with a 64-bit proof of possession; typing errors are tolerated);
   - device-specific installation instructions from the manual server, in the app's language;

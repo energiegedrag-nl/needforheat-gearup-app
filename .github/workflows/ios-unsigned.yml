@@ -1,0 +1,67 @@
+name: iOS IPA (unsigned)
+# Builds an unsigned iOS app (.ipa) without an Apple Developer account, for testing on a few iPhones.
+# Sign and install it yourself with a free Apple ID, for example with Sideloadly (Windows or macOS, iPhone on a cable):
+# the app then works for 7 days and the iPhone needs Developer Mode. A free Apple ID cannot use Associated Domains,
+# push or Wi-Fi entitlements, so this build has none: the invitation link does not open the app, but
+# "Ik heb zo'n uitnodiging" › "Scan uitnodiging" does. For TestFlight and the App Store use EAS Build (paid account).
+on:
+  workflow_dispatch:
+  # Also when this workflow itself changes in a pull request, so a change to it is built before it is merged.
+  pull_request:
+    paths:
+      - .github/workflows/ios-unsigned.yml
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+      - name: Install dependencies
+        run: yarn --frozen-lockfile
+      - name: Environment
+        run: |
+          echo "API_URL=${{ vars.NFH_API_URL || 'https://api.energiegedrag.nl/v3' }}" > .env
+          echo "MANUAL_URL=${{ vars.NFH_MANUAL_URL || 'https://manuals.energiegedrag.nl' }}" >> .env
+          # Shown in Settings, so testers can see which build they have (the version stays the same between test builds).
+          echo "BUILD_COMMIT=$(git rev-parse --short HEAD)" >> .env
+      - name: Generate native project
+        working-directory: apps/expo
+        run: |
+          xcodebuild -version
+          npx expo prebuild --platform ios --clean
+          # A free Apple ID (personal team) cannot sign these capabilities; leave all entitlements out.
+          for f in ios/*/*.entitlements; do
+            printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict/></plist>\n' > "$f"
+          done
+      - name: Build unsigned app
+        working-directory: apps/expo/ios
+        run: |
+          WORKSPACE=$(ls -d *.xcworkspace | head -1)
+          SCHEME="${WORKSPACE%.xcworkspace}"
+          echo "Workspace $WORKSPACE, scheme $SCHEME"
+          set -o pipefail
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="" \
+            build | tail -n 200
+      - name: Package IPA
+        run: |
+          APP=$(ls -d apps/expo/ios/build/Build/Products/Release-iphoneos/*.app | head -1)
+          mkdir -p ipa/Payload out
+          cp -R "$APP" ipa/Payload/
+          (cd ipa && zip -qry "../out/energiegedrag-$(git rev-parse --short HEAD)-unsigned.ipa" Payload)
+          ls -l out
+          {
+            echo "Unsigned IPA: sign and install it with a free Apple ID (e.g. Sideloadly). Valid for 7 days after signing."
+            echo "No Associated Domains: activate with 'Scan uitnodiging' instead of the invitation link."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa-unsigned
+          path: out/*.ipa
+          retention-days: 30

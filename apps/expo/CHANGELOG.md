@@ -1,3 +1,25 @@
+# [4.11.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.10.0...v4.11.0) (2026-12-20)
+
+
+### Features
+
+* **charts:** zoom and move with two fingers, in time and in value at once ([3bfaa78](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/3bfaa78f9650d875cdc6e90539f85befad1237d4))
+
+# [4.10.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.9.0...v4.10.0) (2026-12-20)
+
+
+### Bug Fixes
+
+* **ios:** config-plugin van MapLibre (nodig op iOS voor MLRN.post_install); expliciete modules weer aan ([be005a2](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/be005a28dfd54f7e8a949a233dae7f80eadd3748))
+* **provision:** device list refreshed after the first measurement ([8d735ac](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/8d735acda5093be0bffb97ca9598e26235e51770))
+* **provision:** stay on the fourth tick; back to the data sources, never the manual ([ab778b2](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/ab778b28e9b4a98d70717eb2e9d09da82900b681))
+
+
+### Features
+
+* **invitation:** opening or scanning a used invitation again is harmless; clear reasons when it fails ([2a8c1b5](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/2a8c1b53fa3f797520b80ef7afe3aaecec2fe049))
+* uitnodiging na installatie: install referrer (Google Play) en uitnodiging scannen in de app ([b005459](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/b005459ba67d36de49a3658d847c8e343b0400bc))
+
 # [4.9.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.8.0...v4.9.0) (2026-12-18)
 
 

@@ -10,7 +10,7 @@ Participants in a study are not data analysts. From the questions they ask and f
 2. **How warm (or stuffy, or humid) was it?** Today and the last 24 hours most of all: a line over the day, with the heating going on in the morning and off at night.
 3. **How much did I use?** Electricity and gas per hour, day or month, as bars, with the total of the period. Off-peak and peak are stacked in one bar.
 4. **Compare with before.** Yesterday against today, last week against this week: arrows to step back, and the same window for all charts of a source so they line up.
-5. **Look closer.** A spike in CO₂ or a cold night: pinch to zoom in, tap for the exact value and time.
+5. **Look closer.** A spike in CO₂ or a cold night: zoom in and move with two fingers, in time and in value at once; tap for the exact value and time. The value axis follows the data until the fingers change it; bars keep their zero line in place. Double tap to see everything again.
 
 Researchers have the Cockpit; the app shows what helps a participant understand and trust the measurements.
 

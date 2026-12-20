@@ -11,6 +11,7 @@ import { ChartKind } from "@/lib/charts/kinds";
 import { ChartModel, Prim, Series, layoutChart } from "@/lib/charts/layout";
 import { chartTheme } from "@/lib/charts/theme";
 import { Domain } from "@/lib/charts/ticks";
+import { Fingers, TwoFingerLimits, twoFingerWindow, Win } from "@/lib/charts/twoFingers";
 import { formatNumber } from "@/lib/units/units";
 import { useAppearance } from "@/providers/AppearanceProvider";
 
@@ -29,15 +30,12 @@ type ChartProps = {
 };
 
 /** The shortest span one can zoom in to, per kind. */
-/** A window of the chart: time (start, end) and values (bottom, top). */
-type Win = { s: number; e: number; y0: number; y1: number };
-
 const MIN_SPAN: Record<ChartKind, number> = { line: 30 * 60_000, bars: 3 * 3600_000, timeline: 30 * 60_000 };
 
 /**
- * A chart in the spirit of Home Assistant's (https://www.home-assistant.io, Apache-2.0): pinch to zoom (spread
- * the fingers side by side for time, one above the other for values), drag to move when zoomed, tap or drag
- * for the value under the finger, double tap or the button to zoom out again.
+ * A chart in the spirit of Home Assistant's (https://www.home-assistant.io, Apache-2.0): two fingers zoom
+ * and move it in time and in value at once, one finger moves it in time when zoomed, tap or drag for the value
+ * under the finger, double tap or the button to see everything again.
  */
 export default function Chart({ kind, unit, step, bounds, series, period, zone, height = 220, onModel }: ChartProps) {
   const { theme } = useTheme();
@@ -116,14 +114,25 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
   const yDomain = model?.yDomain ?? { min: 0, max: 1 };
   const drawn = useSharedValue<Win>({ s: view.start, e: view.end, y0: yDomain.min, y1: yDomain.max });
   const live = useSharedValue<Win>({ s: view.start, e: view.end, y0: yDomain.min, y1: yDomain.max });
-  const gesture0 = useSharedValue<(Win & { fx: number; fy: number; axis: "x" | "y" }) | null>(null);
-  const pinchAxis = useSharedValue<"x" | "y">("x");
+  const gesture0 = useSharedValue<Win | null>(null); // one finger: the window it started with
+  const two = useSharedValue<{ win: Win; a: number; b: number; from: Fingers } | null>(null);
+  // The values the data reach in this period, as far as the automatic axis has shown them: the limits for the fingers.
+  const reachKey = `${unit} ${period.start} ${period.end}`;
+  const reach = useRef<(Domain & { key: string }) | null>(null);
+  if (model && !model.empty && !yView) {
+    const known = reach.current?.key === reachKey ? reach.current : yDomain;
+    reach.current = {
+      key: reachKey,
+      min: Math.min(known.min, yDomain.min),
+      max: Math.max(known.max, yDomain.max),
+    };
+  }
   useLayoutEffect(() => {
     if (!model) return;
     const w = { s: view.start, e: view.end, y0: model.yDomain.min, y1: model.yDomain.max };
     drawn.value = w;
     // A gesture that is still going keeps its own window; the transform now starts from the new drawing.
-    if (!gesture0.value) live.value = w;
+    if (!gesture0.value && !two.value) live.value = w;
   }, [model]);
 
   const plotStyle = useAnimatedStyle(() => {
@@ -142,12 +151,19 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
   }, [plot.w, plot.h]);
 
   const clipId = `plot${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const zoomed = view.start > period.start || view.end < period.end || yView !== undefined;
+  const timeZoomed = view.start > period.start || view.end < period.end;
+  const zoomed = timeZoomed || yView !== undefined;
   const span = period.end - period.start;
   const minSpan = MIN_SPAN[kind];
   const periodStart = period.start;
   const periodEnd = period.end;
-  const lineChart = kind === "line";
+  const limits: TwoFingerLimits = {
+    plot: { x: plot.x, y: plot.y, w: plot.w, h: plot.h },
+    period: { start: period.start, end: period.end },
+    minSpan,
+    reach: { min: reach.current?.min ?? yDomain.min, max: reach.current?.max ?? yDomain.max },
+    values: kind === "line" ? "free" : kind === "bars" ? "zero" : "fixed",
+  };
 
   const clampView = (s: number, e: number) => {
     "worklet";
@@ -158,7 +174,11 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
     return { start: a, end: a + length };
   };
   const commitView = (start: number, end: number) => setView({ start, end });
-  const commitY = (min: number, max: number) => setYView({ min, max });
+  // The value axis follows the data until the fingers have changed it.
+  const commitWindow = (w: Win, valuesChanged: boolean) => {
+    setView({ start: w.s, end: w.e });
+    if (valuesChanged) setYView({ min: w.y0, max: w.y1 });
+  };
   const reset = () => {
     setView({ start: period.start, end: period.end });
     setYView(undefined);
@@ -184,58 +204,55 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
   );
   const clearSelected = () => setSelected(undefined);
 
-  const pinch = Gesture.Pinch()
-    .onTouchesDown(e => {
-      if (e.allTouches.length === 2) {
-        const [a, b] = e.allTouches;
-        // Fingers one above the other zoom the values (lines only); side by side zoom time.
-        pinchAxis.value = lineChart && Math.abs(a.y - b.y) > 1.5 * Math.abs(a.x - b.x) ? "y" : "x";
-      }
-    })
-    .onStart(e => {
-      gesture0.value = { ...live.value, fx: e.focalX, fy: e.focalY, axis: pinchAxis.value };
+  // Two fingers zoom and move in both directions at once. The chart takes the second finger at once, before the
+  // screen around it can start to scroll. One finger up or down scrolls the screen.
+  const finishTwoFingers = (commit: boolean) => {
+    "worklet";
+    const t0 = two.value;
+    if (!t0) return;
+    two.value = null;
+    if (!commit) {
+      live.value = drawn.value;
+      return;
+    }
+    const l = live.value;
+    runOnJS(commitWindow)(l, l.y0 !== t0.win.y0 || l.y1 !== t0.win.y1);
+  };
+  const twoFingers = Gesture.Manual()
+    .onTouchesDown((e, manager) => {
+      if (two.value || e.allTouches.length < 2) return;
+      const [a, b] = e.allTouches;
+      two.value = { win: live.value, a: a.id, b: b.id, from: { ax: a.x, ay: a.y, bx: b.x, by: b.y } };
+      manager.activate();
       runOnJS(clearSelected)();
     })
-    .onUpdate(e => {
-      const g = gesture0.value;
-      if (!g) return;
-      const scale = Math.max(0.05, e.scale);
-      if (g.axis === "x") {
-        const length = g.e - g.s;
-        const focus = g.s + ((g.fx - plot.x) / plot.w) * length;
-        const next = length / scale;
-        const from = focus - ((focus - g.s) / length) * next;
-        const v = clampView(from, from + next);
-        live.value = { s: v.start, e: v.end, y0: g.y0, y1: g.y1 };
-      } else {
-        const range = g.y1 - g.y0;
-        const focus = g.y1 - ((g.fy - plot.y) / plot.h) * range;
-        const next = range / scale;
-        const min = focus - ((focus - g.y0) / range) * next;
-        live.value = { s: g.s, e: g.e, y0: min, y1: min + next };
-      }
+    .onTouchesMove(e => {
+      const t0 = two.value;
+      if (!t0) return;
+      const a = e.allTouches.find(touch => touch.id === t0.a);
+      const b = e.allTouches.find(touch => touch.id === t0.b);
+      if (!a || !b) return;
+      live.value = twoFingerWindow(t0.win, t0.from, { ax: a.x, ay: a.y, bx: b.x, by: b.y }, limits);
     })
-    .onEnd(() => {
-      const g = gesture0.value;
-      const l = live.value;
-      if (g?.axis === "x") runOnJS(commitView)(l.s, l.e);
-      else if (g) runOnJS(commitY)(l.y0, l.y1);
+    .onTouchesUp((e, manager) => {
+      const t0 = two.value;
+      if (t0 && e.changedTouches.some(touch => touch.id === t0.a || touch.id === t0.b)) finishTwoFingers(true);
+      if (e.numberOfTouches === 0) manager.end();
     })
-    .onFinalize(() => {
-      gesture0.value = null;
-    });
+    .onTouchesCancelled(() => finishTwoFingers(false))
+    .onFinalize(() => finishTwoFingers(true));
 
   const pan = Gesture.Pan()
     .maxPointers(1)
     .activeOffsetX([-8, 8])
     .failOffsetY([-12, 12])
     .onStart(() => {
-      gesture0.value = { ...live.value, fx: 0, fy: 0, axis: "x" };
+      if (!two.value) gesture0.value = live.value;
     })
     .onUpdate(e => {
       const g = gesture0.value;
-      if (!g) return;
-      if (zoomed) {
+      if (!g || two.value) return; // a second finger takes over
+      if (timeZoomed) {
         const shift = (-e.translationX / plot.w) * (g.e - g.s);
         const v = clampView(g.s + shift, g.e + shift);
         live.value = { s: v.start, e: v.end, y0: g.y0, y1: g.y1 };
@@ -244,7 +261,7 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
       }
     })
     .onEnd(() => {
-      if (zoomed) runOnJS(commitView)(live.value.s, live.value.e);
+      if (timeZoomed && gesture0.value && !two.value) runOnJS(commitView)(live.value.s, live.value.e);
     })
     .onFinalize(() => {
       gesture0.value = null;
@@ -262,7 +279,7 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
     .numberOfTaps(2)
     .onEnd(reset);
 
-  const gesture = Gesture.Simultaneous(pinch, Gesture.Exclusive(pan, doubleTap, tap));
+  const gesture = Gesture.Simultaneous(twoFingers, Gesture.Exclusive(pan, doubleTap, tap));
 
   // The SVG elements change only with a new layout, not with each render.
   const layers = useMemo(

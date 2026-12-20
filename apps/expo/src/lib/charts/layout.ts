@@ -85,7 +85,7 @@ export type ChartInput = {
   series: Series[];
   /** The visible time window. */
   view: { start: number; end: number };
-  /** A zoomed value window (lines only); otherwise it follows the data in view. */
+  /** A zoomed or moved value window (lines and bars); otherwise it follows the data in view. */
   yView?: Domain;
   zone: string;
   locale: string;
@@ -317,9 +317,9 @@ function layoutBars(input: ChartInput): ChartModel {
   const sumAt = (start: number, down: boolean, prev: boolean) =>
     members.reduce((sum, _bars, i) => sum + (below[i] === down && previous[i] === prev ? valueAt(i, start) : 0), 0);
   const extremes = starts.flatMap(start => [false, true].flatMap(prev => [sumAt(start, false, prev), -sumAt(start, true, prev)]));
-  const domain = valueDomain(extremes, { fromZero: true });
+  const domain = input.yView ?? valueDomain(extremes, { fromZero: true });
   const ticks = niceTicks(domain, Math.max(3, Math.round((input.height - PAD_TOP - PAD_BOTTOM) / 45)));
-  const yDomain = { min: ticks.min, max: ticks.max };
+  const yDomain = input.yView ?? { min: ticks.min, max: ticks.max };
   const prims: Prim[] = [];
   // Labels centred under day, week and month bars; hourly bars keep labels on the hour.
   const centred = bucket === "hour" ? undefined : bucket;

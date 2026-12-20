@@ -502,6 +502,25 @@
       },
       "privacy": {
         "title": "Privacyverklaring"
+      },
+      "helpdesk": {
+        "title": "Mijn gegevens voor de helpdesk",
+        "intro": "Vraagt u hulp? Geef dan uw deelnemersnummer door, of stuur deze gegevens naar de helpdesk.",
+        "participation": "Deelname",
+        "participant": "Deelnemersnummer",
+        "no_account": "nog geen account op deze telefoon",
+        "campaign": "Campagne",
+        "active_since": "Actief sinds",
+        "devices": "Meetapparaten",
+        "latest_upload": "laatste metingen ontvangen: {{when}}",
+        "never": "nog niet",
+        "app_and_phone": "App en telefoon",
+        "app_version": "Appversie",
+        "phone": "Telefoon",
+        "language": "Taal",
+        "server": "Server",
+        "share": "Gegevens delen",
+        "note": "Uw naam, adres en metingen staan hier niet bij. De helpdesk kan met het deelnemersnummer wel uw metingen opzoeken. Deel deze gegevens daarom alleen met de helpdesk."
       }
     },
     "settings_stack": {
@@ -613,6 +632,12 @@
         "invalid": "De activatielink is ongeldig.",
         "used": "Deze uitnodiging is al eerder gebruikt, op een andere telefoon of voordat de app opnieuw is geïnstalleerd. Neem contact op met de onderzoeker.",
         "unreachable": "De server is niet bereikbaar. Controleer uw internetverbinding en open of scan de uitnodiging daarna opnieuw."
+      },
+      "switch_account": {
+        "title": "Overstappen naar een ander account?",
+        "message": "Deze app hoort nu bij deelnemer {{current}}. De uitnodiging is voor deelnemer {{invited}}.\n\nAls u overstapt, ziet u de meetapparaten en metingen van deelnemer {{current}} niet meer in deze app. Terug kan alleen met hulp van de helpdesk.",
+        "stay": "Deelnemer {{current}} blijven",
+        "switch": "Overstappen"
       }
     }
   },

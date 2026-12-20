@@ -3,8 +3,8 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import useStackScreenOptions from "./useStackScreenOptions";
 
 import useTranslation from "@/hooks/translation/useTranslation";
-import AboutScreen from "@/screens/info/AboutScreen";
 import FAQScreen from "@/screens/info/FAQScreen";
+import HelpdeskScreen from "@/screens/info/HelpdeskScreen";
 import InfoScreen from "@/screens/info/InfoScreen";
 import PrivacyScreen from "@/screens/info/PrivacyScreen";
 import { InfoStackParamList } from "@/types/navigation";
@@ -23,9 +23,9 @@ export default function InfoStackScreen() {
         component={InfoScreen}
       />
       <InfoStack.Screen
-        name="AboutScreen"
-        options={{ title: t("screens.info_stack.about.title") as string }}
-        component={AboutScreen}
+        name="HelpdeskScreen"
+        options={{ title: t("screens.info_stack.helpdesk.title") as string }}
+        component={HelpdeskScreen}
       />
       <InfoStack.Screen name="FAQScreen" options={{ title: t("screens.info_stack.faq.title") as string }} component={FAQScreen} />
       <InfoStack.Screen

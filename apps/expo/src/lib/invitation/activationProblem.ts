@@ -19,6 +19,19 @@ function accountOf(token: string | null | undefined): string | null {
   }
 }
 
+/**
+ * The account active on this phone and the one the invitation is for, when these differ; null when they are the same,
+ * when there is no account on this phone yet, or when a token cannot be read.
+ */
+export function accountSwitch(
+  invitationToken: string,
+  currentToken: string | null | undefined
+): { current: string; invited: string } | null {
+  const current = accountOf(currentToken);
+  const invited = accountOf(invitationToken);
+  return current !== null && invited !== null && current !== invited ? { current, invited } : null;
+}
+
 export function activationProblem(
   error: unknown,
   invitationToken: string,

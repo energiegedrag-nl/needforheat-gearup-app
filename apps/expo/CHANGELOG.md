@@ -1,3 +1,10 @@
+# [4.11.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.10.0...v4.11.0) (2026-12-20)
+
+
+### Features
+
+* **charts:** zoom and move with two fingers, in time and in value at once ([3bfaa78](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/3bfaa78f9650d875cdc6e90539f85befad1237d4))
+
 # [4.10.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.9.0...v4.10.0) (2026-12-20)
 
 

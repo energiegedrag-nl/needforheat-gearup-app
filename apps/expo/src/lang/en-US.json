@@ -249,6 +249,10 @@
           "title": "Connecting to the Wi-Fi network failed",
           "message": "Is the password correct, and is it a 2.4 GHz network? The device restarts now. Wait until it shows its QR code again, then tap Retry."
         },
+        "server_error": {
+          "title": "No valid answer from the server",
+          "message": "The Wi-Fi network was not sent to the device yet. Check that the phone has internet and tap Retry."
+        },
         "session_error": {
           "title": "The connection with the device got stuck",
           "message": "The Wi-Fi network did not reach the device. Keep the phone close to the device and tap Retry."

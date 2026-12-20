@@ -249,6 +249,10 @@
           "title": "Verbinden met het wifinetwerk lukte niet",
           "message": "Klopt het wachtwoord, en is het een 2,4 GHz-netwerk? De module start nu opnieuw. Wacht tot de module weer de QR-code toont en tik dan op Opnieuw."
         },
+        "server_error": {
+          "title": "Geen goed antwoord van de server",
+          "message": "Het wifinetwerk is nog niet naar de module gestuurd. Controleer of de telefoon internet heeft en tik op Opnieuw."
+        },
         "session_error": {
           "title": "De verbinding met de module liep vast",
           "message": "Het wifinetwerk is niet bij de module aangekomen. Houd de telefoon dicht bij de module en tik op Opnieuw."

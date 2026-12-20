@@ -33,7 +33,7 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
     isSuccess: isProvisioningSuccess,
     isWifiError,
     errorKind,
-  } = useProvisionDevice();
+  } = useProvisionDevice(device.deviceName, proofOfPossession);
 
   const {
     latestMeasurement,
@@ -48,6 +48,7 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
   // error (the device restarts) is shown at once, without waiting for a measurement that cannot come (21-11).
   const isUnclearProvisioningError = isProvisioningError && errorKind === "unclear";
   const isSessionError = isProvisioningError && errorKind === "session";
+  const isServerError = isProvisioningError && errorKind === "server";
   const showProvisioningError =
     isProvisioningError && !isReceivingMeasurements && !(isUnclearProvisioningError && isReceivingMeasurementsLoading);
 
@@ -184,6 +185,11 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
             <StatusMessage
               label={t("screens.home_stack.provision.session_error.title")}
               message={t("screens.home_stack.provision.session_error.message")}
+            />
+          ) : isServerError && showProvisioningError ? (
+            <StatusMessage
+              label={t("screens.home_stack.provision.server_error.title")}
+              message={t("screens.home_stack.provision.server_error.message")}
             />
           ) : showProvisioningError ? (
             <StatusMessage

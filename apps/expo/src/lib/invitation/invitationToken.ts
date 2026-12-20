@@ -2,7 +2,7 @@
 const TOKEN_KEYS = ["prod_token", "test_token"];
 
 /**
- * The account activation token in an invitation, or null when there is none.
+ * The account activation token in an invitation (a JWT or a short code), or null when there is none.
  *
  * Accepts the invitation link (`https://energiegedrag.nl/nfh/activate?prod_token=…`), the same link with the app's
  * own scheme (`nfh://activate?prod_token=…`), the text of a scanned invitation QR code, and a bare query string

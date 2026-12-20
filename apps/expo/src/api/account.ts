@@ -1,9 +1,22 @@
 import { API_URL } from "@env";
 
 import { BASE_FETCH_HEADERS, FETCH_HEADERS, getAuthToken } from "@/constants";
-import { activateAccountSchema, cloudFeedSchema } from "@/types/api";
+import { activateAccountSchema, cloudFeedSchema, invitationSchema } from "@/types/api";
 import { handleRequestErrors } from "@/utils/handleRequestErrors";
 import { getJwtPayload } from "@/utils/jwt";
+
+/** Which account an invitation with a short code is for, and whether it can still be used. */
+export async function fetchInvitation(code: string) {
+  const response = await fetch(`${API_URL}/account/invitation`, {
+    headers: {
+      ...BASE_FETCH_HEADERS,
+      Authorization: `Bearer ${code}`,
+    },
+  });
+
+  const data = await handleRequestErrors(response);
+  return invitationSchema.parse(await data.json());
+}
 
 export async function activateAccount(accountToken: string) {
   const response = await fetch(`${API_URL}/account/activate`, {

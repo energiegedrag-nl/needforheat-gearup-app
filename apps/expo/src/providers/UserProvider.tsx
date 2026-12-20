@@ -6,12 +6,13 @@ import * as SecureStore from "expo-secure-store";
 import { createContext, PropsWithChildren, useEffect, useRef } from "react";
 import { Alert, Platform } from "react-native";
 
+import { fetchInvitation } from "@/api/account";
 import { getAuthToken, setAuthToken } from "@/constants";
 import useActivateAccount from "@/hooks/account/useActivateAccount";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useAppLinks from "@/hooks/useAppLinks";
 import useUser from "@/hooks/user/useUser";
-import { accountSwitch, activationProblem } from "@/lib/invitation/activationProblem";
+import { accountOf, accountSwitch, activationProblem } from "@/lib/invitation/activationProblem";
 import { invitationTokenFrom } from "@/lib/invitation/invitationToken";
 import { clearQueryCache } from "@/lib/queryCache";
 import { Maybe } from "@/types";
@@ -92,8 +93,17 @@ export default function UserProvider({ children }: PropsWithChildren<unknown>) {
     // A token arrived some other way: the install referrer is no longer needed.
     SecureStore.setItemAsync(INSTALL_REFERRER_CHECKED_KEY, "1").catch(() => undefined);
 
+    // A JWT shows which account it is for; for a short code the server tells.
+    let invited = accountOf(accountToken);
     try {
-      const accounts = accountSwitch(accountToken, await getAuthToken());
+      let open = true;
+      if (invited === null) {
+        const invitation = await fetchInvitation(accountToken);
+        invited = String(invitation.account_id);
+        open = invitation.state === "open";
+      }
+      // An invitation that cannot be used any more does not switch: no question, the server's refusal follows below.
+      const accounts = open ? accountSwitch(invited, await getAuthToken()) : null;
       if (accounts && !(await confirmSwitch(accounts))) return "declined";
 
       Burnt.alert({
@@ -122,7 +132,7 @@ export default function UserProvider({ children }: PropsWithChildren<unknown>) {
     } catch (err) {
       Burnt.dismissAllAlerts();
 
-      const problem = activationProblem(err, accountToken, await getAuthToken());
+      const problem = activationProblem(err, invited, await getAuthToken());
       if (problem === "already_active") {
         // The invitation was opened or scanned once more on the same phone: all is well.
         Burnt.alert({

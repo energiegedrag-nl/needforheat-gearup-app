@@ -167,6 +167,10 @@
         "description": "Tik op uw telefoon op de activatielink in uw uitnodigingsmail. Of scan de QR-code op uw uitnodiging, bijvoorbeeld de brief of de mail op een ander scherm. Ook als u de app net heeft geïnstalleerd: dan opent de link de app en wordt uw account geactiveerd.",
         "scan_button": "Scan uitnodiging"
       },
+      "access_lost": {
+        "title": "Deze telefoon heeft geen toegang meer",
+        "message": "Uw account is nu in gebruik op een andere telefoon, of de toegang van deze telefoon is verlopen of beëindigd. Daarom ziet u hier geen nieuwe metingen. Uw meetapparaten hebben hier geen last van.\n\nVraag de helpdesk om een nieuwe uitnodiging en scan die hier."
+      },
       "scan_invitation": {
         "title": "Uitnodiging scannen",
         "expanded_title": "Scan de QR-code op uw uitnodiging",
@@ -631,6 +635,7 @@
         "title": "Accountactivatiefout",
         "invalid": "De activatielink is ongeldig.",
         "used": "Deze uitnodiging is al eerder gebruikt, op een andere telefoon of voordat de app opnieuw is geïnstalleerd. Neem contact op met de onderzoeker.",
+        "expired": "Deze uitnodiging is verlopen. Vraag de onderzoeker om een nieuwe.",
         "unreachable": "De server is niet bereikbaar. Controleer uw internetverbinding en open of scan de uitnodiging daarna opnieuw."
       },
       "switch_account": {

@@ -70,6 +70,11 @@ export default function InfoScreen({ navigation }: InfoScreenProps) {
       uri: campaignPageUri("privacy"),
       icon: "shield",
     },
+    {
+      title: t("screens.info_stack.helpdesk.title"),
+      route: "HelpdeskScreen",
+      icon: "person-circle-outline",
+    },
   ];
 
   const onPress = async (item: InfoItem) => {
@@ -98,6 +103,11 @@ export default function InfoScreen({ navigation }: InfoScreenProps) {
         <Text style={{ color: theme.colors.grey2, fontSize: 14 }}>
           {t("screens.info_stack.info.campaign")}: {user?.campaign.name}
         </Text>
+        {user ? (
+          <Text style={{ color: theme.colors.grey2, fontSize: 14 }}>
+            {t("screens.info_stack.helpdesk.participant")}: {user.id}
+          </Text>
+        ) : null}
       </Box>
     </Box>
   );

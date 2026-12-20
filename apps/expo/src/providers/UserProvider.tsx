@@ -11,15 +11,18 @@ import useActivateAccount from "@/hooks/account/useActivateAccount";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useAppLinks from "@/hooks/useAppLinks";
 import useUser from "@/hooks/user/useUser";
-import { activationProblem } from "@/lib/invitation/activationProblem";
+import { accountSwitch, activationProblem } from "@/lib/invitation/activationProblem";
 import { invitationTokenFrom } from "@/lib/invitation/invitationToken";
 import { clearQueryCache } from "@/lib/queryCache";
 import { Maybe } from "@/types";
 import { AccountResponse } from "@/types/api";
 import { HomeStackParamList } from "@/types/navigation";
 
-/** `none`: no invitation token in the text (nothing is shown); `failed`: the user has seen why. */
-export type InvitationResult = "none" | "activated" | "failed";
+/**
+ * `none`: no invitation token in the text (nothing is shown); `failed`: the user has seen why;
+ * `declined`: the invitation is for another account and the user keeps the current one.
+ */
+export type InvitationResult = "none" | "activated" | "failed" | "declined";
 
 type UserContextProps = {
   user: Maybe<AccountResponse>;
@@ -33,6 +36,7 @@ type UserContextProps = {
   /**
    * Activates the account with the token in an invitation (link or scanned QR code text).
    * An invitation that was used before for the account on this phone counts as activated.
+   * When another account is active on this phone, the user is asked first.
    */
   activateInvitation: (text: string) => Promise<InvitationResult>;
 };
@@ -63,6 +67,25 @@ export default function UserProvider({ children }: PropsWithChildren<unknown>) {
   // An activation started in this session (from a link, a scan or the install referrer): no second one in parallel.
   const activating = useRef(false);
 
+  /** Switching hides the devices and measurements of the current account, so never without asking. */
+  function confirmSwitch(accounts: { current: string; invited: string }): Promise<boolean> {
+    return new Promise(resolve => {
+      Alert.alert(
+        t("providers.user_provider.switch_account.title") as string,
+        t("providers.user_provider.switch_account.message", accounts) as string,
+        [
+          {
+            text: t("providers.user_provider.switch_account.stay", accounts) as string,
+            style: "cancel",
+            onPress: () => resolve(false),
+          },
+          { text: t("providers.user_provider.switch_account.switch") as string, onPress: () => resolve(true) },
+        ],
+        { cancelable: false }
+      );
+    });
+  }
+
   async function activateWithToken(accountToken: string): Promise<InvitationResult> {
     if (activating.current) return "failed";
     activating.current = true;
@@ -70,6 +93,9 @@ export default function UserProvider({ children }: PropsWithChildren<unknown>) {
     SecureStore.setItemAsync(INSTALL_REFERRER_CHECKED_KEY, "1").catch(() => undefined);
 
     try {
+      const accounts = accountSwitch(accountToken, await getAuthToken());
+      if (accounts && !(await confirmSwitch(accounts))) return "declined";
+
       Burnt.alert({
         title: t("providers.user_provider.activate.title"),
         message: t("providers.user_provider.activate.message") as string,

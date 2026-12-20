@@ -69,9 +69,9 @@ export default function ScanInvitationScreen() {
       );
       return;
     }
-    // The provider has shown the error. Scan again only on request: the camera still sees the same QR code, so
+    // The provider has shown the error, or the user kept the current account. Scan again only on request: the camera still sees the same QR code, so
     // scanning on by itself would repeat the error without end.
-    if (result === "failed") setFailed(true);
+    if (result === "failed" || result === "declined") setFailed(true);
   }
 
   useEffect(() => {

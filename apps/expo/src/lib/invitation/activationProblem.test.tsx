@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { encode } from "base-64";
 
-import { activationProblem } from "./activationProblem";
+import { accountSwitch, activationProblem } from "./activationProblem";
 
 const token = (sub: string, kind: string) => `h.${encode(JSON.stringify({ sub, kind }))}.s`;
 const INVITATION = token("7", "accountActivationToken");
@@ -26,5 +26,17 @@ describe("activationProblem", () => {
 
   it("calls every other refusal invalid", () => {
     expect(activationProblem(error("unauthorized", 401), INVITATION, token("7", "accountToken"))).toBe("invalid");
+  });
+});
+
+describe("accountSwitch", () => {
+  it("names both accounts when the invitation is for another one", () => {
+    expect(accountSwitch(INVITATION, token("3", "accountToken"))).toEqual({ current: "3", invited: "7" });
+  });
+
+  it("is null for the same account, without an account, or when a token cannot be read", () => {
+    expect(accountSwitch(INVITATION, token("7", "accountToken"))).toBeNull();
+    expect(accountSwitch(INVITATION, null)).toBeNull();
+    expect(accountSwitch("unreadable", token("3", "accountToken"))).toBeNull();
   });
 });

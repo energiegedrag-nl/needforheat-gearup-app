@@ -71,7 +71,7 @@ export type HomeStackParamList = {
 
 export type InfoStackParamList = {
   InfoScreen: undefined;
-  AboutScreen: undefined;
+  HelpdeskScreen: undefined;
   FAQScreen: undefined;
   PrivacyScreen: undefined;
 };

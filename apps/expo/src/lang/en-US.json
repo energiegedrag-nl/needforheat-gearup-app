@@ -502,6 +502,25 @@
       },
       "privacy": {
         "title": "Privacy Policy"
+      },
+      "helpdesk": {
+        "title": "My details for the help desk",
+        "intro": "Do you need help? Tell the help desk your participant number, or send these details.",
+        "participation": "Participation",
+        "participant": "Participant number",
+        "no_account": "no account on this phone yet",
+        "campaign": "Campaign",
+        "active_since": "Active since",
+        "devices": "Measurement devices",
+        "latest_upload": "latest measurements received: {{when}}",
+        "never": "not yet",
+        "app_and_phone": "App and phone",
+        "app_version": "App version",
+        "phone": "Phone",
+        "language": "Language",
+        "server": "Server",
+        "share": "Share details",
+        "note": "Your name, address and measurements are not included. With the participant number, the help desk can look up your measurements. So share these details with the help desk only."
       }
     },
     "settings_stack": {
@@ -612,6 +631,12 @@
         "invalid": "The activation link is invalid.",
         "used": "This invitation has been used before, on another phone or before the app was installed again. Please contact the researcher.",
         "unreachable": "The server cannot be reached. Check your internet connection, then open or scan the invitation again."
+      },
+      "switch_account": {
+        "title": "Switch to another account?",
+        "message": "This app now belongs to participant {{current}}. The invitation is for participant {{invited}}.\n\nIf you switch, you will no longer see the devices and measurements of participant {{current}} in this app. You can only go back with help from the help desk.",
+        "stay": "Stay participant {{current}}",
+        "switch": "Switch"
       }
     }
   },

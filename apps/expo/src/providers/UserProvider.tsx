@@ -71,15 +71,15 @@ export default function UserProvider({ children }: PropsWithChildren<unknown>) {
   function confirmSwitch(accounts: { current: string; invited: string }): Promise<boolean> {
     return new Promise(resolve => {
       Alert.alert(
-        t("providers.user_provider.switch_account.title"),
-        t("providers.user_provider.switch_account.message", accounts),
+        t("providers.user_provider.switch_account.title") as string,
+        t("providers.user_provider.switch_account.message", accounts) as string,
         [
           {
-            text: t("providers.user_provider.switch_account.stay", accounts),
+            text: t("providers.user_provider.switch_account.stay", accounts) as string,
             style: "cancel",
             onPress: () => resolve(false),
           },
-          { text: t("providers.user_provider.switch_account.switch"), onPress: () => resolve(true) },
+          { text: t("providers.user_provider.switch_account.switch") as string, onPress: () => resolve(true) },
         ],
         { cancelable: false }
       );

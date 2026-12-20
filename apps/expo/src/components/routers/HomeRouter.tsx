@@ -21,6 +21,7 @@ import WeatherLocationResultScreen from "@/screens/home/EnergyQuery/WeatherInter
 import HomeScreen from "@/screens/home/HomeScreen";
 import ProvisionScreen from "@/screens/home/ProvisionScreen";
 import QrScannerScreen from "@/screens/home/QrScannerScreen";
+import ScanInvitationScreen from "@/screens/home/ScanInvitationScreen";
 import UploadedDataScreen from "@/screens/home/UploadedDataScreen";
 import SearchDeviceScreen from "@/screens/home/SearchDeviceScreen";
 import WifiOverviewScreen from "@/screens/home/WifiOverviewScreen";
@@ -49,6 +50,11 @@ export default function HomeRouter() {
         name="AlreadyInvitedScreen"
         options={{ title: t("screens.home_stack.already_invited.title") as string }}
         component={AlreadyInvitedScreen}
+      />
+      <HomeStack.Screen
+        name="ScanInvitationScreen"
+        options={{ title: t("screens.home_stack.scan_invitation.title") as string }}
+        component={ScanInvitationScreen}
       />
       <HomeStack.Screen
         name="QrScannerScreen"

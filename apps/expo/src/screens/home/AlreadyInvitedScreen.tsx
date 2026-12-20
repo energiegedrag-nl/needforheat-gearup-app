@@ -1,5 +1,5 @@
 import { useNavigation, NavigationProp } from "@react-navigation/native";
-import { makeStyles, Button, Text } from "@rneui/themed";
+import { makeStyles, Button, Text, useTheme } from "@rneui/themed";
 import { useTranslation } from "react-i18next";
 
 import Box from "@/components/elements/Box";
@@ -8,10 +8,11 @@ import { HomeStackParamList } from "@/types/navigation";
 export default function AlreadyInvitedScreen() {
   const { t } = useTranslation();
   const styles = useStyles();
+  const { theme } = useTheme();
   const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
 
-  function onPressGoBack() {
-    navigation.goBack();
+  function onPressScan() {
+    navigation.navigate("ScanInvitationScreen");
   }
 
   return (
@@ -20,7 +21,12 @@ export default function AlreadyInvitedScreen() {
         <Text style={styles.title}>{t("screens.home_stack.already_invited.expanded_title")}</Text>
         <Text style={styles.description}>{t("screens.home_stack.already_invited.description")}</Text>
       </Box>
-      <Button fullWidth title={t("common.go_back") as string} onPress={onPressGoBack} />
+      <Button
+        fullWidth
+        title={t("screens.home_stack.already_invited.scan_button") as string}
+        icon={{ name: "qr-code-outline", type: "ionicon", color: theme.colors.onPrimary }}
+        onPress={onPressScan}
+      />
     </Box>
   );
 }

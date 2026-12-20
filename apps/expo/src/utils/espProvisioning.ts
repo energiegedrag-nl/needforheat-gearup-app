@@ -20,13 +20,16 @@ export { isWifiCredentialError } from "@/lib/provisioning/provisionError";
 
 /*
  * Thin wrapper around @orbital-systems/react-native-esp-idf-provisioning (MIT, maintained).
- * NeedForHeat devices provision over BLE with security 1 and a proof of possession
- * (the "pop" from the QR code), see needforheat-generic-firmware.
+ * NeedForHeat devices provision over BLE with a proof of possession (the "pop" from the QR code), see
+ * needforheat-generic-firmware. Newer firmware uses security 2 (SRP6a + AES-GCM), older firmware security 1. The
+ * native libraries ask the device which one it uses, so this app works with both; security 2 also needs a user name.
  * The library works with ESPDevice objects; the app keeps working with BleDeviceType and
  * WifiEntry, so the screens and hooks did not have to change shape.
  */
 const TRANSPORT = ESPTransport.ble;
-const SECURITY = ESPSecurity.secure;
+const SECURITY = ESPSecurity.secure2;
+/** Same as PROV_SECURITY2_USERNAME in needforheat-generic-firmware; not a secret. */
+const SECURITY2_USERNAME = "nfh";
 
 let connectedDevice: ESPDevice | null = null;
 /** The last device connected to, to connect again when a request fails (see scanWifiList). */
@@ -64,7 +67,7 @@ export async function connectBleDevice(deviceName: string, proofOfPossession: st
     resetSession(deviceName);
     const device = new ESPDevice({ name: deviceName, transport: TRANSPORT, security: SECURITY });
     try {
-      await device.connect(proofOfPossession);
+      await device.connect(proofOfPossession, null, SECURITY2_USERNAME);
       connectedDevice = device;
       lastConnection = { deviceName, proofOfPossession };
       return;

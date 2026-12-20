@@ -5,6 +5,11 @@ import { invitationTokenFrom } from "./invitationToken";
 const TOKEN = "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOjF9.c2lnbmF0dXJl_-";
 
 describe("invitationTokenFrom", () => {
+  it("reads a short code just the same", () => {
+    expect(invitationTokenFrom("https://energiegedrag.nl/nfh/activate?prod_token=K7MQ4XRT9WDH2CJP")).toBe("K7MQ4XRT9WDH2CJP");
+    expect(invitationTokenFrom("prod_token=K7MQ4XRT9WDH2CJP")).toBe("K7MQ4XRT9WDH2CJP");
+  });
+
   it("reads the token from the invitation link", () => {
     expect(invitationTokenFrom(`https://energiegedrag.nl/nfh/activate?prod_token=${TOKEN}`)).toBe(TOKEN);
     expect(invitationTokenFrom(`https://energiegedrag.nl/nfh/activate?test_token=${TOKEN}`)).toBe(TOKEN);

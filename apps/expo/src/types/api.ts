@@ -100,6 +100,11 @@ export const activateAccountSchema = z.object({
   authorization_token: z.string(),
 });
 
+export const invitationSchema = z.object({
+  account_id: z.number(),
+  state: z.enum(["open", "used", "expired"]),
+});
+
 export type ActivateAccountResponse = z.infer<typeof activateAccountSchema>;
 
 export const cloudFeedType = z.object({

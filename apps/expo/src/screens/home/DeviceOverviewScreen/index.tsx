@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
+import AccessLostCard from "./AccessLostCard";
 import DataSourceList from "./_datasourcelist";
 import CircleMenu from "./circleMenu";
 
@@ -11,11 +12,18 @@ import StatusIndicator from "@/components/common/StatusIndicator";
 import DataSourceExplanationSheet from "@/components/common/bottomSheets/DataSourceExplanationSheet";
 import Box from "@/components/elements/Box";
 import Screen from "@/components/elements/Screen";
+import useDevices from "@/hooks/device/useDevices";
+import useUser from "@/hooks/user/useUser";
+import { isAccessLost } from "@/lib/invitation/activationProblem";
 import { UserContext } from "@/providers/UserProvider";
 import { DataSourceListType } from "@/types/api";
 
 export default function DeviceOverviewScreen() {
   const { user, isLoading } = useContext(UserContext);
+  // The devices are asked for every minute, so they often notice it before the account does.
+  const { accessLost: accountRefused } = useUser();
+  const { error: devicesError } = useDevices();
+  const accessLost = accountRefused || isAccessLost(devicesError);
   const [refreshDeviceList, setRefreshDeviceList] = useState(false);
   const refExplanationSheet = useRef<BottomSheetModalMethods>(null);
 
@@ -52,6 +60,7 @@ export default function DeviceOverviewScreen() {
           <StatusIndicator isLoading />
         ) : (
           <>
+            {accessLost && <AccessLostCard />}
             <View style={{ flex: 1 }}>
               <View style={{ flex: 1, justifyContent: "flex-start" }}>
                 <DataSourceList

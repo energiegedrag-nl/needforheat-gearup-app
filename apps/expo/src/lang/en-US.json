@@ -167,6 +167,10 @@
         "description": "On your phone, tap the activation link in your invitation email. Or scan the QR code on your invitation, for example the letter or the email on another screen. This also works if you have just installed the app: the link opens the app and activates your account.",
         "scan_button": "Scan invitation"
       },
+      "access_lost": {
+        "title": "This phone no longer has access",
+        "message": "Your account is now used on another phone, or the access of this phone has expired or was ended. That is why you see no new measurements here. Your measuring devices are not affected.\n\nAsk the help desk for a new invitation and scan it here."
+      },
       "scan_invitation": {
         "title": "Scan invitation",
         "expanded_title": "Scan the QR code on your invitation",
@@ -630,6 +634,7 @@
         "title": "Account activation error",
         "invalid": "The activation link is invalid.",
         "used": "This invitation has been used before, on another phone or before the app was installed again. Please contact the researcher.",
+        "expired": "This invitation has expired. Please ask the researcher for a new one.",
         "unreachable": "The server cannot be reached. Check your internet connection, then open or scan the invitation again."
       },
       "switch_account": {

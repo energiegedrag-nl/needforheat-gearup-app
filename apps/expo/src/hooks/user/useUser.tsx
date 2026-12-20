@@ -4,10 +4,11 @@ import LZString from "lz-string";
 import { useEffect, useState } from "react";
 
 import { fetchUser } from "@/api/user";
+import { isAccessLost } from "@/lib/invitation/activationProblem";
 import { AccountResponse } from "@/types/api";
 
 export default function useUser() {
-  const { data: user, isFetching, refetch } = useQuery({ queryKey: ["user"], queryFn: () => fetchUser(), retry: 0 });
+  const { data: user, error, isFetching, refetch } = useQuery({ queryKey: ["user"], queryFn: () => fetchUser(), retry: 0 });
 
   const storeUserData = async (userData: AccountResponse) => {
     try {
@@ -65,6 +66,8 @@ export default function useUser() {
     // Only "loading" when there is nothing to show yet; with known data the screen stays and shows a refresh.
     isLoading: isFetching && !user && !storedUser,
     isRefreshing: isFetching,
+    // The known data stays on screen, but nothing new comes in until the participant uses a new invitation.
+    accessLost: isAccessLost(error),
     refetch,
   };
 }

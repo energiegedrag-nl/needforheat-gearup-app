@@ -7,8 +7,7 @@
  * - A negative exponent is a number of its own after the factor: `W_K_1` -> W/K, `m_s_2` -> m/s²;
  *   several factors in the denominator go between brackets with a middle dot:
  *   `dm3_s_1_m_2` -> dm³/(s·m²).
- * - `degC` -> °C; exponent 0 (`__0`, `__W0`) is dimensionless; `__0` is shown as a percentage,
- *   except a version number (see displaySuffix).
+ * - `degC` -> °C; exponent 0 (`__0`, `__W0`) is dimensionless; `__0` is shown as a percentage.
  * - `cat`, `str` and `tmz` are text, `bool` yes/no.
  *
  * No imports: pure functions, shared with the axes of the graphs.
@@ -39,14 +38,6 @@ export function splitPropertyName(property: string): { name: string; suffix: str
   const at = property.lastIndexOf("__");
   if (at <= 0) return { name: property, suffix: "" };
   return { name: property.slice(0, at), suffix: property.slice(at + 2) };
-}
-
-/**
- * The suffix to show a value of this property with. A version number has no unit, so its name ends in `__0` like a
- * fraction does, but it is no percentage: DSMR 5.0 was shown as "500%". Shown as uploaded, also in Dutch ("5.0").
- */
-export function displaySuffix(property: string): string {
-  return /_version__0$/.test(property) ? "str" : splitPropertyName(property).suffix;
 }
 
 /** The unit of a physiquant suffix: its kind and the symbol a person reads. */

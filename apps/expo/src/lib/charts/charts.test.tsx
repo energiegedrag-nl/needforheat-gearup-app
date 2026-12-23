@@ -43,6 +43,7 @@ describe("chart kind from the property name", () => {
     expect(isCharted("measurement_interval__s")).toBe(false);
     expect(isCharted("booted_fw")).toBe(false);
     expect(isCharted("dsmr_version__0")).toBe(false);
+    expect(isCharted("dsmr_version__cat")).toBe(false);
     expect(isCharted("e_meter_time__str")).toBe(false);
     expect(isCharted("battery_remaining__h")).toBe(true);
   });

@@ -586,6 +586,7 @@
       "rel_humidity__0": "Relatieve luchtvochtigheid",
       "onboarded__p": "Aantal personen geregistreerd",
       "dsmr_version__0": "DSMR Versie",
+      "dsmr_version__cat": "DSMR Versie",
       "meter_code__str": "Metercode",
       "e_meter_time__str": "Tijd volgens de meter (elektriciteit)",
       "g_meter_time__str": "Tijd volgens de meter (gas)",

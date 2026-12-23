@@ -26,7 +26,7 @@ import {
   retryWaits,
 } from "@/lib/schedule";
 import { screenRows, TAU } from "@/lib/units/rows";
-import { displaySuffix, formatValue, splitPropertyName } from "@/lib/units/units";
+import { formatValue, splitPropertyName } from "@/lib/units/units";
 import { HomeStackParamList } from "@/types/navigation";
 import { readableDateTime, toLocalDateTime } from "@/utils/tools";
 
@@ -161,14 +161,14 @@ export default function UploadedDataScreen({ navigation, route }: UploadedDataSc
           </Text>
         ) : (
           rows.map(m => {
-            const { name: propertyName } = splitPropertyName(m.property.name);
+            const { name: propertyName, suffix } = splitPropertyName(m.property.name);
             return (
               <View key={m.property.name} style={style.row} testID="uploaded-property">
                 <Text style={style.name}>
                   {labels?.[m.property.name] ??
                     (FALLBACK_LABELS[m.property.name] ? t(FALLBACK_LABELS[m.property.name]) : propertyName)}
                 </Text>
-                <Text style={style.value}>{formatValue(m.value, displaySuffix(m.property.name), locale, words)}</Text>
+                <Text style={style.value}>{formatValue(m.value, suffix, locale, words)}</Text>
               </View>
             );
           })

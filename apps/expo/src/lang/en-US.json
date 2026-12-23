@@ -267,6 +267,7 @@
         "title": "QR code scanner",
         "errors": {
           "no_permission": "No camera permission",
+          "switched_off": "The module is still switched off. Briefly press the button on the side. Then scan the new QR code on the screen.",
           "invalid_qr": "The QR code is not a valid QR code for a measurement device.",
           "mismatched_device_name": "You are scanning the wrong device. Please scan again with the right one.",
           "unknown_error": "An error occurred while scanning the QR code.",

@@ -80,6 +80,15 @@ export function parseProvisioningQr(data: string): SensorQrCode | null {
 }
 
 /**
+ * Whether this is the QR code on the screen of a device that is switched off and not paired yet: a link to its manual
+ * and the app, https://energiegedrag.nl/NFH/<hash of the device type>, not the pairing code (generic firmware
+ * v5.0.0-rc.7+). The pairing code appears once the device is on.
+ */
+export function isSwitchedOffQr(data: string): boolean {
+  return /^https:\/\/energiegedrag\.nl\/NFH\/[0-9A-F]{4}\/?$/i.test(data.trim());
+}
+
+/**
  * Whether a scanned device name is the same device as the one the app knows. The name is <hash>-<MAC end>: the
  * hash comes from the device type name, so it changed with the twomes-… → nfh-… rename of 4-12-2026 (FE2E-979798
  * became 776B-979798). The MAC end identifies the device; the server still checks the type when activating.

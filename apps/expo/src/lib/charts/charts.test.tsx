@@ -439,7 +439,7 @@ describe("layout", () => {
 
   it("moves bars up and down with the value window, and marks the zero line once it leaves the bottom", () => {
     const view = periodAt("24h", NOW, ZONE);
-    const readings = [];
+    const readings: { time: number; value: number }[] = [];
     for (let t = view.start; t < NOW; t += 600_000) readings.push({ time: t, value: 100 + (t - view.start) / 3600_000 });
     const draw = (yView?: { min: number; max: number }) =>
       layoutChart({ ...base, kind: "bars", unit: "kWh", yView, series: [{ key: "u", label: "Verbruik", readings }] });

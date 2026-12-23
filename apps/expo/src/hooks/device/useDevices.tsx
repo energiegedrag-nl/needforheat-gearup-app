@@ -30,6 +30,7 @@ export function onNewUploads(client: QueryClient, devices: { name: string; lates
         key[0] === "measurementsSchema" && (key[1] === device.name || (key[1] === "chart" && key[3] === device.name)),
     });
     client.invalidateQueries({ queryKey: ["device-battery", device.name] });
+    client.invalidateQueries({ queryKey: ["properties", device.name] }); // it may have measured something new
   }
 }
 

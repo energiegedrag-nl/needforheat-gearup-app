@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { formatNumber, formatValue, parseUnit, splitPropertyName } from "./units";
+import { displaySuffix, formatNumber, formatValue, parseUnit, splitPropertyName } from "./units";
 
 const symbol = (suffix: string) => parseUnit(suffix).symbol;
 
@@ -39,6 +39,12 @@ describe("units of property names", () => {
 });
 
 describe("uploaded values as a person reads them", () => {
+  it("shows a version number as uploaded, not as a percentage", () => {
+    expect(formatValue("5.0", displaySuffix("dsmr_version__0"), "nl-NL")).toBe("5.0");
+    expect(formatValue("0.03", displaySuffix("battery_soc__0"), "nl-NL")).toBe("3%");
+    expect(formatValue("4.94", displaySuffix("p1_meter__V"), "nl-NL")).toBe("4,94 V");
+  });
+
   it("uses the local style and keeps the uploaded digits", () => {
     expect(formatValue("155", "W_K_1", "nl-NL")).toBe("155 W/K");
     expect(formatValue("15000", "Wh_K_1", "nl-NL")).toBe("15.000 Wh/K");

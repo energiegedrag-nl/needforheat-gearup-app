@@ -208,7 +208,15 @@ export function meterBars(readings: Reading[], size: BucketSize, zone: string, f
     if (i >= readings.length || readings[i].time >= bucket.end) continue;
     const first = readings[i];
     let last = first;
-    while (i < readings.length && readings[i].time < bucket.end) last = readings[i++];
+    while (i < readings.length && readings[i].time < bucket.end) {
+      const next = readings[i++];
+      // A gap within the bar does not change its use, only how sure it is.
+      if (next.value >= last.value && isGap(last.time, next.time, usual, size, zone)) {
+        bucket.gapMs += next.time - last.time;
+        bucket.gap = { start: last.time, end: next.gapEnd ?? next.time };
+      }
+      last = next;
+    }
     let base = previous ?? first;
     if (previous && isGap(previous.time, first.time, usual, size, zone)) {
       spread(previous, first);

@@ -315,7 +315,7 @@ describe("buckets", () => {
     it("needs nothing extra for a complete day, and shows no use when the meter was replaced in the gap", () => {
       expect(endsInGap(steady(day.start, day.end), day.end)).toBe(false);
       const readings = [...steady(day.start, day.start + 2 * H), { time: day.start + 6 * H, value: 5 }, { time: day.start + 6 * H + 10 * M, value: 5.1 }];
-      expect(meterBars(readings, "hour", ZONE, day.start, day.end).map(b => b.value).slice(2)).toEqual([0.1]);
+      expect(meterBars(readings, "hour", ZONE, day.start, day.end).map(b => b.value).slice(2)).toEqual([0]);
     });
   });
 

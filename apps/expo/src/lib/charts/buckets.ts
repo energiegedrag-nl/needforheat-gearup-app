@@ -13,9 +13,9 @@ export type BucketSize = "raw" | "5m" | "15m" | "hour" | "day" | "week" | "month
 /**
  * A reading: one measurement, or a bucket the server aggregated already (its mean as `value`, with the lowest
  * and highest value, the number of measurements and the time of its last measurement as `last`; its `time` is
- * the start of the bucket).
+ * the start of the bucket). `gapEnd`: an interpolated value within a gap, which lasted until then.
  */
-export type Reading<T = number> = { time: number; value: T; min?: number; max?: number; n?: number; last?: number };
+export type Reading<T = number> = { time: number; value: T; min?: number; max?: number; n?: number; last?: number; gapEnd?: number };
 
 export const BUCKET_SIZES: BucketSize[] = ["raw", "5m", "15m", "hour", "day", "week", "month"];
 
@@ -26,8 +26,8 @@ export const coarser = (a: BucketSize, b?: BucketSize): BucketSize =>
 /** A point of a line: the mean of a bucket with its spread, or one reading (min = max = mean, n = 1). */
 export type LinePoint = { start: number; end: number; time: number; mean: number; min: number; max: number; n: number };
 
-/** A bar: the change of a meter over [start, end). */
-export type Bar = { start: number; end: number; value: number };
+/** A bar: the change of a meter over [start, end). `gap`: mostly a mean over this stretch without readings. */
+export type Bar = { start: number; end: number; value: number; gap?: { start: number; end: number } };
 
 /** A band of a timeline: one value from start to end. */
 export type Band = { start: number; end: number; value: string };
@@ -164,34 +164,99 @@ export function splitAtGaps(points: LinePoint[], interval: number | undefined): 
 
 const round = (x: number) => Math.round(x * 1e6) / 1e6;
 
+/** Whether readings are missing between two readings of a meter: much longer than usual, or a whole bucket without one. */
+function isGap(from: number, to: number, usual: number | undefined, size: BucketSize, zone: string): boolean {
+  if (usual !== undefined && to - from > 3 * usual) return true;
+  return size !== "raw" && bucketEnd(bucketStart(from, size, zone), size, zone) < bucketStart(to, size, zone);
+}
+
 /**
  * Bars of a meter: per bucket the last reading minus the last reading before the bucket (Home Assistant's
  * "change"). The first bucket without an earlier reading counts from its own first reading. A meter that goes
- * back (replaced or reset) counts as no use. Buckets without readings get no bar; their use shows in the next
- * bucket with a reading. Readings must be sorted by time; bars are made from `from` to `to`.
+ * back (replaced or reset) counts as no use. Readings must be sorted by time; bars are made from `from` to `to`.
+ *
+ * Where readings are missing the meter still tells how much was used, not when: that use is spread evenly over the
+ * gap, and only its share within [from, to) counts. Put in the first bar after the gap it looked like a peak. A bar
+ * that is for more than half such a mean says so (`gap`). After the last reading there are no bars.
  */
 export function meterBars(readings: Reading[], size: BucketSize, zone: string, from: number, to: number): Bar[] {
-  const bars: Bar[] = [];
-  let i = 0;
-  let previous: number | undefined;
-  while (i < readings.length && readings[i].time < from) previous = readings[i++].value;
-
+  const usual = typicalInterval(readings);
+  const buckets: { start: number; end: number; value?: number; gapMs: number; gap?: Bar["gap"] }[] = [];
   for (let start = bucketStart(from, size, zone); start < to; ) {
     const end = bucketEnd(start, size, zone);
-    let last: number | undefined;
-    let first: number | undefined;
-    while (i < readings.length && readings[i].time < end) {
-      first ??= readings[i].value;
-      last = readings[i++].value;
-    }
-    if (last !== undefined) {
-      const base = previous ?? first!;
-      bars.push({ start, end, value: Math.max(0, round(last - base)) });
-      previous = last;
-    }
+    buckets.push({ start, end, gapMs: 0 });
     start = end;
   }
-  return bars;
+
+  /** The use between two readings with a gap between them, over the buckets it covers. */
+  const spread = (a: Reading, b: Reading) => {
+    if (b.value < a.value) return;
+    const gap = { start: a.time, end: b.gapEnd ?? b.time };
+    for (const bucket of buckets) {
+      const covered = Math.min(bucket.end, b.time) - Math.max(bucket.start, a.time, from);
+      if (covered <= 0) continue;
+      bucket.value = (bucket.value ?? 0) + ((b.value - a.value) * covered) / (b.time - a.time);
+      bucket.gapMs += covered;
+      bucket.gap = gap;
+    }
+  };
+
+  let i = 0;
+  let previous: Reading | undefined;
+  while (i < readings.length && readings[i].time < from) previous = readings[i++];
+  for (const bucket of buckets) {
+    if (i >= readings.length || readings[i].time >= bucket.end) continue;
+    const first = readings[i];
+    let last = first;
+    while (i < readings.length && readings[i].time < bucket.end) {
+      const next = readings[i++];
+      // A gap within the bar does not change its use, only how sure it is.
+      if (next.value >= last.value && isGap(last.time, next.time, usual, size, zone)) {
+        bucket.gapMs += next.time - last.time;
+        bucket.gap = { start: last.time, end: next.gapEnd ?? next.time };
+      }
+      last = next;
+    }
+    let base = previous ?? first;
+    if (previous && isGap(previous.time, first.time, usual, size, zone)) {
+      spread(previous, first);
+      if (first.value >= previous.value) base = first;
+    }
+    bucket.value = (bucket.value ?? 0) + Math.max(0, last.value - base.value);
+    previous = last;
+  }
+  // A view that ends within a gap: the reading after it is known, the bars up to the end of the view too.
+  if (previous && i < readings.length && isGap(previous.time, readings[i].time, usual, size, zone)) spread(previous, readings[i]);
+
+  return buckets
+    .filter(b => b.value !== undefined)
+    .map(b => ({
+      start: b.start,
+      end: b.end,
+      value: round(b.value as number),
+      ...(b.gapMs > (b.end - b.start) / 2 && { gap: b.gap }),
+    }));
+}
+
+/**
+ * The readings of a meter over a period, completed with the nearest readings outside it (`before`, `after`; undefined
+ * when there are none) when the period starts or ends in a gap. At the end the value is interpolated, so the use after
+ * the period does not count in it.
+ */
+export function completeMeter(readings: Reading[], before: Reading | undefined, after: Reading | undefined, end: number): Reading[] {
+  const all = before && (!readings.length || before.time < readings[0].time) ? [before, ...readings] : readings;
+  const last = all[all.length - 1];
+  const at = end - 1;
+  if (!after || !last || last.time >= at || after.time <= at || after.value < last.value) return all;
+  const value = last.value + ((after.value - last.value) * (at - last.time)) / (after.time - last.time);
+  return [...all, { time: at, value, gapEnd: after.time }];
+}
+
+/** Whether a meter's period ends in a gap, so the reading after it is needed (see completeMeter). */
+export function endsInGap(readings: Reading[], end: number): boolean {
+  const last = readings[readings.length - 1];
+  if (!last) return true;
+  return end - last.time > Math.max(HOUR, 3 * (typicalInterval(readings) ?? 0));
 }
 
 /**

@@ -98,7 +98,7 @@ export type ChartInput = {
   /** Numbers in the local style. */
   formatNumber: (value: number, decimals: number) => string;
   /** Texts in the language of the app. */
-  words: { pending: string; total: string; net?: string; previous?: string; noData: string; states?: Record<string, string> };
+  words: { pending: string; total: string; net?: string; previous?: string; gap?: string; noData: string; states?: Record<string, string> };
 };
 
 export type ChartModel = {
@@ -363,7 +363,9 @@ function layoutBars(input: ChartInput): ChartModel {
             const bottom = y(-(base + value));
             shape = barShape(slot.left, top, slot.width, Math.max(1, bottom - top), color, isEnd, true);
           }
-          prims.push(slot.prev ? { ...shape, opacity: 0.35 } as Prim : shape);
+          // Paler too when it is a mean over a stretch without readings.
+          const estimated = !!members[i].find(b => b.start === start)?.gap;
+          prims.push(slot.prev || estimated ? ({ ...shape, opacity: slot.prev ? 0.35 : 0.5 } as Prim) : shape);
           base += value;
         });
       }
@@ -549,6 +551,12 @@ function barTooltip(input: ChartInput, frame: Frame, members: Bar[][], bucket: B
     const net = earlier.reduce((sum, p) => sum + (input.series[p.i].below ? -1 : 1) * (p.bar?.value ?? 0), 0);
     texts.push(`${input.words.previous}: ${fmt(net)}`);
     colors.push("");
+  }
+  const gap = parts.find(p => p.bar?.gap)?.bar?.gap;
+  if (gap && input.words.gap) {
+    const at = (t: number) => DateTime.fromMillis(t, { zone: input.zone }).setLocale(input.locale).toFormat("d MMM HH:mm");
+    texts.push(input.words.gap, `${at(gap.start)} – ${at(gap.end)}`);
+    colors.push("", "");
   }
   const x0 = frame.x(start);
   prims.push({ t: "rect", x: x0, y: frame.plot.y, w: frame.x(end) - x0, h: frame.plot.h, fill: input.theme.text, opacity: 0.06, clip: true });

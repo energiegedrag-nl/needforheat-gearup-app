@@ -73,13 +73,6 @@ describe("twoFingerWindow", () => {
     expect(inside.y1 - inside.y0).toBeCloseTo(0.4);
   });
 
-  it("keeps the zero line of bars in its place", () => {
-    const bars = { ...limits, reach: { min: -5, max: 10 }, values: "zero" as const };
-    const w = twoFingerWindow({ ...full, y0: -5, y1: 10 }, at(190, 120, 0, 60), at(190, 170, 0, 120), bars);
-    expect([w.y0, w.y1]).toEqual([-2.5, 5]);
-    expect(Math.abs(twoFingerWindow({ ...full, y0: 0, y1: 10 }, at(190, 99, 0, 60), at(190, 9, 0, 90), bars).y0)).toBe(0);
-  });
-
   it("leaves the rows of a timeline alone", () => {
     const rows = { ...limits, values: "fixed" as const };
     const w = twoFingerWindow({ ...full, y0: 0, y1: 1 }, at(190, 120, 60, 60), at(190, 170, 120, 120), rows);

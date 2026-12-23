@@ -162,7 +162,7 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
     period: { start: period.start, end: period.end },
     minSpan,
     reach: { min: reach.current?.min ?? yDomain.min, max: reach.current?.max ?? yDomain.max },
-    values: kind === "line" ? "free" : kind === "bars" ? "zero" : "fixed",
+    values: kind === "timeline" ? "fixed" : "free",
   };
 
   const clampView = (s: number, e: number) => {

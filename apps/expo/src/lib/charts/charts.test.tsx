@@ -389,6 +389,20 @@ describe("layout", () => {
     expect(texts).toContain("Netto: 1,8 kWh");
   });
 
+  it("moves bars up and down with the value window, and marks the zero line once it leaves the bottom", () => {
+    const view = periodAt("24h", NOW, ZONE);
+    const readings: { time: number; value: number }[] = [];
+    for (let t = view.start; t < NOW; t += 600_000) readings.push({ time: t, value: 100 + (t - view.start) / 3600_000 });
+    const draw = (yView?: { min: number; max: number }) =>
+      layoutChart({ ...base, kind: "bars", unit: "kWh", yView, series: [{ key: "u", label: "Verbruik", readings }] });
+    const zeroLines = (m: ReturnType<typeof draw>) =>
+      m.prims.filter(p => p.t === "line" && p.stroke === base.theme.textMuted && p.y1 === p.y2 && p.clip);
+    expect(zeroLines(draw())).toHaveLength(0);
+    const moved = draw({ min: -1, max: 1 });
+    expect(moved.yDomain).toEqual({ min: -1, max: 1 });
+    expect(zeroLines(moved)).toHaveLength(1);
+  });
+
   it("leaves out a hidden series but keeps the colours of the others", () => {
     const view = periodAt("24h", NOW, ZONE);
     const a = [];

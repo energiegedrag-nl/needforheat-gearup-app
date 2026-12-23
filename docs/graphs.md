@@ -16,7 +16,7 @@ Researchers have the Cockpit; the app shows what helps a participant understand 
 
 ## Chart kinds
 
-The chart follows from the property name ([physiquant__unit](https://github.com/energietransitie/physiquant__unit)), so a new property of a new device type gets a sensible chart without a change to the app (`src/lib/charts/kinds.ts`):
+The chart follows from the property name ([physiquant__unit](https://github.com/henriterhofte/physiquant__unit)), so a new property of a new device type gets a sensible chart without a change to the app (`src/lib/charts/kinds.ts`):
 
 | Data | Example | Chart | HA counterpart |
 |---|---|---|---|

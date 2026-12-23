@@ -17,10 +17,10 @@ export type TwoFingerLimits = {
   /** The values the data reach: the value window stays around them. */
   reach: { min: number; max: number };
   /**
-   * What the value axis allows: `free` (lines), `zero` (bars: the zero line keeps its place, as a bar's length is
-   * its value) or `fixed` (timelines have no value axis).
+   * Whether the fingers zoom and move the values too: `free` for every chart with a value axis (lines and bars),
+   * `fixed` for timelines, which have none.
    */
-  values: "free" | "zero" | "fixed";
+  values: "free" | "fixed";
 };
 
 /**
@@ -63,18 +63,13 @@ export function twoFingerWindow(win: Win, from: Fingers, to: Fingers, limits: Tw
   const full = reach.max - reach.min || range;
   const ratio = spreadRatio(from.by - from.ay, to.by - to.ay);
   const nextRange = clamp(range / ratio, full / MAX_IN, full * MAX_OUT);
-  if (values === "zero") {
-    const k = nextRange / range;
-    return { ...next, y0: win.y0 * k, y1: win.y1 * k };
-  }
-
   const fromY = (from.ay + from.by) / 2;
   const drift = (to.ay + to.by) / 2 - fromY;
   const shift = Math.sign(drift) * Math.max(0, Math.abs(drift) - VALUE_SLOP);
   if (shift === 0 && ratio === 1) return next;
   const value = win.y1 - ((fromY - plot.y) / plot.h) * range;
   const top = value + ((fromY + shift - plot.y) / plot.h) * nextRange;
-  // The middle of the chart stays among the data, so the line can always be found again.
+  // The middle of the chart stays among the data, so the data can always be found again.
   const middle = clamp(top - nextRange / 2, reach.min, reach.max);
   return { ...next, y0: middle - nextRange / 2, y1: middle + nextRange / 2 };
 }

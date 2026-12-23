@@ -10,7 +10,7 @@ Participants in a study are not data analysts. From the questions they ask and f
 2. **How warm (or stuffy, or humid) was it?** Today and the last 24 hours most of all: a line over the day, with the heating going on in the morning and off at night.
 3. **How much did I use?** Electricity and gas per hour, day or month, as bars, with the total of the period. Off-peak and peak are stacked in one bar.
 4. **Compare with before.** Yesterday against today, last week against this week: arrows to step back, and the same window for all charts of a source so they line up.
-5. **Look closer.** A spike in CO₂ or a cold night: zoom in and move with two fingers, in time and in value at once; tap for the exact value and time. The value axis follows the data until the fingers change it; bars keep their zero line in place. Double tap to see everything again.
+5. **Look closer.** A spike in CO₂ or a cold night: zoom in and move with two fingers, in time and in value at once; tap for the exact value and time. The value axis follows the data until the fingers change it, for lines and bars alike. Double tap to see everything again.
 
 Researchers have the Cockpit; the app shows what helps a participant understand and trust the measurements.
 
@@ -28,6 +28,10 @@ The chart follows from the property name ([physiquant__unit](https://github.com/
 | Settings, diagnostics | `upload_interval__s`, `booted_fw`, `dsmr_version__0` | Not shown | (HA hides diagnostic entities from the default history) |
 
 The unit on the value axis comes from the same suffix (`src/lib/units/units.ts`): °C, ppm, kWh, m³, %.
+
+### Missing readings of a meter
+
+A meter keeps counting while its readings are missing, so the use in the gap is known, but not when it was used. The app spreads it evenly over the gap, in paler bars; tapping one says from when to when there were no measurements. All of it in the first bar after the gap looked like a peak that never was. A gap is a stretch of more than three times the usual interval, or a whole bar without a reading. When a period starts or ends in a gap, the app also fetches the nearest reading before or after it (up to a year away), so only the share within the period counts in its total. Readings that arrive late from a device's buffer replace the estimate.
 
 ### Several series in one chart
 

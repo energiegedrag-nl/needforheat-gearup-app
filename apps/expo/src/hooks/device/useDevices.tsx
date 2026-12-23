@@ -16,7 +16,7 @@ export const LIVE_DEVICES_POLL_MS = 60_000;
 const seenUploads = new Map<string, number>();
 
 /**
- * A device uploaded since we last looked: what was fetched of its measurements and battery is out of date. Marked
+ * A device uploaded since we last looked: what was fetched of its measurements, battery and intervals is out of date. Marked
  * stale, so screens in view fetch again now and other screens when they come into view.
  */
 export function onNewUploads(client: QueryClient, devices: { name: string; latest_upload?: number | null }[]) {
@@ -31,6 +31,7 @@ export function onNewUploads(client: QueryClient, devices: { name: string; lates
     });
     client.invalidateQueries({ queryKey: ["device-battery", device.name] });
     client.invalidateQueries({ queryKey: ["properties", device.name] }); // it may have measured something new
+    client.invalidateQueries({ queryKey: ["device-intervals", device.name] }); // it uploads more often with power
   }
 }
 

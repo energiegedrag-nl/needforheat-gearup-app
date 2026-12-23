@@ -45,6 +45,7 @@
       },
       "chart": {
         "pending": "nog niet ontvangen",
+        "gap": "Geen metingen, gemiddelde getoond:",
         "total": "Totaal",
         "total_period": "totaal in deze periode",
         "reset_zoom": "Zoom terug",

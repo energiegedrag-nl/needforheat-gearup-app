@@ -29,6 +29,10 @@ The chart follows from the property name ([physiquant__unit](https://github.com/
 
 The unit on the value axis comes from the same suffix (`src/lib/units/units.ts`): °C, ppm, kWh, m³, %.
 
+### Missing readings of a meter
+
+A meter keeps counting while its readings are missing, so the use in the gap is known, but not when it was used. The app spreads it evenly over the gap, in paler bars; tapping one says from when to when there were no measurements. All of it in the first bar after the gap looked like a peak that never was. A gap is a stretch of more than three times the usual interval, or a whole bar without a reading. When a period starts or ends in a gap, the app also fetches the nearest reading before or after it (up to a year away), so only the share within the period counts in its total. Readings that arrive late from a device's buffer replace the estimate.
+
 ### Several series in one chart
 
 As in HA's history graph, where entities with the same unit share a graph:

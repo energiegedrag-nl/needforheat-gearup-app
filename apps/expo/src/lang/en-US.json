@@ -45,6 +45,7 @@
       },
       "chart": {
         "pending": "not received yet",
+        "gap": "No measurements, mean shown:",
         "total": "Total",
         "total_period": "total in this period",
         "reset_zoom": "Zoom out",

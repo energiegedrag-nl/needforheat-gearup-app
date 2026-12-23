@@ -327,7 +327,8 @@ function layoutBars(input: ChartInput): ChartModel {
   const labels = ticks.ticks.map(v => input.formatNumber(anyBelow ? Math.abs(v) : v, ticks.decimals));
   const frame = axes(input, yDomain, prims, labels, ticks.ticks, centred);
   const { x, y } = frame;
-  if (anyBelow && yDomain.min < 0) {
+  // Also for a single meter, once the fingers have moved the zero line up from the bottom.
+  if (yDomain.min < 0) {
     prims.push({ t: "line", x1: frame.plot.x, y1: y(0), x2: frame.plot.x + frame.plot.w, y2: y(0), stroke: theme.textMuted, width: 1, clip: true });
   }
   pendingZone(input, frame, lastTime(input.series.filter(s => !s.previous)), prims);

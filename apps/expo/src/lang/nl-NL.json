@@ -352,9 +352,14 @@
               "title": "Fout",
               "message": "Kan geen verbinding maken met verborgen wifinetwerken"
             },
+            "wpa3_only": {
+              "title": "Alleen WPA3",
+              "message": "Dit netwerk gebruikt alleen WPA3. Modules met nieuwe firmware kunnen daar verbinding mee maken, oudere niet. Lukt het niet? Zet op de router WPA2/WPA3 (gemengd) aan, of gebruik een ander netwerk.",
+              "try_button": "Toch proberen"
+            },
             "invalid_wifi": {
               "title": "Fout",
-              "message": "Dit meetapparaat kan geen verbinding maken met WPA2 Enterprise of met netwerken die alleen WPA3 gebruiken. Zet op de router WPA2/WPA3 (gemengd) aan, of gebruik een ander netwerk."
+              "message": "Dit meetapparaat kan geen verbinding maken met dit type beveiliging, zoals WPA2 Enterprise. Gebruik een ander netwerk."
             }
           }
         }

@@ -45,6 +45,7 @@
       },
       "chart": {
         "pending": "nog niet ontvangen",
+        "gap": "Geen metingen, gemiddelde getoond:",
         "total": "Totaal",
         "total_period": "totaal in deze periode",
         "reset_zoom": "Zoom terug",
@@ -266,6 +267,7 @@
         "title": "QR-code scanner",
         "errors": {
           "no_permission": "Geen cameratoestemming",
+          "switched_off": "De module staat nog uit. Druk kort op de knop aan de zijkant. Scan daarna de nieuwe QR-code op het scherm.",
           "invalid_qr": "De QR-code is geen geldige QR-code voor een meetapparaat.",
           "mismatched_device_name": "Er is een verkeerd apparaat gescand. Probeer het opnieuw met het juiste apparaat.",
           "unknown_error": "Er is een fout opgetreden tijdens het scannen van de QR-code.",
@@ -586,7 +588,11 @@
       "rel_humidity__0": "Relatieve luchtvochtigheid",
       "onboarded__p": "Aantal personen geregistreerd",
       "dsmr_version__0": "DSMR Versie",
+      "dsmr_version__cat": "DSMR Versie",
       "meter_code__str": "Metercode",
+      "e_meter_time__str": "Tijd volgens de meter (elektriciteit)",
+      "g_meter_time__str": "Tijd volgens de meter (gas)",
+      "meter_clock_skew__s": "Afwijking van de meterklok (s)",
       "e_ret_cum__kWh": "Meterstand elektriciteit, teruglevering (kWh)",
       "e_use_cum__kWh": "Meterstand elektriciteit, levering (kWh)",
       "battery_remaining__h": "Batterij, resterende tijd (h)",

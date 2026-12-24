@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { chooseBucket, linePoints, meterBars, splitAtGaps, timelineBands, typicalInterval } from "./buckets";
+import { chooseBucket, completeMeter, endsInGap, linePoints, meterBars, splitAtGaps, timelineBands, typicalInterval } from "./buckets";
 import { catalogOf, chartTitles, mergeCatalogs } from "./catalog";
 import { chartFor, groupAcrossSources, groupProperties, isCharted } from "./kinds";
 import { serverAggregate, toReadings } from "./readings";
@@ -43,6 +43,8 @@ describe("chart kind from the property name", () => {
     expect(isCharted("measurement_interval__s")).toBe(false);
     expect(isCharted("booted_fw")).toBe(false);
     expect(isCharted("dsmr_version__0")).toBe(false);
+    expect(isCharted("dsmr_version__cat")).toBe(false);
+    expect(isCharted("e_meter_time__str")).toBe(false);
     expect(isCharted("battery_remaining__h")).toBe(true);
   });
 
@@ -273,6 +275,52 @@ describe("buckets", () => {
     expect(bars.map(b => b.value)).toEqual([0.4, 0.6, 0]);
   });
 
+  describe("a meter with missing readings", () => {
+    const day = periodAt("day", NOW, ZONE);
+    const M = 60_000;
+    // 0.6 kWh per hour, a reading every 10 minutes.
+    const steady = (from: number, to: number) => every10min(from, to, t => 100 + ((t - day.start) / H) * 0.6);
+    const total = (bars: { value: number }[]) => bars.reduce((sum, b) => sum + b.value, 0);
+
+    it("spreads the use over the gap instead of a peak after it", () => {
+      const readings = [...steady(day.start - H, day.start + 3 * H), ...steady(day.start + 7 * H, day.start + 9 * H)];
+      const bars = meterBars(readings, "hour", ZONE, day.start, day.start + 9 * H);
+      expect(bars).toHaveLength(9);
+      for (const b of bars) expect(b.value).toBeLessThan(0.75);
+      expect(bars.map(b => !!b.gap)).toEqual([false, false, false, true, true, true, true, false, false]);
+      const before = readings.filter(r => r.time < day.start).pop()!;
+      expect(total(bars)).toBeCloseTo(readings[readings.length - 1].value - before.value, 4);
+    });
+
+    it("leaves one missed reading alone", () => {
+      const readings = steady(day.start, day.start + 4 * H).filter((_, i) => i !== 8);
+      expect(meterBars(readings, "hour", ZONE, day.start, day.start + 4 * H).some(b => b.gap)).toBe(false);
+    });
+
+    it("counts only the share within the period when a gap runs over its start", () => {
+      const readings = completeMeter(steady(day.start + 6 * H, day.start + 8 * H), { time: day.start - 48 * H, value: 100 - 28.8 }, undefined, day.end);
+      const bars = meterBars(readings, "hour", ZONE, day.start, day.end);
+      expect(total(bars)).toBeCloseTo(0.6 * ((readings[readings.length - 1].time - day.start) / H), 3);
+      expect(bars[0].gap).toEqual({ start: day.start - 48 * H, end: day.start + 6 * H });
+    });
+
+    it("counts only the share within the period when a gap runs over its end", () => {
+      const received = steady(day.start - 10 * M, day.start + 6 * H);
+      expect(endsInGap(received, day.end)).toBe(true);
+      const after = { time: day.end + 24 * H, value: 100 + 0.6 * ((day.end + 24 * H - day.start) / H) };
+      const bars = meterBars(completeMeter(received, undefined, after, day.end), "day", ZONE, day.start, day.end);
+      expect(bars).toHaveLength(1);
+      expect(bars[0].value).toBeCloseTo(0.6 * ((day.end - day.start) / H) + 0.1, 2);
+      expect(bars[0].gap).toEqual({ start: received[received.length - 1].time, end: after.time });
+    });
+
+    it("needs nothing extra for a complete day, and shows no use when the meter was replaced in the gap", () => {
+      expect(endsInGap(steady(day.start, day.end), day.end)).toBe(false);
+      const readings = [...steady(day.start, day.start + 2 * H), { time: day.start + 6 * H, value: 5 }, { time: day.start + 6 * H + 10 * M, value: 5.1 }];
+      expect(meterBars(readings, "hour", ZONE, day.start, day.end).map(b => b.value).slice(2)).toEqual([0]);
+    });
+  });
+
   it("joins equal states into one band", () => {
     const t0 = Date.UTC(2026, 11, 12, 0);
     const bands = timelineBands(
@@ -387,6 +435,20 @@ describe("layout", () => {
     expect(texts.some(t => t.startsWith("-"))).toBe(false);
     expect(texts).toContain("Teruglevering: 0,6 kWh");
     expect(texts).toContain("Netto: 1,8 kWh");
+  });
+
+  it("moves bars up and down with the value window, and marks the zero line once it leaves the bottom", () => {
+    const view = periodAt("24h", NOW, ZONE);
+    const readings: { time: number; value: number }[] = [];
+    for (let t = view.start; t < NOW; t += 600_000) readings.push({ time: t, value: 100 + (t - view.start) / 3600_000 });
+    const draw = (yView?: { min: number; max: number }) =>
+      layoutChart({ ...base, kind: "bars", unit: "kWh", yView, series: [{ key: "u", label: "Verbruik", readings }] });
+    const zeroLines = (m: ReturnType<typeof draw>) =>
+      m.prims.filter(p => p.t === "line" && p.stroke === base.theme.textMuted && p.y1 === p.y2 && p.clip);
+    expect(zeroLines(draw())).toHaveLength(0);
+    const moved = draw({ min: -1, max: 1 });
+    expect(moved.yDomain).toEqual({ min: -1, max: 1 });
+    expect(zeroLines(moved)).toHaveLength(1);
   });
 
   it("leaves out a hidden series but keeps the colours of the others", () => {

@@ -45,6 +45,7 @@
       },
       "chart": {
         "pending": "not received yet",
+        "gap": "No measurements, mean shown:",
         "total": "Total",
         "total_period": "total in this period",
         "reset_zoom": "Zoom out",
@@ -266,6 +267,7 @@
         "title": "QR code scanner",
         "errors": {
           "no_permission": "No camera permission",
+          "switched_off": "The module is still switched off. Briefly press the button on the side. Then scan the new QR code on the screen.",
           "invalid_qr": "The QR code is not a valid QR code for a measurement device.",
           "mismatched_device_name": "You are scanning the wrong device. Please scan again with the right one.",
           "unknown_error": "An error occurred while scanning the QR code.",
@@ -585,7 +587,11 @@
       "rel_humidity__0": "Relative humidity",
       "onboarded__p": "Occupants registered (p)",
       "dsmr_version__0": "DSMR version",
+      "dsmr_version__cat": "DSMR version",
       "meter_code__str": "Meter code",
+      "e_meter_time__str": "Time according to the meter (electricity)",
+      "g_meter_time__str": "Time according to the meter (gas)",
+      "meter_clock_skew__s": "Meter clock offset (s)",
       "e_ret_cum__kWh": "Electricity meter, return (kWh)",
       "e_use_cum__kWh": "Electricity meter, use (kWh)",
       "battery_remaining__h": "Battery, time remaining (h)",

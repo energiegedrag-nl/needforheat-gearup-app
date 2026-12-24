@@ -93,6 +93,7 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
               total: t("screens.measurements.chart.total"),
               net: String(t("screens.measurements.chart.net")),
               previous: String(t("screens.measurements.chart.previous_period")),
+              gap: String(t("screens.measurements.chart.gap")),
               noData: t("screens.measurements.graph.no_data"),
               states: { true: t("common.yes"), false: t("common.no"), "1": t("common.yes"), "0": t("common.no") },
             },
@@ -162,7 +163,7 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
     period: { start: period.start, end: period.end },
     minSpan,
     reach: { min: reach.current?.min ?? yDomain.min, max: reach.current?.max ?? yDomain.max },
-    values: kind === "line" ? "free" : kind === "bars" ? "zero" : "fixed",
+    values: kind === "timeline" ? "fixed" : "free",
   };
 
   const clampView = (s: number, e: number) => {

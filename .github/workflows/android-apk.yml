@@ -31,6 +31,18 @@ jobs:
           echo "MANUAL_URL=${{ vars.NFH_MANUAL_URL || 'https://manuals.energiegedrag.nl' }}" >> .env
           # Shown in Settings, so testers can see which build they have (the version stays the same between test builds).
           echo "BUILD_COMMIT=$(git rev-parse --short HEAD)" >> .env
+      - name: Leave out the development client
+        # expo-dev-client (launcher and developer menu) is only for development builds, but its code and fonts end up
+        # in a release build as well.
+        working-directory: apps/expo
+        run: |
+          node -e '
+            const fs = require("fs");
+            const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            p.expo.autolinking = { ...p.expo.autolinking,
+              exclude: ["expo-dev-client", "expo-dev-launcher", "expo-dev-menu", "expo-dev-menu-interface"] };
+            fs.writeFileSync("package.json", JSON.stringify(p, null, 2));
+          '
       - name: Generate native project
         working-directory: apps/expo
         run: |
@@ -41,7 +53,8 @@ jobs:
           printf '\norg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8\n' >> android/gradle.properties
       - name: Build release APK
         working-directory: apps/expo/android
-        run: ./gradlew assembleRelease --no-daemon --stacktrace
+        # Phones have ARM processors; the x86 libraries (22 MB) are only for emulators.
+        run: ./gradlew assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
       - name: Sign with release key (if configured)
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -63,9 +76,46 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           "$BT/apksigner" verify --print-certs "$APK" | grep -E "SHA-256|DN" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "Size: $(du -h --apparent-size "$APK" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
           mkdir -p out && cp "$APK" "out/energiegedrag-$(git rev-parse --short HEAD).apk"
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
           path: out/*.apk
+          retention-days: 30
+      # To read a stack trace from this build (the class names are shortened)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-mapping
+          path: apps/expo/android/app/build/outputs/mapping/release/mapping.txt
+          retention-days: 90
+
+  smoke-test:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: out
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Start the app and open the screens that need no login
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          # The Android 11 image with Google APIs also runs apps built for ARM
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash apps/expo/scripts/apk-smoke-test.sh out/*.apk smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-test
+          path: smoke
           retention-days: 30

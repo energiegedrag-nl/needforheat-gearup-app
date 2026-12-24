@@ -95,7 +95,10 @@
           "android": {
             "compileSdkVersion": 36,
             "targetSdkVersion": 36,
-            "minSdkVersion": 24
+            "minSdkVersion": 24,
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "# ESP-IDF provisioning: protobuf-lite reads message fields by name, EventBus finds @Subscribe methods by reflection\n-keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }\n-keepattributes *Annotation*\n-keepclassmembers class * { @org.greenrobot.eventbus.Subscribe <methods>; }\n-keep enum org.greenrobot.eventbus.ThreadMode { *; }\n# MapLibre markers: MarkerViewManager calls update() by reflection\n-keepclassmembers class org.maplibre.android.plugins.markerview.MarkerView { void update(); }"
           }
         }
       ],

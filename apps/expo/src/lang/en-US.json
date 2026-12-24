@@ -53,7 +53,7 @@
         "error": "Measurements could not be fetched",
         "tariff": {
           "lo": "Off-peak",
-          "hi": "Peak"
+          "hi": "Standard"
         },
         "groups": {
           "e_use_cum__kWh": "Electricity use",
@@ -72,6 +72,7 @@
             "week": "weekly mean, band: lowest–highest"
           },
           "bars": {
+            "15m": "per quarter of an hour",
             "hour": "per hour",
             "day": "per day",
             "week": "per week",
@@ -81,6 +82,7 @@
             "raw": ""
           }
         },
+        "zoom_for_quarters": "zoom in for quarters",
         "net": "Net",
         "net_period": "net in this period",
         "series": {
@@ -576,9 +578,9 @@
       "heartbeat__0": "Heartbeat",
       "booted_fw": "Booted firmware",
       "e_use_lo_cum__kWh": "Electricity meter, off-peak use (kWh)",
-      "e_use_hi_cum__kWh": "Electricity meter, peak use (kWh)",
+      "e_use_hi_cum__kWh": "Electricity meter, standard use (kWh)",
       "e_ret_lo_cum__kWh": "Electricity meter, off-peak return (kWh)",
-      "e_ret_hi_cum__kWh": "Electricity meter, peak return  (kWh)",
+      "e_ret_hi_cum__kWh": "Electricity meter, standard return (kWh)",
       "g_use_cum__m3": "Gas meter (m³)",
       "battery_voltage__V": "Battery voltage (V)",
       "occupancy__p": "Occupants present (p)",

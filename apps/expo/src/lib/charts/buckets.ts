@@ -39,10 +39,14 @@ const DAY = 24 * HOUR;
 /** Most points a line draws before it is aggregated; about one per two pixels on a phone. */
 export const MAX_RAW_POINTS = 600;
 
+/** Up to this span a meter is drawn per quarter of an hour (48 bars): some tariffs change per quarter. */
+export const MAX_QUARTER_SPAN = 12 * HOUR;
+
 /** The bucket for a visible span: finer when zoomed in, never more points than a phone can show. */
 export function chooseBucket(kind: ChartKind, span: number, readingsInSpan: number): BucketSize {
   if (kind === "timeline") return "raw";
   if (kind === "bars") {
+    if (span <= MAX_QUARTER_SPAN) return "15m";
     if (span <= 3 * DAY) return "hour";
     if (span <= 93 * DAY) return "day";
     if (span <= 200 * DAY) return "week";
@@ -170,17 +174,55 @@ function isGap(from: number, to: number, usual: number | undefined, size: Bucket
   return size !== "raw" && bucketEnd(bucketStart(from, size, zone), size, zone) < bucketStart(to, size, zone);
 }
 
+/** Whether a meter is read often enough for bars per quarter of an hour (a DSMR 4 gas meter: once an hour). */
+export function fitsQuarters(readings: Reading<unknown>[]): boolean {
+  const usual = typicalInterval(readings);
+  return usual !== undefined && usual <= 16 * MINUTE;
+}
+
+/** A reading this close to the start of a bucket counts as the reading at that moment. */
+const AT_BOUNDARY = MINUTE;
+
 /**
- * Bars of a meter: per bucket the last reading minus the last reading before the bucket (Home Assistant's
- * "change"). The first bucket without an earlier reading counts from its own first reading. A meter that goes
+ * Readings of a meter completed with its value at the start of each bucket, so the use between the last reading of one
+ * bucket and the first of the next is not all counted in the next. A module that reads at 22:55:02 and 23:00:07 put
+ * five minutes of the evening in the bar of 23:00, in the colour of the tariff that had just ended. A reading within a
+ * minute of the boundary is the value there (the tariff changes on the hour); else the use is divided by time. The
+ * value is put just before the boundary, in the bucket that ends. Gaps are left to `meterBars`.
+ */
+function withBoundaries(readings: Reading[], usual: number | undefined, size: BucketSize, zone: string): Reading[] {
+  if (size === "raw" || !readings.length) return readings;
+  const out: Reading[] = [readings[0]];
+  let end = bucketEnd(bucketStart(readings[0].time, size, zone), size, zone);
+  for (let i = 1; i < readings.length; i++) {
+    const a = readings[i - 1];
+    const b = readings[i];
+    if (b.time >= end) {
+      if (b.value >= a.value && a.time < end - 1 && !isGap(a.time, b.time, usual, size, zone)) {
+        let value = a.value + ((b.value - a.value) * (end - a.time)) / (b.time - a.time);
+        if (b.time - end <= AT_BOUNDARY) value = b.value;
+        else if (end - a.time <= AT_BOUNDARY) value = a.value;
+        out.push({ time: end - 1, value });
+      }
+      end = bucketEnd(bucketStart(b.time, size, zone), size, zone);
+    }
+    out.push(b);
+  }
+  return out;
+}
+
+/**
+ * Bars of a meter: per bucket its value at the end minus that at the start (Home Assistant's "change"; see
+ * `withBoundaries`). The first bucket without an earlier reading counts from its own first reading. A meter that goes
  * back (replaced or reset) counts as no use. Readings must be sorted by time; bars are made from `from` to `to`.
  *
  * Where readings are missing the meter still tells how much was used, not when: that use is spread evenly over the
  * gap, and only its share within [from, to) counts. Put in the first bar after the gap it looked like a peak. A bar
  * that is for more than half such a mean says so (`gap`). After the last reading there are no bars.
  */
-export function meterBars(readings: Reading[], size: BucketSize, zone: string, from: number, to: number): Bar[] {
-  const usual = typicalInterval(readings);
+export function meterBars(received: Reading[], size: BucketSize, zone: string, from: number, to: number): Bar[] {
+  const usual = typicalInterval(received);
+  const readings = withBoundaries(received, usual, size, zone);
   const buckets: { start: number; end: number; value?: number; gapMs: number; gap?: Bar["gap"] }[] = [];
   for (let start = bucketStart(from, size, zone); start < to; ) {
     const end = bucketEnd(start, size, zone);

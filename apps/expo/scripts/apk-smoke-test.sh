@@ -56,14 +56,14 @@ adb shell monkey -p "$APP" -c android.intent.category.LAUNCHER 1 > /dev/null
 sleep 15
 alive "at start"
 shot 1-start
-tap "already.*invit|invitation\?" 2-invited
+tap "I have such an invitation" 2-invited
 tap "Scan invitation" 3-camera
 sleep 5
 alive "camera open"
 adb shell input keyevent KEYCODE_BACK
 sleep 2
-tap "^Info|Info" 4-info
-tap "Settings" 5-settings
+tap ", Info" 4-info
+tap ", Settings" 5-settings
 adb logcat -d > "$OUT/logcat.txt"
 if grep -E "FATAL EXCEPTION|ClassNotFoundException.*(expo|facebook|energiegedrag|mlkit)|NoSuchMethodError|ReactNativeJS.*(TypeError|ReferenceError)" "$OUT/logcat.txt"; then
   fail "errors in the log"

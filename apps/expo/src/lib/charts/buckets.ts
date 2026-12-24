@@ -14,8 +14,9 @@ export type BucketSize = "raw" | "5m" | "15m" | "hour" | "day" | "week" | "month
  * A reading: one measurement, or a bucket the server aggregated already (its mean as `value`, with the lowest
  * and highest value, the number of measurements and the time of its last measurement as `last`; its `time` is
  * the start of the bucket). `gapEnd`: an interpolated value within a gap, which lasted until then.
+ * `opens`: the first value of a bucket of the server, of which the last one follows.
  */
-export type Reading<T = number> = { time: number; value: T; min?: number; max?: number; n?: number; last?: number; gapEnd?: number };
+export type Reading<T = number> = { time: number; value: T; min?: number; max?: number; n?: number; last?: number; gapEnd?: number; opens?: boolean };
 
 export const BUCKET_SIZES: BucketSize[] = ["raw", "5m", "15m", "hour", "day", "week", "month"];
 
@@ -92,12 +93,15 @@ export function bucketEnd(start: number, size: BucketSize, zone: string): number
   }
 }
 
-/** The usual time between readings (the median), or undefined with fewer than two readings. */
+/**
+ * The usual time between readings (the median), or undefined with fewer than two readings. The short step to the first
+ * value of a next bucket of the server does not count: it says nothing about how far apart the buckets are.
+ */
 export function typicalInterval(readings: Reading<unknown>[]): number | undefined {
   if (readings.length < 2) return undefined;
   const gaps = readings
     .slice(1)
-    .map((r, i) => r.time - readings[i].time)
+    .map((r, i) => (r.opens ? 0 : r.time - readings[i].time))
     .filter(g => g > 0)
     .sort((a, b) => a - b);
   return gaps.length ? gaps[Math.floor(gaps.length / 2)] : undefined;

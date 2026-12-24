@@ -21,9 +21,20 @@ export type ChartData = { aggregated: false; measurements: RawMeasurement[] } | 
 
 const toNumber = (value: string) => Number(String(value).trim().replace(",", "."));
 
+/** The usual time (s) between the measurements in the buckets: their first is not sent, but its time follows from this. */
+function usualStep(buckets: ServerBucket[]): number | undefined {
+  const steps = buckets
+    .filter(b => b.n > 1)
+    .map(b => (b.last_time - b.time) / (b.n - 1))
+    .sort((a, b) => a - b);
+  return steps[Math.floor(steps.length / 2)];
+}
+
 /**
  * Readings for a chart of the given kind, values multiplied by `factor` (fractions as percentages). A line gets
- * the mean of each bucket with its spread; a meter and a timeline the last value of each bucket at its time.
+ * the mean of each bucket with its spread; a timeline the last value of each bucket at its time, and a
+ * meter its first and last: with only the last (22:55, 23:55) the use between 22:55 and 23:00 fell in the hour of 23:00,
+ * in the colour of the tariff that had just ended. A meter only goes up, so its lowest value is its first.
  */
 export function toReadings(
   data: ChartData | undefined,
@@ -56,8 +67,14 @@ export function toReadings(
   if (kind === "timeline") {
     return { readings: buckets.map(b => ({ time: b.last_time * 1000, value: b.last })) };
   }
+  const usual = usualStep(buckets);
   const readings = buckets
-    .map(b => ({ time: b.last_time * 1000, value: toNumber(b.last) * factor }))
+    .flatMap(b => {
+      const last = { time: b.last_time * 1000, value: toNumber(b.last) * factor };
+      if (b.n < 2 || typeof b.min !== "number" || usual === undefined) return [last];
+      const first = Math.max(b.time, b.last_time - (b.n - 1) * usual);
+      return first < b.last_time ? [{ time: first * 1000, value: b.min * factor, opens: true }, last] : [last];
+    })
     .filter(r => Number.isFinite(r.value))
     .sort((a, b) => a.time - b.time);
   return { readings, resolution: aggregate };

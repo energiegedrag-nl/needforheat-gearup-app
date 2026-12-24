@@ -26,6 +26,7 @@ import { MANUAL_NAMES_STALE_TIME_MS } from "@/lib/queryCache/policy";
 import { PERIOD_UNITS, Period, PeriodUnit, defaultPeriodUnit, isCurrent, periodAt } from "@/lib/charts/periods";
 import { DataSourceType } from "@/types/api";
 import { getTimeZone } from "@/utils/timezone";
+import { deviceSuffix, withSuffix } from "@/lib/rooms";
 import { capitalizeFirstLetter, getManualUrl } from "@/utils/tools";
 
 export default function MeasurementsScreen() {
@@ -76,7 +77,7 @@ export default function MeasurementsScreen() {
   const [compareDevices, setCompareDevices] = useState(false);
   const [withPrevious, setWithPrevious] = useState(false);
   const comparing = compareDevices && hasMultipleDevices;
-  const { groups, propertiesOf, nameOf, titleOf } = useChartSources(devices, deviceIdentifierName, comparing, resolvedLanguage ?? "nl-NL");
+  const { groups, propertiesOf, nameOf, titleOf } = useChartSources(devices, deviceIdentifierName, comparing, resolvedLanguage ?? "nl-NL", name => deviceSuffix(name, devices, t));
   const [period, setPeriod] = useState<Period | undefined>();
   const [openLevels, setOpenLevels] = useState<Level[]>([]);
   const periodKey = comparing
@@ -142,6 +143,9 @@ export default function MeasurementsScreen() {
     retry: 1,
   });
 
+  const typeName = capitalizeFirstLetter(displayName ?? fetchedData?.[resolvedLanguage]);
+  const suffix = deviceSuffix(deviceIdentifierName, devices, t);
+
   if (isLoading) {
     return (
       <Screen>
@@ -178,9 +182,9 @@ export default function MeasurementsScreen() {
             <Text>
               {comparing
                 ? t("screens.measurements.compare.all_devices")
-                : displayName === null
-                  ? capitalizeFirstLetter(fetchedData?.[resolvedLanguage]) || t("screens.measurements.graph.no_devices")
-                  : capitalizeFirstLetter(displayName) || t("screens.measurements.graph.no_devices")}
+                : typeName
+                  ? withSuffix(typeName, suffix)
+                  : t("screens.measurements.graph.no_devices")}
             </Text>
             <Icon name="chevron-down" size={16} color={theme.colors.grey2} />
           </TouchableOpacity>

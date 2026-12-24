@@ -176,6 +176,8 @@ export const allDataSourcesSchema = z.object({
   name: z.string(),
   activated_at: z.number().nullable(),
   latest_upload: z.number().optional().nullable(),
+  /** Where the device is (lib/rooms); absent when not chosen, or from an older server. */
+  room: z.string().optional().nullable(),
   type: z.string(),
   data_source: dataSourceType.optional().nullable(),
   connected: z.number().default(1),

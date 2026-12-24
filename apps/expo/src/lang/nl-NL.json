@@ -696,6 +696,29 @@
       "error": "Er is een fout opgetreden."
     }
   },
+  "rooms": {
+    "choose": "Kies de kamer",
+    "current": "Kamer: {{room}}",
+    "title": "In welke kamer staat de module?",
+    "add_module": "Nog een {{name}} toevoegen",
+    "error_title": "Kamer niet opgeslagen",
+    "error": "Controleer de internetverbinding en probeer het opnieuw. Lukt het dan nog niet, dan ondersteunt de server dit nog niet.",
+    "names": {
+      "living_room": "Woonkamer",
+      "kitchen": "Keuken",
+      "bedroom": "Slaapkamer",
+      "study": "Werkkamer",
+      "kids_room": "Kinderkamer",
+      "dining_room": "Eetkamer",
+      "bathroom": "Badkamer",
+      "hallway": "Hal",
+      "landing": "Overloop",
+      "attic": "Zolder",
+      "utility_room": "Bijkeuken",
+      "garage": "Garage",
+      "other": "Andere ruimte"
+    }
+  },
   "common": {
     "refresh_status": {
       "fetching": "Bijwerken…",

@@ -695,6 +695,29 @@
       "error": "An error has occurred."
     }
   },
+  "rooms": {
+    "choose": "Choose the room",
+    "current": "Room: {{room}}",
+    "title": "Which room is the module in?",
+    "add_module": "Add another {{name}}",
+    "error_title": "Room not saved",
+    "error": "Check the internet connection and try again. If it still fails, the server does not support this yet.",
+    "names": {
+      "living_room": "Living room",
+      "kitchen": "Kitchen",
+      "bedroom": "Bedroom",
+      "study": "Study",
+      "kids_room": "Children's room",
+      "dining_room": "Dining room",
+      "bathroom": "Bathroom",
+      "hallway": "Hallway",
+      "landing": "Landing",
+      "attic": "Attic",
+      "utility_room": "Utility room",
+      "garage": "Garage",
+      "other": "Other room"
+    }
+  },
   "common": {
     "refresh_status": {
       "fetching": "Updating…",

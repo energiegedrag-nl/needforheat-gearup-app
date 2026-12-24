@@ -188,12 +188,33 @@ export function processDataSource(
     activated_at: oldSource?.activated_at ? oldSource?.activated_at : null,
     type: oldSource?.type ? oldSource?.type : dataSource.item.Name,
     latest_upload: oldSource?.latest_upload,
+    room: oldSource?.room,
     data_source: dataSource,
     connected: connectStatus,
   };
 
   return newResponse;
 }
+
+/**
+ * The entries of a data source: one for each device of its type in the account (a home can have a module in several
+ * rooms), otherwise one.
+ */
+export function processDataSources(
+  dataSource: DataSourceType,
+  data: AllDataSourcesResponse[] | undefined,
+  cloudFeedData: cloudFeedsResponse | undefined,
+  energyQueryData: AllDataSourcesResponse[] | undefined,
+  dataSourceList: DataSourceListType
+): AllDataSourcesResponse[] {
+  const own = dataSource.category === "device_type" ? (data ?? []).filter(d => d.type === dataSource.item.Name) : [];
+  if (own.length < 2) return [processDataSource(dataSource, data, cloudFeedData, energyQueryData, dataSourceList)];
+  // processDataSource takes the first device of a type: put each one first in turn.
+  return own.map(device =>
+    processDataSource(dataSource, [device, ...(data ?? [])], cloudFeedData, energyQueryData, dataSourceList)
+  );
+}
+
 function getOldSource(
   dataSource: DataSourceType,
   energyQueryData: AllDataSourcesResponse[] | undefined,

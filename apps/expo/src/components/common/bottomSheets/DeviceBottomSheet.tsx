@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { fetchUser } from "@/api/user";
 import useDevices from "@/hooks/device/useDevices";
 import useTranslation from "@/hooks/translation/useTranslation";
+import { deviceSuffix, withSuffix } from "@/lib/rooms";
 import { DataSourceType } from "@/types/api";
 import { capitalizeFirstLetter, getManualUrl } from "@/utils/tools";
 import { ListItemTouchableOpacity } from "@/lib/listItemTouchables";
@@ -33,7 +34,7 @@ export default function DeviceBottomSheet({
 }: DeviceBottomSheetProps) {
   const sheetStyle = useSheetStyle();
   const { data: devices } = useDevices();
-  const { resolvedLanguage } = useTranslation();
+  const { t, resolvedLanguage } = useTranslation();
   const [deviceDataResponses, setDeviceDataResponses] = useState<DeviceDataResponse[]>([]);
   const [checkId, setCheckId] = useState<number | null>(devices?.[0]?.id ?? null);
 
@@ -107,7 +108,7 @@ export default function DeviceBottomSheet({
       <BottomSheetScrollView>
         {deviceDataResponses?.map(device => (
           <ListItem key={device.id} onPress={() => onPress(device.id)} Component={ListItemTouchableOpacity}>
-            <Text bold={checkId === device.id}>{capitalizeFirstLetter(device.name)}</Text>
+            <Text bold={checkId === device.id}>{withSuffix(capitalizeFirstLetter(device.name), deviceSuffix(devices?.find(d => d.id === device.id)?.name, devices, t))}</Text>
           </ListItem>
         ))}
       </BottomSheetScrollView>

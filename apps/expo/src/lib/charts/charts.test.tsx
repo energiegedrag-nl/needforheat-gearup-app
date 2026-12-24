@@ -530,7 +530,7 @@ describe("charts.json, devices together, server aggregates", () => {
     expect(serverAggregate("timeline", 365 * D)).toBeUndefined();
   });
 
-  it("reads server buckets as means with their spread, and meters as their last value", () => {
+  it("reads server buckets as means with their spread, and meters as their first and last value", () => {
     const data = {
       aggregated: true as const,
       buckets: [
@@ -542,10 +542,34 @@ describe("charts.json, devices together, server aggregates", () => {
     expect(line.resolution).toBe("hour");
     expect(line.readings[0]).toEqual({ time: 0, value: 45, min: 40, max: 50, n: 6, last: 3_500_000 });
     const bars = toReadings(data, "bars", 1, "hour");
-    expect(bars.readings.map(r => r.value)).toEqual([0.5, 0.55]);
+    expect(bars.readings.map(r => r.value)).toEqual([0.4, 0.5, 0.4, 0.55]);
     // An older server answers with the measurements themselves.
     const raw = toReadings({ aggregated: false, measurements: [{ time: 10, value: "21,5" }] }, "line", 1, "hour");
     expect(raw).toEqual({ readings: [{ time: 10000, value: 21.5 }] });
+  });
+
+  it("keeps the tariffs apart per hour in a week too, where the server sends hours", () => {
+    // Read at hh:00:07, hh:05:02, ... hh:55:02; off-peak from 23:00 to 7:00 (22 to 6 UTC), 0.6 kWh per hour.
+    const start = Date.UTC(2026, 11, 10, 12) / 1000;
+    const isLow = (hour: number) => hour >= 22 || hour < 6;
+    const buckets = (low: boolean) => {
+      let kwh = 100;
+      return [...Array(48).keys()].map(i => {
+        const time = start + i * 3600;
+        const min = kwh;
+        const on = isLow(new Date(time * 1000).getUTCHours()) === low;
+        if (on) kwh += 0.6;
+        const last = on ? min + 0.55 : min;
+        return { time, n: 12, mean: (min + last) / 2, min, max: last, last: String(last), last_time: time + 3302 };
+      });
+    };
+    for (const low of [true, false]) {
+      const { readings } = toReadings({ aggregated: true, buckets: buckets(low) }, "bars", 1, "hour");
+      const bars = meterBars(readings as { time: number; value: number }[], "hour", ZONE, (start + 3600) * 1000, (start + 47 * 3600) * 1000);
+      expect(bars).toHaveLength(46);
+      expect(bars.some(b => b.gap)).toBe(false);
+      for (const b of bars) expect(b.value).toBeCloseTo(isLow(new Date(b.start).getUTCHours()) === low ? 0.6 : 0, 5);
+    }
   });
 
   it("never shows finer buckets than the server sent, and weighs means by their count", () => {

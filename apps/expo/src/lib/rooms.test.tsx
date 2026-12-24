@@ -1,5 +1,5 @@
-import en from "@/lang/en-US.json";
-import nl from "@/lang/nl-NL.json";
+import en from "../lang/en-US.json";
+import nl from "../lang/nl-NL.json";
 import { ROOMS, deviceSuffix, hasRoom, roomFor, roomName, withSuffix } from "@/lib/rooms";
 import { processDataSources } from "@/utils/tools";
 

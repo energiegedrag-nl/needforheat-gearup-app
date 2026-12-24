@@ -15,6 +15,7 @@ import {
   chooseBucket,
   lastOf,
   coarser,
+  fitsQuarters,
   linePoints,
   meterBars,
   splitAtGaps,
@@ -98,7 +99,7 @@ export type ChartInput = {
   /** Numbers in the local style. */
   formatNumber: (value: number, decimals: number) => string;
   /** Texts in the language of the app. */
-  words: { pending: string; total: string; net?: string; previous?: string; noData: string; states?: Record<string, string> };
+  words: { pending: string; total: string; net?: string; previous?: string; gap?: string; noData: string; states?: Record<string, string> };
 };
 
 export type ChartModel = {
@@ -109,6 +110,8 @@ export type ChartModel = {
   yDomain: Domain;
   /** Whether there is anything to draw in view. */
   empty: boolean;
+  /** Bars per hour that become quarters of an hour when zoomed in. */
+  quarters?: boolean;
 };
 
 const FONT = 11;
@@ -302,7 +305,11 @@ function layoutLine(input: ChartInput): ChartModel {
 function layoutBars(input: ChartInput): ChartModel {
   const { view, zone, theme } = input;
   const span = view.end - view.start;
-  const bucket = coarser(chooseBucket("bars", span, 0), resolutionOf(input.series));
+  // Per quarter of an hour only when every meter shown is read that often.
+  const quarters =
+    coarser("15m", resolutionOf(input.series)) === "15m" &&
+    input.series.every(s => s.hidden || s.readings.length < 2 || fitsQuarters(s.readings as Reading[]));
+  const bucket = coarser(chooseBucket("bars", span, 0), quarters ? "15m" : resolutionOf(input.series) ?? "hour");
   // Bars of every member over whole buckets around the view; stacked in member order, up from the zero line,
   // or down from it for a meter that is drawn below (the return of electricity, as in HA's energy dashboard).
   const from = bucketStart(view.start, bucket, zone);
@@ -321,8 +328,8 @@ function layoutBars(input: ChartInput): ChartModel {
   const ticks = niceTicks(domain, Math.max(3, Math.round((input.height - PAD_TOP - PAD_BOTTOM) / 45)));
   const yDomain = input.yView ?? { min: ticks.min, max: ticks.max };
   const prims: Prim[] = [];
-  // Labels centred under day, week and month bars; hourly bars keep labels on the hour.
-  const centred = bucket === "hour" ? undefined : bucket;
+  // Labels centred under day, week and month bars; bars of an hour or a quarter keep labels at their time.
+  const centred = bucket === "hour" || bucket === "15m" ? undefined : bucket;
   // Below the zero line the amounts are still positive (returned 2 kWh, not -2 kWh).
   const labels = ticks.ticks.map(v => input.formatNumber(anyBelow ? Math.abs(v) : v, ticks.decimals));
   const frame = axes(input, yDomain, prims, labels, ticks.ticks, centred);
@@ -353,6 +360,9 @@ function layoutBars(input: ChartInput): ChartModel {
           if (value <= 0) return;
           const isEnd = stack.slice(k + 1).every(other => other.value <= 0);
           const color = colorOf(theme, input.series, i);
+          // Next to other parts nothing thinner than a pixel: the meter counts in steps of 0.001 kWh, so the last
+          // seconds before a tariff changes can be in the other tariff's bar.
+          if (Math.abs(y(value) - y(0)) < 1 && stack.some(other => other.value > value)) return;
           let shape: Prim;
           if (!down) {
             const top = y(base + value);
@@ -363,7 +373,9 @@ function layoutBars(input: ChartInput): ChartModel {
             const bottom = y(-(base + value));
             shape = barShape(slot.left, top, slot.width, Math.max(1, bottom - top), color, isEnd, true);
           }
-          prims.push(slot.prev ? { ...shape, opacity: 0.35 } as Prim : shape);
+          // Paler too when it is a mean over a stretch without readings.
+          const estimated = !!members[i].find(b => b.start === start)?.gap;
+          prims.push(slot.prev || estimated ? ({ ...shape, opacity: slot.prev ? 0.35 : 0.5 } as Prim) : shape);
           base += value;
         });
       }
@@ -371,7 +383,7 @@ function layoutBars(input: ChartInput): ChartModel {
   }
 
   if (input.selected !== undefined) barTooltip(input, frame, members, bucket, ticks.decimals, prims);
-  return { prims, plot: frame.plot, bucket, yDomain, empty: starts.length === 0 };
+  return { prims, plot: frame.plot, bucket, yDomain, empty: starts.length === 0, quarters: bucket === "hour" && quarters };
 }
 
 /**
@@ -549,6 +561,12 @@ function barTooltip(input: ChartInput, frame: Frame, members: Bar[][], bucket: B
     const net = earlier.reduce((sum, p) => sum + (input.series[p.i].below ? -1 : 1) * (p.bar?.value ?? 0), 0);
     texts.push(`${input.words.previous}: ${fmt(net)}`);
     colors.push("");
+  }
+  const gap = parts.find(p => p.bar?.gap)?.bar?.gap;
+  if (gap && input.words.gap) {
+    const at = (t: number) => DateTime.fromMillis(t, { zone: input.zone }).setLocale(input.locale).toFormat("d MMM HH:mm");
+    texts.push(input.words.gap, `${at(gap.start)} – ${at(gap.end)}`);
+    colors.push("", "");
   }
   const x0 = frame.x(start);
   prims.push({ t: "rect", x: x0, y: frame.plot.y, w: frame.x(end) - x0, h: frame.plot.h, fill: input.theme.text, opacity: 0.06, clip: true });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { chooseBucket, linePoints, meterBars, splitAtGaps, timelineBands, typicalInterval } from "./buckets";
+import { chooseBucket, completeMeter, endsInGap, fitsQuarters, linePoints, meterBars, splitAtGaps, timelineBands, typicalInterval } from "./buckets";
 import { catalogOf, chartTitles, mergeCatalogs } from "./catalog";
 import { chartFor, groupAcrossSources, groupProperties, isCharted } from "./kinds";
 import { serverAggregate, toReadings } from "./readings";
@@ -230,6 +230,7 @@ describe("buckets", () => {
     expect(chooseBucket("line", D, 1440)).toBe("5m");
     expect(chooseBucket("line", 7 * D, 1000)).toBe("hour");
     expect(chooseBucket("line", 365 * D, 1000)).toBe("week");
+    expect(chooseBucket("bars", 12 * H, 0)).toBe("15m");
     expect(chooseBucket("bars", D, 0)).toBe("hour");
     expect(chooseBucket("bars", 7 * D, 0)).toBe("day");
     expect(chooseBucket("bars", 365 * D, 0)).toBe("month");
@@ -270,7 +271,79 @@ describe("buckets", () => {
       { time: day.start + 150 * 60_000, value: 100 }, // a new meter: no use, not negative use
     ];
     const bars = meterBars(readings, "hour", ZONE, day.start, day.end);
-    expect(bars.map(b => b.value)).toEqual([0.4, 0.6, 0]);
+    // The use between two readings in different hours is divided by time over those hours.
+    expect(bars.map(b => b.value)).toEqual([0.433333, 0.3, 0]);
+  });
+
+  it("puts a change of tariff on the hour in the right bars, per hour and per quarter", () => {
+    // As the P1 module reads: a few seconds after each 5 minutes; the tariff changes at 23:00, the meter counts per 0.001.
+    const change = Date.UTC(2026, 11, 11, 22);
+    const kwh = (t: number) => Math.round(((t - change) / H) * 600) / 1000;
+    const lo: { time: number; value: number }[] = [];
+    const hi: { time: number; value: number }[] = [];
+    for (let t = change - 2 * H; t <= change + 2 * H; t += 5 * 60_000) {
+      const time = t + (t % (15 * 60_000) ? 2000 : 7000);
+      lo.push({ time, value: 100 + Math.max(0, kwh(time)) });
+      hi.push({ time, value: 200 + Math.min(0, kwh(time)) });
+    }
+    for (const [size, use] of [["hour", 0.6], ["15m", 0.15]] as const) {
+      for (const [readings, before] of [[hi, true], [lo, false]] as const) {
+        for (const bar of meterBars(readings, size, ZONE, change - H, change + H)) {
+          expect(Math.abs(bar.value - (bar.start < change === before ? use : 0))).toBeLessThan(0.0021);
+        }
+      }
+    }
+  });
+
+  it("draws quarters only for a meter that is read often enough", () => {
+    expect(fitsQuarters(every10min(NOW - D, NOW, () => 1))).toBe(true);
+    expect(fitsQuarters([0, 1, 2, 3].map(h => ({ time: NOW + h * H, value: h })))).toBe(false);
+  });
+
+  describe("a meter with missing readings", () => {
+    const day = periodAt("day", NOW, ZONE);
+    const M = 60_000;
+    // 0.6 kWh per hour, a reading every 10 minutes.
+    const steady = (from: number, to: number) => every10min(from, to, t => 100 + ((t - day.start) / H) * 0.6);
+    const total = (bars: { value: number }[]) => bars.reduce((sum, b) => sum + b.value, 0);
+
+    it("spreads the use over the gap instead of a peak after it", () => {
+      const readings = [...steady(day.start - H, day.start + 3 * H), ...steady(day.start + 7 * H, day.start + 9 * H)];
+      const bars = meterBars(readings, "hour", ZONE, day.start, day.start + 9 * H);
+      expect(bars).toHaveLength(9);
+      for (const b of bars) expect(b.value).toBeLessThan(0.75);
+      expect(bars.map(b => !!b.gap)).toEqual([false, false, false, true, true, true, true, false, false]);
+      // From the reading at the start of the day.
+      expect(total(bars)).toBeCloseTo(readings[readings.length - 1].value - 100, 4);
+    });
+
+    it("leaves one missed reading alone", () => {
+      const readings = steady(day.start, day.start + 4 * H).filter((_, i) => i !== 8);
+      expect(meterBars(readings, "hour", ZONE, day.start, day.start + 4 * H).some(b => b.gap)).toBe(false);
+    });
+
+    it("counts only the share within the period when a gap runs over its start", () => {
+      const readings = completeMeter(steady(day.start + 6 * H, day.start + 8 * H), { time: day.start - 48 * H, value: 100 - 28.8 }, undefined, day.end);
+      const bars = meterBars(readings, "hour", ZONE, day.start, day.end);
+      expect(total(bars)).toBeCloseTo(0.6 * ((readings[readings.length - 1].time - day.start) / H), 3);
+      expect(bars[0].gap).toEqual({ start: day.start - 48 * H, end: day.start + 6 * H });
+    });
+
+    it("counts only the share within the period when a gap runs over its end", () => {
+      const received = steady(day.start - 10 * M, day.start + 6 * H);
+      expect(endsInGap(received, day.end)).toBe(true);
+      const after = { time: day.end + 24 * H, value: 100 + 0.6 * ((day.end + 24 * H - day.start) / H) };
+      const bars = meterBars(completeMeter(received, undefined, after, day.end), "day", ZONE, day.start, day.end);
+      expect(bars).toHaveLength(1);
+      expect(bars[0].value).toBeCloseTo(0.6 * ((day.end - day.start) / H), 2);
+      expect(bars[0].gap).toEqual({ start: received[received.length - 1].time, end: after.time });
+    });
+
+    it("needs nothing extra for a complete day, and shows no use when the meter was replaced in the gap", () => {
+      expect(endsInGap(steady(day.start, day.end), day.end)).toBe(false);
+      const readings = [...steady(day.start, day.start + 2 * H), { time: day.start + 6 * H, value: 5 }, { time: day.start + 6 * H + 10 * M, value: 5.1 }];
+      expect(meterBars(readings, "hour", ZONE, day.start, day.end).map(b => b.value).slice(2)).toEqual([0]);
+    });
   });
 
   it("joins equal states into one band", () => {
@@ -343,7 +416,7 @@ describe("layout", () => {
       unit: "kWh",
       series: [
         { key: "lo", label: "Dal", readings: lo },
-        { key: "hi", label: "Piek", readings: hi },
+        { key: "hi", label: "Normaal", readings: hi },
       ],
       selected: NOW - D, // Friday 11 December
     });
@@ -351,6 +424,19 @@ describe("layout", () => {
     const texts = model.prims.filter(p => p.t === "text").map(p => (p as { text: string }).text);
     expect(texts).toContain("Dal: 2,4 kWh");
     expect(texts).toContain("Totaal: 3,6 kWh");
+  });
+
+  it("draws bars per quarter when zoomed in, and says so before", () => {
+    const readings: { time: number; value: number }[] = [];
+    for (let t = base.view.start - H; t < NOW; t += 300_000) readings.push({ time: t, value: (t - base.view.start) / H });
+    const draw = (view: { start: number; end: number }, every = 1) =>
+      layoutChart({ ...base, view, kind: "bars", unit: "kWh", series: [{ key: "u", label: "Verbruik", readings: readings.filter((_, i) => i % every === 0) }] });
+    const zoomed = { start: base.view.start, end: base.view.start + 6 * H };
+    expect(draw(base.view)).toMatchObject({ bucket: "hour", quarters: true });
+    expect(draw(zoomed)).toMatchObject({ bucket: "15m", quarters: false });
+    expect(draw(zoomed).prims.filter(p => p.t === "path" && p.fill === theme.series[0])).toHaveLength(24);
+    // A meter that is read once an hour stays at bars per hour.
+    expect(draw(zoomed, 12)).toMatchObject({ bucket: "hour", quarters: false });
   });
 
   it("draws a returned meter below the zero line, with positive labels and a net total", () => {
@@ -444,7 +530,7 @@ describe("charts.json, devices together, server aggregates", () => {
     expect(serverAggregate("timeline", 365 * D)).toBeUndefined();
   });
 
-  it("reads server buckets as means with their spread, and meters as their last value", () => {
+  it("reads server buckets as means with their spread, and meters as their first and last value", () => {
     const data = {
       aggregated: true as const,
       buckets: [
@@ -456,10 +542,34 @@ describe("charts.json, devices together, server aggregates", () => {
     expect(line.resolution).toBe("hour");
     expect(line.readings[0]).toEqual({ time: 0, value: 45, min: 40, max: 50, n: 6, last: 3_500_000 });
     const bars = toReadings(data, "bars", 1, "hour");
-    expect(bars.readings.map(r => r.value)).toEqual([0.5, 0.55]);
+    expect(bars.readings.map(r => r.value)).toEqual([0.4, 0.5, 0.4, 0.55]);
     // An older server answers with the measurements themselves.
     const raw = toReadings({ aggregated: false, measurements: [{ time: 10, value: "21,5" }] }, "line", 1, "hour");
     expect(raw).toEqual({ readings: [{ time: 10000, value: 21.5 }] });
+  });
+
+  it("keeps the tariffs apart per hour in a week too, where the server sends hours", () => {
+    // Read at hh:00:07, hh:05:02, ... hh:55:02; off-peak from 23:00 to 7:00 (22 to 6 UTC), 0.6 kWh per hour.
+    const start = Date.UTC(2026, 11, 10, 12) / 1000;
+    const isLow = (hour: number) => hour >= 22 || hour < 6;
+    const buckets = (low: boolean) => {
+      let kwh = 100;
+      return [...Array(48).keys()].map(i => {
+        const time = start + i * 3600;
+        const min = kwh;
+        const on = isLow(new Date(time * 1000).getUTCHours()) === low;
+        if (on) kwh += 0.6;
+        const last = on ? min + 0.55 : min;
+        return { time, n: 12, mean: (min + last) / 2, min, max: last, last: String(last), last_time: time + 3302 };
+      });
+    };
+    for (const low of [true, false]) {
+      const { readings } = toReadings({ aggregated: true, buckets: buckets(low) }, "bars", 1, "hour");
+      const bars = meterBars(readings as { time: number; value: number }[], "hour", ZONE, (start + 3600) * 1000, (start + 47 * 3600) * 1000);
+      expect(bars).toHaveLength(46);
+      expect(bars.some(b => b.gap)).toBe(false);
+      for (const b of bars) expect(b.value).toBeCloseTo(isLow(new Date(b.start).getUTCHours()) === low ? 0.6 : 0, 5);
+    }
   });
 
   it("never shows finer buckets than the server sent, and weighs means by their count", () => {

@@ -30,7 +30,7 @@ type ChartProps = {
 };
 
 /** The shortest span one can zoom in to, per kind. */
-const MIN_SPAN: Record<ChartKind, number> = { line: 30 * 60_000, bars: 3 * 3600_000, timeline: 30 * 60_000 };
+const MIN_SPAN: Record<ChartKind, number> = { line: 30 * 60_000, bars: 3600_000, timeline: 30 * 60_000 };
 
 /**
  * A chart in the spirit of Home Assistant's (https://www.home-assistant.io, Apache-2.0): two fingers zoom
@@ -93,6 +93,7 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
               total: t("screens.measurements.chart.total"),
               net: String(t("screens.measurements.chart.net")),
               previous: String(t("screens.measurements.chart.previous_period")),
+              gap: String(t("screens.measurements.chart.gap")),
               noData: t("screens.measurements.graph.no_data"),
               states: { true: t("common.yes"), false: t("common.no"), "1": t("common.yes"), "0": t("common.no") },
             },
@@ -103,7 +104,7 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
 
   useEffect(() => {
     if (model) onModel?.(model);
-  }, [model?.bucket, model?.empty]);
+  }, [model?.bucket, model?.empty, model?.quarters]);
 
   // Gestures, as photo viewers and map apps do: while the fingers move, what is drawn is only moved and stretched
   // (a transform on the UI thread, no new layout, no new SVG); when they let go the chart is laid out once for the new

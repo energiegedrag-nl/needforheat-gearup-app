@@ -64,3 +64,9 @@ export function deviceSuffix(name: string | null | undefined, devices: Device[] 
 }
 
 export const withSuffix = (name: string, suffix?: string) => (suffix ? `${name} · ${suffix}` : name);
+
+/** The devices of a type, one list for each, with that device in front: what takes the first of a type then shows it. */
+export function eachOfTypeFirst<T extends Device>(devices: T[] | undefined, type: string): T[][] {
+  const all = devices ?? [];
+  return all.filter(d => d.type === type).map(device => [device, ...all.filter(d => d !== device)]);
+}

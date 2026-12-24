@@ -8,6 +8,7 @@ import { deviceSchedule, intervalMinutes, missedUploads, ReportedIntervals } fro
 
 import { Maybe } from "@/types";
 import { AllDataSourcesResponse, DataSourceListType, DataSourceType, cloudFeedsResponse } from "@/types/api";
+import { eachOfTypeFirst } from "@/lib/rooms";
 
 export function readableDateTime(date: Maybe<string | Date>, language: string) {
   if (!date) {
@@ -207,11 +208,9 @@ export function processDataSources(
   energyQueryData: AllDataSourcesResponse[] | undefined,
   dataSourceList: DataSourceListType
 ): AllDataSourcesResponse[] {
-  const own = dataSource.category === "device_type" ? (data ?? []).filter(d => d.type === dataSource.item.Name) : [];
-  if (own.length < 2) return [processDataSource(dataSource, data, cloudFeedData, energyQueryData, dataSourceList)];
-  // processDataSource takes the first device of a type: put each one first in turn.
-  return own.map(device =>
-    processDataSource(dataSource, [device, ...(data ?? [])], cloudFeedData, energyQueryData, dataSourceList)
+  const lists = dataSource.category === "device_type" ? eachOfTypeFirst(data, dataSource.item.Name) : [];
+  return (lists.length ? lists : [data]).map(list =>
+    processDataSource(dataSource, list, cloudFeedData, energyQueryData, dataSourceList)
   );
 }
 

@@ -1,7 +1,6 @@
 import en from "../lang/en-US.json";
 import nl from "../lang/nl-NL.json";
-import { ROOMS, deviceSuffix, hasRoom, roomFor, roomName, withSuffix } from "@/lib/rooms";
-import { processDataSources } from "@/utils/tools";
+import { ROOMS, deviceSuffix, eachOfTypeFirst, hasRoom, roomFor, roomName, withSuffix } from "./rooms";
 
 const t = (key: string) => (nl.rooms.names as Record<string, string>)[key.replace("rooms.names.", "")];
 const LRM = "nfh-co2-occupancy-scd41-m5coreink-firmware";
@@ -38,24 +37,14 @@ describe("rooms", () => {
     expect(hasRoom(LRM)).toBe(true);
     expect(hasRoom("nfh-p1-reader-firmware")).toBe(false);
   });
-});
 
-describe("processDataSources", () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const source: any = { id: 1, category: "device_type", item: { ID: 1, Name: LRM }, order: 1, precedes: null };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const list: any = { id: 1, items: [source] };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const device = (name: string, activated_at: number | null, room?: string): any => ({ id: 1, name, type: LRM, activated_at, room });
-
-  it("gives an entry for each device of the type, with its own room", () => {
-    const devices = [device("776B-1", 100, "living_room"), device("776B-2", 200)];
-    const entries = processDataSources(source, devices, undefined, undefined, list);
-    expect(entries.map(e => [e.name, e.connected, e.room])).toEqual([["776B-1", 2, "living_room"], ["776B-2", 2, undefined]]);
-  });
-
-  it("gives one entry without a device", () => {
-    const entries = processDataSources(source, [], undefined, undefined, list);
-    expect(entries.map(e => [e.name, e.connected])).toEqual([[LRM, 0]]);
+  it("puts each device of a type in front once", () => {
+    const p1 = { name: "4F45-979798", type: "nfh-p1-reader-firmware" };
+    const devices = [lrm("776B-1"), p1, lrm("776B-2")];
+    expect(eachOfTypeFirst(devices, LRM).map(list => list.map(d => d.name))).toEqual([
+      ["776B-1", "4F45-979798", "776B-2"],
+      ["776B-2", "776B-1", "4F45-979798"],
+    ]);
+    expect(eachOfTypeFirst(undefined, LRM)).toEqual([]);
   });
 });

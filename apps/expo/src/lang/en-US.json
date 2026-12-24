@@ -348,9 +348,14 @@
               "title": "Error",
               "message": "Cannot connect to hidden Wi-Fi networks"
             },
+            "wpa3_only": {
+              "title": "WPA3 only",
+              "message": "This network uses WPA3 only. Modules with new firmware can connect to it, older ones cannot. Does it not work? Switch the router to WPA2/WPA3 (mixed), or use another network.",
+              "try_button": "Try anyway"
+            },
             "invalid_wifi": {
               "title": "Error",
-              "message": "This measurement device cannot connect to WPA2 Enterprise or to WPA3-only networks. Switch the router to WPA2/WPA3 (mixed), or use another network."
+              "message": "This measurement device cannot connect to a network with this type of security, such as WPA2 Enterprise. Use another network."
             }
           }
         }

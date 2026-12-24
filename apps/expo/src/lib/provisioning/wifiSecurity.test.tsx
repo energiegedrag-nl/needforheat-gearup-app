@@ -1,4 +1,4 @@
-import { isSupportedWifiSecurity, WifiAuthMode } from "./wifiSecurity";
+import { isSupportedWifiSecurity, isWpa3Only, WifiAuthMode } from "./wifiSecurity";
 
 describe("isSupportedWifiSecurity", () => {
   it("accepts open, WEP, WPA, WPA2 and WPA/WPA2 networks", () => {
@@ -12,6 +12,11 @@ describe("isSupportedWifiSecurity", () => {
     expect(isSupportedWifiSecurity(WifiAuthMode.WPA3_PSK)).toBe(false);
     expect(isSupportedWifiSecurity(WifiAuthMode.WAPI_PSK)).toBe(false);
     expect(isSupportedWifiSecurity(9)).toBe(false);
+  });
+  it("knows a WPA3-only network, for a warning instead of a refusal", () => {
+    expect(isWpa3Only(WifiAuthMode.WPA3_PSK)).toBe(true);
+    expect(isWpa3Only(WifiAuthMode.WPA2_WPA3_PSK)).toBe(false);
+    expect(isWpa3Only(undefined)).toBe(false);
   });
   it("lets the device try when the security is unknown", () => {
     expect(isSupportedWifiSecurity(undefined)).toBe(true);

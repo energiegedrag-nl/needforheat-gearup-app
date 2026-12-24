@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, View } from "react-native";
 
 import RefreshStatus from "@/components/common/RefreshStatus";
+import RoomPicker from "@/components/common/RoomPicker";
 import Box from "@/components/elements/Box";
 import useDeviceBattery from "@/hooks/device/useDeviceBattery";
 import useDeviceIntervals from "@/hooks/device/useDeviceIntervals";
@@ -126,6 +127,7 @@ export default function UploadedDataScreen({ navigation, route }: UploadedDataSc
               })
             : ""}
         </Text>
+        {isDevice ? <RoomPicker deviceName={name} /> : null}
         {sentAt ? (
           <Text style={style.subtitle} testID="uploaded-schedule">
             {t(

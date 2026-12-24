@@ -7,6 +7,7 @@ import { fetchDeviceProperties } from "@/api/device";
 import usePropertyLabels from "@/hooks/propertylabels/usePropertyLabels";
 import { catalogOf, chartTitles, mergeCatalogs } from "@/lib/charts/catalog";
 import { ChartGroup, groupAcrossSources, groupProperties } from "@/lib/charts/kinds";
+import { withSuffix } from "@/lib/rooms";
 import { Property } from "@/types/api";
 
 const ONE_DAY__ms = 24 * 3600_000;
@@ -28,7 +29,7 @@ async function fetchTypeName(type: string): Promise<Record<string, string>> {
  * property that more devices have becomes one chart with a series per device). Also the names to show: the
  * campaign's display names from the server first, then the device type's charts.json, then the app's translations.
  */
-export default function useChartSources(devices: Device[] | undefined, selected: string | undefined, compare: boolean, language: string) {
+export default function useChartSources(devices: Device[] | undefined, selected: string | undefined, compare: boolean, language: string, suffixOf?: (device: string) => string | undefined) {
   const locale = language === "nl-NL" || language === "nl" ? "nl-NL" : "en-US";
   const list = useMemo(() => (devices ?? []).filter((d): d is { name: string; type?: string | null } => !!d.name), [devices]);
   const shown = compare ? list : list.filter(d => d.name === selected);
@@ -75,12 +76,13 @@ export default function useChartSources(devices: Device[] | undefined, selected:
       const type = d.type ?? "";
       const typeName = nameQueries[types.indexOf(type)]?.data?.[locale] ?? type ?? d.name;
       seen[type] = (seen[type] ?? 0) + 1;
-      const label = counts[type] > 1 ? `${typeName} ${seen[type]}` : typeName;
+      // By its room when the participant chose one, else the end of its name.
+      const label = withSuffix(typeName, counts[type] > 1 ? suffixOf?.(d.name) ?? String(seen[type]) : undefined);
       return { name: d.name, label: label.charAt(0).toUpperCase() + label.slice(1), properties: (propertiesBySource[d.name] ?? []).map(p => p.name) };
     });
     return groupAcrossSources(sources, catalog);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [compare, selected, propertiesBySource, catalog, namesKey, locale]);
+  }, [compare, selected, propertiesBySource, catalog, namesKey, locale, shown.map(d => suffixOf?.(d.name)).join(",")]);
 
   const propertiesOf = useCallback((source: string) => propertiesBySource[source] ?? [], [propertiesBySource]);
   const nameOf = useCallback(

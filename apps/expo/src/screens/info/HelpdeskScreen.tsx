@@ -10,6 +10,7 @@ import useDevices from "@/hooks/device/useDevices";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useUser from "@/hooks/user/useUser";
 import { helpdeskText, HelpdeskSection } from "@/lib/helpdesk/helpdeskText";
+import { roomName, withSuffix } from "@/lib/rooms";
 import { toLocalDateTime } from "@/utils/tools";
 
 /** "Samsung SM-S921B, Android 16"; iOS does not give the model without another library. */
@@ -52,7 +53,7 @@ export default function HelpdeskScreen() {
     {
       title: text("devices"),
       details: (user && devices ? devices : []).map(device => ({
-        label: device.name,
+        label: withSuffix(device.name, roomName(device.room, t)),
         value: t("screens.info_stack.helpdesk.latest_upload", { when: when(device.latest_upload) }) as string,
       })),
     },

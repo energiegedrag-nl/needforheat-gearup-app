@@ -15,8 +15,9 @@ import useDevices from "@/hooks/device/useDevices";
 import useEnergyQueries from "@/hooks/energyquery/useEnergyQueries";
 import usePullToRefresh, { showsFetching } from "@/hooks/usePullToRefresh";
 import { UserContext } from "@/providers/UserProvider";
+import { deviceSuffix, hasRoom } from "@/lib/rooms";
 import { AllDataSourcesResponse, DataSourceListType } from "@/types/api";
-import { processDataSource } from "@/utils/tools";
+import { processDataSources } from "@/utils/tools";
 
 export default function DataSourceList({
   refresh,
@@ -69,14 +70,14 @@ export default function DataSourceList({
       const newData: AllDataSourcesResponse[] = [];
 
       dataSourceList.items.forEach(dataSource => {
-        const newResponse = processDataSource(dataSource, data, cloudFeedData, energyQueryData, dataSourceList);
+        const entries = processDataSources(dataSource, data, cloudFeedData, energyQueryData, dataSourceList);
 
-        //Progressbar
-        if (newResponse.connected === 2) {
+        // Progress counts data sources, not the devices of one.
+        if (entries.some(entry => entry.connected === 2)) {
           connectedState.push(dataSource.id);
           connectedCount++;
         }
-        newData.push(newResponse);
+        newData.push(...entries);
       });
 
       newData.sort((a, b) => {
@@ -123,6 +124,13 @@ export default function DataSourceList({
     }
   }, [itemData]);
 
+  // "Add another" goes below the last module of a type, once all of that type are paired.
+  const lastWithRoom = (dataSourceId?: number) => {
+    const entries = itemData.filter(entry => entry.data_source?.id === dataSourceId);
+    const last = entries[entries.length - 1];
+    return hasRoom(last?.type) && entries.every(entry => entry.connected === 2) ? last : undefined;
+  };
+
   const refreshAfter20Seconds = () => {
     setTimeout(() => {
       refetch();
@@ -156,6 +164,8 @@ export default function DataSourceList({
               onSwipeEnd,
               allItemsDone,
               refreshAfter20Seconds,
+              suffix: item.data_source?.category === "device_type" ? deviceSuffix(item.name, data, t) : undefined,
+              canAddAnother: item === lastWithRoom(item.data_source?.id),
             }}
           />
         )}

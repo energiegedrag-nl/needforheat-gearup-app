@@ -8,6 +8,7 @@ import { deviceSchedule, intervalMinutes, missedUploads, ReportedIntervals } fro
 
 import { Maybe } from "@/types";
 import { AllDataSourcesResponse, DataSourceListType, DataSourceType, cloudFeedsResponse } from "@/types/api";
+import { eachOfTypeFirst } from "@/lib/rooms";
 
 export function readableDateTime(date: Maybe<string | Date>, language: string) {
   if (!date) {
@@ -188,12 +189,31 @@ export function processDataSource(
     activated_at: oldSource?.activated_at ? oldSource?.activated_at : null,
     type: oldSource?.type ? oldSource?.type : dataSource.item.Name,
     latest_upload: oldSource?.latest_upload,
+    room: oldSource?.room,
     data_source: dataSource,
     connected: connectStatus,
   };
 
   return newResponse;
 }
+
+/**
+ * The entries of a data source: one for each device of its type in the account (a home can have a module in several
+ * rooms), otherwise one.
+ */
+export function processDataSources(
+  dataSource: DataSourceType,
+  data: AllDataSourcesResponse[] | undefined,
+  cloudFeedData: cloudFeedsResponse | undefined,
+  energyQueryData: AllDataSourcesResponse[] | undefined,
+  dataSourceList: DataSourceListType
+): AllDataSourcesResponse[] {
+  const lists = dataSource.category === "device_type" ? eachOfTypeFirst(data, dataSource.item.Name) : [];
+  return (lists.length ? lists : [data]).map(list =>
+    processDataSource(dataSource, list, cloudFeedData, energyQueryData, dataSourceList)
+  );
+}
+
 function getOldSource(
   dataSource: DataSourceType,
   energyQueryData: AllDataSourcesResponse[] | undefined,

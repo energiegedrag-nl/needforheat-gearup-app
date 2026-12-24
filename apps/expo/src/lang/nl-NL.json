@@ -53,7 +53,7 @@
         "error": "Metingen konden niet worden opgehaald",
         "tariff": {
           "lo": "Dal",
-          "hi": "Piek"
+          "hi": "Normaal"
         },
         "groups": {
           "e_use_cum__kWh": "Elektriciteitsverbruik",
@@ -72,6 +72,7 @@
             "week": "weekgemiddelde, band: laagste–hoogste"
           },
           "bars": {
+            "15m": "per kwartier",
             "hour": "per uur",
             "day": "per dag",
             "week": "per week",
@@ -81,6 +82,7 @@
             "raw": ""
           }
         },
+        "zoom_for_quarters": "zoom in voor kwartieren",
         "net": "Netto",
         "net_period": "netto in deze periode",
         "series": {
@@ -576,9 +578,9 @@
       "heartbeat__0": "Hartslag",
       "booted_fw": "Opgestarte firmware",
       "e_use_lo_cum__kWh": "Meterstand elektriciteit, levering dal (kWh)",
-      "e_use_hi_cum__kWh": "Meterstand elektriciteit, levering piek (kWh)",
+      "e_use_hi_cum__kWh": "Meterstand elektriciteit, levering normaal (kWh)",
       "e_ret_lo_cum__kWh": "Meterstand elektriciteit, teruglevering dal (kWh)",
-      "e_ret_hi_cum__kWh": "Meterstand elektriciteit, teruglevering piek (kWh)",
+      "e_ret_hi_cum__kWh": "Meterstand elektriciteit, teruglevering normaal (kWh)",
       "g_use_cum__m3": "Meterstand gasverbruik (m³)",
       "battery_voltage__V": "Batterijspanning (V)",
       "occupancy__p": "Aantal personen aanwezig",

@@ -48,6 +48,7 @@ export default function ChartCard({ source, group, propertiesOf, period, zone, n
   const { t, resolvedLanguage } = useTranslation();
   const locale = resolvedLanguage ?? "nl";
   const [bucket, setBucket] = useState<string>();
+  const [quarters, setQuarters] = useState(false);
 
   const propertyName = useCallback(
     (property: string) =>
@@ -55,7 +56,7 @@ export default function ChartCard({ source, group, propertiesOf, period, zone, n
       nameOf?.(property) ?? withoutUnit(t(`hooks.property_translation.${property}`, { defaultValue: splitPropertyName(property).name })),
     [nameOf, t]
   );
-  // Members of one meter are told apart by tariff ("Dal", "Piek"); members of several meters by the meter and
+  // Members of one meter are told apart by tariff ("Dal", "Normaal"); members of several meters by the meter and
   // tariff ("Verbruik dal"); other members by their own names. In a chart that compares devices, by device.
   const meters = new Set(group.members.map(m => m.group));
   const sources = new Set(group.members.map(m => m.source ?? source.name));
@@ -96,7 +97,10 @@ export default function ChartCard({ source, group, propertiesOf, period, zone, n
     withPrevious && group.kind !== "timeline",
     previousWord
   );
-  const onModel = useCallback((model: ChartModel) => setBucket(model.empty ? undefined : model.bucket), []);
+  const onModel = useCallback((model: ChartModel) => {
+    setBucket(model.empty ? undefined : model.bucket);
+    setQuarters(!model.empty && !!model.quarters);
+  }, []);
 
   // Tap a name in the legend to hide or show its series, as in Home Assistant; at least one stays.
   const [hidden, setHidden] = useState<string[]>([]);
@@ -150,7 +154,10 @@ export default function ChartCard({ source, group, propertiesOf, period, zone, n
             {title}
           </Text>
           {bucket ? (
-            <Text style={styles.muted}>{t(`screens.measurements.chart.bucket.${group.kind}.${bucket}`, { defaultValue: "" })}</Text>
+            <Text style={styles.muted}>
+              {t(`screens.measurements.chart.bucket.${group.kind}.${bucket}`, { defaultValue: "" })}
+              {quarters ? ` · ${t("screens.measurements.chart.zoom_for_quarters")}` : ""}
+            </Text>
           ) : null}
         </View>
         {headline ? (

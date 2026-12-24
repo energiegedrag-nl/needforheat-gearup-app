@@ -64,8 +64,6 @@ export function withAlpha(hex: string, alpha: number): string {
 }
 
 const fontWeightMap = {
-  100: "Thin",
-  300: "Light",
   400: "Regular",
   500: "Medium",
   700: "Bold",

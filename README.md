@@ -157,7 +157,6 @@ We use and gratefully acknowlegde the efforts of the makers of the following sou
 - [intl](https://github.com/andyearnshaw/Intl.js), by Andy Earnshaw, licensed under [MIT](https://github.com/andyearnshaw/Intl.js/blob/master/LICENSE.txt)
 - [json5](https://github.com/json5/json5), by Aseem Kishore and Jordan Harband, licensed under [MIT](https://github.com/json5/json5/blob/main/LICENSE.md)
 - [luxon](https://github.com/moment/luxon), by Isaac Cambron, licensed under [MIT](https://github.com/moment/luxon/blob/master/license.md)
-- [mathjs](https://github.com/josdejong/mathjs), by Jos de Jong, licensed under [Apache 2.0](https://github.com/josdejong/mathjs/blob/develop/LICENSE)
 
 ---
 
@@ -176,7 +175,6 @@ We use and gratefully acknowlegde the efforts of the makers of the following sou
 - [react-native-localize](https://github.com/zoontek/react-native-localize), by Mathieu Acthernoene (aka zoontek), licensed under [MIT](https://github.com/zoontek/react-native-localize/blob/master/LICENSE)
 - [react-native-maps](https://github.com/react-native-maps/react-native-maps), by Airbnb, licensed under [MIT](https://github.com/react-native-maps/react-native-maps/blob/master/LICENSE)
 - [react-native-permissions](https://github.com/zoontek/react-native-permissions), by Mathieu Acthernoene (aka zoontek), licensed under [MIT](https://github.com/zoontek/react-native-permissions/blob/master/LICENSE.md)
-- [react-native-prompt-android](https://github.com/naoufal/react-native-prompt-android), by Naoufal, licensed under [MIT](https://github.com/naoufal/react-native-prompt-android/blob/master/LICENSE)
 - [react-native-push-notification](https://github.com/zo0r/react-native-push-notification), by zo0r (aka Dieam), licensed under [MIT](https://github.com/zo0r/react-native-push-notification/blob/master/LICENSE)
 - [react-native-reanimated](https://github.com/software-mansion/react-native-reanimated), by Software Mansion, licensed under [MIT](https://github.com/software-mansion/react-native-reanimated/blob/master/LICENSE)
 - [react-native-render-html](https://github.com/meliorence/react-native-render-html), by Pierre-Marc Airoldi, licensed under [MIT](https://github.com/meliorence/react-native-render-html/blob/master/LICENSE)

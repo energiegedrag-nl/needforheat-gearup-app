@@ -1,7 +1,7 @@
 import "@rneui/themed";
 
 declare module "@rneui/themed" {
-  type FontWeight = 100 | 300 | 400 | 500 | 700 | 900;
+  type FontWeight = 400 | 500 | 700 | 900;
 
   export interface TextProps {
     bold?: boolean;

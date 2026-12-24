@@ -13,7 +13,7 @@ import Screen from "@/components/elements/Screen";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useStoredWifiNetworks from "@/hooks/wifi/useStoredWifiNetworks";
 import useWifiNetworks from "@/hooks/wifi/useWifiNetworks";
-import { isSupportedWifiSecurity } from "@/lib/provisioning/wifiSecurity";
+import { isSupportedWifiSecurity, isWpa3Only } from "@/lib/provisioning/wifiSecurity";
 import { Maybe, WifiEntry } from "@/types";
 import { HomeStackParamList } from "@/types/navigation";
 
@@ -102,6 +102,21 @@ export default function WifiOverviewScreen({ navigation, route }: WifiOverviewSc
       return;
     }
 
+    if (isWpa3Only(network.security)) {
+      Alert.alert(
+        t("screens.home_stack.wifi_overview.alerts.connect.wpa3_only.title"),
+        t("screens.home_stack.wifi_overview.alerts.connect.wpa3_only.message") as string,
+        [
+          { text: t("common.cancel") as string, style: "cancel" },
+          {
+            text: t("screens.home_stack.wifi_overview.alerts.connect.wpa3_only.try_button") as string,
+            onPress: () => askPassword(network),
+          },
+        ]
+      );
+      return;
+    }
+
     if (!isSupportedWifiSecurity(network.security)) {
       Alert.alert(
         t("screens.home_stack.wifi_overview.alerts.connect.invalid_wifi.title"),
@@ -111,6 +126,10 @@ export default function WifiOverviewScreen({ navigation, route }: WifiOverviewSc
       return;
     }
 
+    askPassword(network);
+  };
+
+  const askPassword = (network: WifiEntry) => {
     // Prompt the user to use the stored password if the network is present in storedWifiNetworks
     const storedNetwork = storedWifiNetworks?.find(n => n.name === network.name);
     if (storedNetwork) {

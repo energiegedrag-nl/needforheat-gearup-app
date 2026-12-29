@@ -21,7 +21,7 @@ This repository contains the source code for the GearUp version of the NeedForHe
 - [Credits](#credits)
 
 ## General info
-The app is activated with a personal invitation link (`https://energiegedrag.nl/nfh/…`), made per participant in the [Energiegedrag Cockpit](https://github.com/energiegedrag-nl/energiegedrag-cockpit) and sent by mail or on paper as a QR code. On Android the link opens the app directly (App Link) and activates the participant's pseudonymous account; no names or e-mail addresses are stored on the server.
+The app is activated with a personal invitation link (`https://energiegedrag.nl/nfh/…`), made per participant in the [Energiegedrag Cockpit](https://github.com/energiegedrag-nl/energiegedrag-cockpit) and sent by mail or on paper as a QR code. On Android the link opens the app directly (App Link) and activates the participant's pseudonymous account; no names or e-mail addresses of participants are asked for or stored on the server. A participant can type a name for a module, which is stored; the app asks not to put personal data in it.
 
 The user is then asked to proceed by scanning, one-by-one, the QR-code that is attached to each NFH measurement device that has been sent to the home address of the user. \
 For each device scanned, the proper device installation instructions are retrieved from the NeedForHeat server and presented. The app then connects with the device, which then scans for available wifi networks. The user is asked to select their home wifi network from the list of available networks and supply the password for that network. \
@@ -72,6 +72,7 @@ For adding or updating a language or translation see [Translating - Getting Star
 - Light and dark mode (following the phone or chosen in the app), also passed on to the manual pages; one brand file for colours, icon and name, shared with the manuals and the Cockpit (see [BRANDING.md](BRANDING.md)).
 - Manuals open inside the app with the brand banner and the app's fonts.
 - Info, FAQ and privacy links of the participant's campaign (default: the generic pages on the manual server).
+- Several modules of the same type in one home, each with its own card. A module that measures a room can get a room from a list; any module can get an own name of up to 20 characters. Room and own name are stored on the server; the app says so where the name is typed.
 
 ### **Ready but not field tested:**
 - **Data source list and monitoring**

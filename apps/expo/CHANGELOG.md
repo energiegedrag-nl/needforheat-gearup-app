@@ -1,3 +1,26 @@
+# [4.13.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.12.0...v4.13.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* **android:** keep prebuilt x86 libraries out of the APK too ([36272dd](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/36272dd136dfff7e7c3adcaf5da1e1f604301a51))
+* **charts:** mark a gap within one bar too ([d0ee89f](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/d0ee89f47f2e093dc267bcaa6efcfcf7cceb5c74))
+* **devices:** follow the upload interval a device reports, after each upload ([7365a34](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/7365a342d122b9abc206a1701e0f8a4e2ace7baf))
+* **measurements:** show the measurements of a replaced device, refresh what it measures, DSMR version is no percentage ([8c939f5](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/8c939f5e9bf1b8b431a382045478a1e38f0add57))
+* **units:** no exception for version numbers; the P1 reader sends dsmr_version__cat ([e59e660](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/e59e660e8a9cedb1d1cf9116be719f9014b87ff9))
+
+
+### Features
+
+* **charts:** move bar charts up and down with two fingers, as lines ([4271563](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/427156361ff305252c05022e977681c690b8d58c))
+* **charts:** spread the use of a meter over a gap in its readings ([32839bb](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/32839bbb5a72814671f939454f7c27778ef5aee5))
+* **provisioning:** say that the module is still off when its info QR code is scanned ([b195221](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/b195221b3c08ce15154c68ef26729003b39f0c05))
+
+
+### Performance Improvements
+
+* **android:** smaller APK (no x86, no development client, shrunk code, fewer fonts) ([87121fc](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/87121fcc4327a5c6a05970a2115ed1e0cacfdf76))
+
 # [4.12.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.11.0...v4.12.0) (2026-12-20)
 
 

@@ -17,7 +17,7 @@ import { Device, MAX_OWN_NAME_LENGTH, cleanOwnName } from "@/lib/rooms";
 
 type OwnNameSheetProps = {
   device: Device;
-  sheetRef: RefObject<BottomSheetModalMethods>;
+  sheetRef: RefObject<BottomSheetModalMethods | null>;
   /** After the name was stored on the server. */
   onSaved?: (ownName: string) => void;
 };

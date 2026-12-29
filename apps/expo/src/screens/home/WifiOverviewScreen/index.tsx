@@ -13,7 +13,7 @@ import Screen from "@/components/elements/Screen";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useStoredWifiNetworks from "@/hooks/wifi/useStoredWifiNetworks";
 import useWifiNetworks from "@/hooks/wifi/useWifiNetworks";
-import { isSupportedWifiSecurity, isWpa3Only } from "@/lib/provisioning/wifiSecurity";
+import { isSupportedWifiSecurity } from "@/lib/provisioning/wifiSecurity";
 import { Maybe, WifiEntry } from "@/types";
 import { HomeStackParamList } from "@/types/navigation";
 
@@ -99,21 +99,6 @@ export default function WifiOverviewScreen({ navigation, route }: WifiOverviewSc
     // If the network is open, navigate to the provisioning screen immediately
     if (network.security === 0) {
       onProvision(network, "");
-      return;
-    }
-
-    if (isWpa3Only(network.security)) {
-      Alert.alert(
-        t("screens.home_stack.wifi_overview.alerts.connect.wpa3_only.title"),
-        t("screens.home_stack.wifi_overview.alerts.connect.wpa3_only.message") as string,
-        [
-          { text: t("common.cancel") as string, style: "cancel" },
-          {
-            text: t("screens.home_stack.wifi_overview.alerts.connect.wpa3_only.try_button") as string,
-            onPress: () => askPassword(network),
-          },
-        ]
-      );
       return;
     }
 

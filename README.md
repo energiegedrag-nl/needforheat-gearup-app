@@ -65,7 +65,7 @@ For adding or updating a language or translation see [Translating - Getting Star
 - Provisioning of NeedForHeat measurement devices:
   - scanning the QR code of a device (QR v1 and v2, `NFH:` with a 64-bit proof of possession; typing errors are tolerated);
   - device-specific installation instructions from the manual server, in the app's language;
-  - Bluetooth Low Energy (BLE) connection to provision the home Wi-Fi network (WPA2 and WPA2/WPA3 mixed);
+  - Bluetooth Low Energy (BLE) connection to provision the home Wi-Fi network (WPA2, WPA3 and WPA2/WPA3 mixed);
   - choice of test or production server, sent to the device;
   - verification of successful provisioning by waiting for the first measurement, with the same four steps as on the device's screen ("Koppelen").
 - Dutch and English, following the phone or chosen in the app; manuals, FAQ and privacy pages open in the app's language.

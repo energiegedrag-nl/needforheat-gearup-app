@@ -696,6 +696,16 @@
       "error": "Er is een fout opgetreden."
     }
   },
+  "own_name": {
+    "choose": "Eigen naam geven",
+    "current": "Naam: {{name}}",
+    "title": "Hoe wilt u deze module noemen?",
+    "placeholder": "Bijvoorbeeld: Zolder links",
+    "notice": "Deze naam wordt ook op de server van het onderzoek bewaard, net als eerdere namen, zodat bekend is waar de module stond. De onderzoeker kan de naam zien. Typ daarom geen namen van personen, adressen of andere privégegevens.",
+    "privacy": "Lees de privacyverklaring",
+    "save": "Opslaan",
+    "error_title": "Naam niet opgeslagen"
+  },
   "rooms": {
     "choose": "Kies de kamer",
     "current": "Kamer: {{room}}",

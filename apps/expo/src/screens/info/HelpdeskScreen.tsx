@@ -53,7 +53,7 @@ export default function HelpdeskScreen() {
     {
       title: text("devices"),
       details: (user && devices ? devices : []).map(device => ({
-        label: withSuffix(device.name, roomName(device.room, t)),
+        label: withSuffix(withSuffix(device.name, roomName(device.room, t)), device.own_name ?? undefined),
         value: t("screens.info_stack.helpdesk.latest_upload", { when: when(device.latest_upload) }) as string,
       })),
     },

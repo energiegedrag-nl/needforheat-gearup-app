@@ -1,4 +1,3 @@
-import { MANUAL_URL } from "@env";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { ListItem, makeStyles, Text, useTheme } from "@rneui/themed";
 import { Alert, FlatList, View } from "react-native";
@@ -7,7 +6,7 @@ import Ionicons from "react-native-vector-icons/Ionicons";
 import Box from "@/components/elements/Box";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useOpenManualPage from "@/hooks/useOpenManualPage";
-import useUser from "@/hooks/user/useUser";
+import useCampaignPageUri from "@/hooks/user/useCampaignPageUri";
 import { InfoStackParamList } from "@/types/navigation";
 import { ListItemTouchableOpacity } from "@/lib/listItemTouchables";
 
@@ -43,16 +42,9 @@ type InfoScreenProps = NativeStackScreenProps<InfoStackParamList, "InfoScreen">;
 export default function InfoScreen({ navigation }: InfoScreenProps) {
   const styles = useStyles();
   const { theme } = useTheme();
-  const { t, resolvedLanguage } = useTranslation();
-  const { user } = useUser();
+  const { t } = useTranslation();
+  const campaignPageUri = useCampaignPageUri();
   const openManualPage = useOpenManualPage();
-
-  // Campaign pages come from the campaign (returned by the API with the user); without a campaign,
-  // the generic pages on our own manual server (MANUAL_URL) are used.
-  function campaignPageUri(page: "info" | "faq" | "privacy") {
-    const base = (user?.campaign?.info_url || `${MANUAL_URL}/campaigns/generic`).replace(/\/+$/, "");
-    return `${base}/${page}/${resolvedLanguage ? resolvedLanguage + "/" : ""}`;
-  }
 
   const data: InfoItem[] = [
     {

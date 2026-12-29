@@ -21,7 +21,13 @@ export const ROOMS = [
 
 const MAX_OF_A_KIND = 9;
 
-type Device = { name: string; type?: string | null; room?: string | null };
+type Device = { name: string; type?: string | null; room?: string | null; own_name?: string | null };
+
+/** As on the server (needforheat/device/ownname.go). */
+export const MAX_OWN_NAME_LENGTH = 20;
+
+/** An own name as the server stores it: no spaces around it, single spaces in it. */
+export const cleanOwnName = (text: string) => text.trim().replace(/\s+/g, " ");
 type Translate = (key: string) => unknown;
 
 /** Device types that measure a room, so that a home can have several of them. A smart meter has no room. */
@@ -51,12 +57,13 @@ export function roomFor(kind: string, device: Device, devices: Device[] | undefi
 }
 
 /**
- * What tells a device from the others of its type, after the name of the type: its room, else the end of its name (as
- * on its screen) when there are several. Undefined when there is nothing to tell apart.
+ * What tells a device from the others of its type, after the name of the type: its own name, else its room, else the
+ * end of its name (as on its screen) when there are several. Undefined when there is nothing to tell apart.
  */
 export function deviceSuffix(name: string | null | undefined, devices: Device[] | undefined, t: Translate): string | undefined {
   const device = devices?.find(d => d.name === name);
   if (!device) return undefined;
+  if (device.own_name) return device.own_name;
   const room = roomName(device.room, t);
   if (room) return room;
   const several = (devices ?? []).filter(d => d.type === device.type).length > 1;

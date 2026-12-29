@@ -1,6 +1,6 @@
 import en from "../lang/en-US.json";
 import nl from "../lang/nl-NL.json";
-import { ROOMS, deviceSuffix, eachOfTypeFirst, hasRoom, isRepeat, roomFor, roomName, timesInList, withSuffix } from "./rooms";
+import { ROOMS, cleanOwnName, deviceSuffix, eachOfTypeFirst, hasRoom, isRepeat, roomFor, roomName, timesInList, withSuffix } from "./rooms";
 
 const t = (key: string) => (nl.rooms.names as Record<string, string>)[key.replace("rooms.names.", "")];
 const LRM = "nfh-co2-occupancy-scd41-m5coreink-firmware";
@@ -36,6 +36,13 @@ describe("rooms", () => {
     expect(withSuffix("Woonkamermodule", "Keuken")).toBe("Woonkamermodule · Keuken");
     expect(hasRoom(LRM)).toBe(true);
     expect(hasRoom("nfh-p1-reader-firmware")).toBe(false);
+  });
+
+  it("shows the own name of a device instead of its room or number", () => {
+    const p1 = (name: string, own_name?: string) => ({ name, type: "nfh-p1-reader-firmware", own_name });
+    const devices = [p1("4F45-979798"), p1("4F45-54A274", "Testmodule"), { ...lrm("776B-1", "attic"), own_name: "Zolder links" }];
+    expect(devices.map(d => deviceSuffix(d.name, devices, t))).toEqual(["979798", "Testmodule", "Zolder links"]);
+    expect(cleanOwnName("  Zolder \n links ")).toBe("Zolder links");
   });
 
   it("puts each device of a type in front once", () => {

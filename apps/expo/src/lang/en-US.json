@@ -695,6 +695,16 @@
       "error": "An error has occurred."
     }
   },
+  "own_name": {
+    "choose": "Give it a name",
+    "current": "Name: {{name}}",
+    "title": "What do you want to call this module?",
+    "placeholder": "For example: Attic left",
+    "notice": "This name is also stored on the server of the study, as are earlier names, so that it is known where the module was. The researcher can see the name. So do not type names of people, addresses or other private information.",
+    "privacy": "Read the privacy statement",
+    "save": "Save",
+    "error_title": "Name not saved"
+  },
   "rooms": {
     "choose": "Choose the room",
     "current": "Room: {{room}}",

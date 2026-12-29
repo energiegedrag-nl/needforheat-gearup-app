@@ -1,7 +1,8 @@
 import { ListItem, useTheme, makeStyles } from "@rneui/themed";
 
 import Ionicon from "react-native-vector-icons/Ionicons";
-import MaterialIcon from "react-native-vector-icons/MaterialCommunityIcons";
+
+import WifiStrengthIcon from "./_wifiStrengthIcon";
 
 import useStoredWifiNetworks from "@/hooks/wifi/useStoredWifiNetworks";
 import { WifiEntry } from "@/types";
@@ -32,11 +33,7 @@ export default function WifiNetworkListItem(props: WifiNetworkListItemProps) {
 
   return (
     <ListItem style={style.listItem} onPress={() => onConnect(item)} Component={ListItemTouchableOpacity}>
-      <MaterialIcon
-        name={`wifi-strength-${convertRSSIToLevel(item.rssi ?? -70)}`}
-        size={20}
-        color={theme.colors.grey3}
-      />
+      <WifiStrengthIcon level={convertRSSIToLevel(item.rssi ?? -70)} size={20} color={theme.colors.grey3} />
       <ListItem.Content>
         <ListItem.Title>{item.name}</ListItem.Title>
       </ListItem.Content>

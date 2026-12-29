@@ -48,8 +48,6 @@ export default function App() {
   useOnAppStateChange();
   const [networkConnected, setNetworkConnected] = useState(false);
   const [fontsLoaded] = useFonts({
-    RobotoThin: require("./assets/fonts/Roboto-Thin.ttf"),
-    RobotoLight: require("./assets/fonts/Roboto-Light.ttf"),
     RobotoRegular: require("./assets/fonts/Roboto-Regular.ttf"),
     RobotoMedium: require("./assets/fonts/Roboto-Medium.ttf"),
     RobotoBold: require("./assets/fonts/Roboto-Bold.ttf"),

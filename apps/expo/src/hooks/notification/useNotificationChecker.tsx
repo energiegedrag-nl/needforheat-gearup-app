@@ -11,7 +11,7 @@ import { fetchUser } from "@/api/user";
 import { fetchDeviceBattery } from "@/hooks/device/useDeviceBattery";
 import { BatteryStatus, batteryAmount, batteryNeedsAttention } from "@/lib/battery";
 import { BRAND } from "@/lib/theme";
-import { checkMissedUpload, processDataSource } from "@/utils/tools";
+import { checkMissedUpload, processDataSources } from "@/utils/tools";
 
 export default function useSuperLateDataSourceNotifier() {
   const { t } = useTranslation();
@@ -45,8 +45,10 @@ export default function useSuperLateDataSourceNotifier() {
     const dataSourceList = user?.campaign.data_source_list;
 
     const connectedDevices: string[] = [];
-    dataSourceList?.items.forEach(dataSource => {
-      const processedDataSource = processDataSource(dataSource, data, cloudFeedData, energyQueryData, dataSourceList);
+    const entries = (dataSourceList?.items ?? []).flatMap(dataSource =>
+      dataSourceList ? processDataSources(dataSource, data, cloudFeedData, energyQueryData, dataSourceList) : []
+    );
+    entries.forEach(processedDataSource => {
       if (checkMissedUpload(processedDataSource) === -2) {
         sendNotification = true;
         badgeCounter += 1;

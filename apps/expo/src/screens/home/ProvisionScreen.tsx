@@ -7,13 +7,16 @@ import { useEffect } from "react";
 
 import DelayedButton from "@/components/common/DelayedButton";
 import { StatusMessage } from "@/components/common/StatusMessage";
+import RoomPicker from "@/components/common/RoomPicker";
 import Timeline from "@/components/common/Timeline";
 import Box from "@/components/elements/Box";
+import useDevices from "@/hooks/device/useDevices";
 import useReceivingMeasurements from "@/hooks/device/useReceivingMeasurements";
 import useProvisionDevice from "@/hooks/provision/useProvisionDevice";
 import useTranslation from "@/hooks/translation/useTranslation";
 import { useDisableBackButton } from "@/hooks/useDisableBackButton";
 import useStoredWifiNetworks from "@/hooks/wifi/useStoredWifiNetworks";
+import { hasRoom } from "@/lib/rooms";
 import { HomeStackParamList } from "@/types/navigation";
 
 // After the fourth tick: back to the data sources by itself after this long (a tap on the button is sooner).
@@ -50,6 +53,9 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
   const isSessionError = isProvisioningError && errorKind === "session";
   const showProvisioningError =
     isProvisioningError && !isReceivingMeasurements && !(isUnclearProvisioningError && isReceivingMeasurementsLoading);
+
+  const { data: devices } = useDevices();
+  const choosesRoom = hasRoom(devices?.find(d => d.name === device.deviceName)?.type);
 
   const { storeWifiNetwork } = useStoredWifiNetworks();
 
@@ -145,9 +151,10 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
   useEffect(() => {
     if (!isReceivingMeasurements) return;
     refreshDeviceData();
+    if (choosesRoom) return; // no leaving by itself while a room can be chosen
     const timer = setTimeout(onLeave, AUTO_LEAVE_AFTER_SUCCESS_MS);
     return () => clearTimeout(timer);
-  }, [isReceivingMeasurements]);
+  }, [isReceivingMeasurements, choosesRoom]);
 
   useEffect(() => {
     if (isUnclearProvisioningError) {
@@ -169,12 +176,15 @@ export default function ProvisionScreen({ navigation, route }: ProvisionScreenPr
 
         <Box padded>
           {isReceivingMeasurements ? (
+            <>
             <StatusMessage
               label={t("screens.home_stack.provision.success.title")}
               message={t("screens.home_stack.provision.success.message", {
                 date: latestMeasurement ? formatDateAndTime(latestMeasurement) : formatDateAndTime(),
               })}
             />
+              <RoomPicker deviceName={device.deviceName} />
+            </>
           ) : isWifiError && showProvisioningError ? (
             <StatusMessage
               label={t("screens.home_stack.provision.wifi_error.title")}

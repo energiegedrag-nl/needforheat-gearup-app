@@ -46,6 +46,7 @@ const NOT_CHARTED = [
   /^rtc_alarm_in__s$/,
   /^dsmr_version__/,
   /^meter_code__/,
+  /_meter_time__str$/,
   /^detectBaudrate__/,
   /^device_timezone__/,
 ];

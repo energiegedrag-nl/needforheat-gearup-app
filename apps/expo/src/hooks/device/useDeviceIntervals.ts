@@ -3,15 +3,18 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchDeviceMeasurements, fetchDeviceProperties } from "@/api/device";
 import { ReportedIntervals } from "@/lib/schedule";
 
-/** The properties in which the firmware reports its own intervals (generic firmware #batch), at each new version. */
+/** The properties in which the firmware reports its own intervals (generic firmware #batch), whenever they change. */
 const PROPERTIES: Record<keyof ReportedIntervals, string> = {
   measureS: "measurement_interval__s",
   uploadS: "upload_interval__s",
   offsetS: "upload_offset__s",
 };
 
-/** They change only with new firmware (or later from the Cockpit): an hour in the cache is plenty. */
-export const DEVICE_INTERVALS_STALE_TIME_MS = 60 * 60 * 1000;
+/**
+ * They change with new firmware and when power from outside comes or goes (every round with power, every few hours on
+ * battery). A new upload refreshes them (onNewUploads); this is for the first look after opening the app.
+ */
+export const DEVICE_INTERVALS_STALE_TIME_MS = 10 * 60 * 1000;
 
 /**
  * The intervals a device last reported itself: per property its latest value, over all time (the device sends them

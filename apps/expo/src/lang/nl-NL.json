@@ -45,6 +45,7 @@
       },
       "chart": {
         "pending": "nog niet ontvangen",
+        "gap": "Geen metingen, gemiddelde getoond:",
         "total": "Totaal",
         "total_period": "totaal in deze periode",
         "reset_zoom": "Zoom terug",
@@ -52,7 +53,7 @@
         "error": "Metingen konden niet worden opgehaald",
         "tariff": {
           "lo": "Dal",
-          "hi": "Piek"
+          "hi": "Normaal"
         },
         "groups": {
           "e_use_cum__kWh": "Elektriciteitsverbruik",
@@ -71,6 +72,7 @@
             "week": "weekgemiddelde, band: laagste–hoogste"
           },
           "bars": {
+            "15m": "per kwartier",
             "hour": "per uur",
             "day": "per dag",
             "week": "per week",
@@ -80,6 +82,7 @@
             "raw": ""
           }
         },
+        "zoom_for_quarters": "zoom in voor kwartieren",
         "net": "Netto",
         "net_period": "netto in deze periode",
         "series": {
@@ -266,6 +269,7 @@
         "title": "QR-code scanner",
         "errors": {
           "no_permission": "Geen cameratoestemming",
+          "switched_off": "De module staat nog uit. Druk kort op de knop aan de zijkant. Scan daarna de nieuwe QR-code op het scherm.",
           "invalid_qr": "De QR-code is geen geldige QR-code voor een meetapparaat.",
           "mismatched_device_name": "Er is een verkeerd apparaat gescand. Probeer het opnieuw met het juiste apparaat.",
           "unknown_error": "Er is een fout opgetreden tijdens het scannen van de QR-code.",
@@ -350,7 +354,7 @@
             },
             "invalid_wifi": {
               "title": "Fout",
-              "message": "Dit meetapparaat kan geen verbinding maken met WPA2 Enterprise of met netwerken die alleen WPA3 gebruiken. Zet op de router WPA2/WPA3 (gemengd) aan, of gebruik een ander netwerk."
+              "message": "Dit meetapparaat kan geen verbinding maken met dit type beveiliging, zoals WPA2 Enterprise. Gebruik een ander netwerk."
             }
           }
         }
@@ -575,9 +579,9 @@
       "heartbeat__0": "Hartslag",
       "booted_fw": "Opgestarte firmware",
       "e_use_lo_cum__kWh": "Meterstand elektriciteit, levering dal (kWh)",
-      "e_use_hi_cum__kWh": "Meterstand elektriciteit, levering piek (kWh)",
+      "e_use_hi_cum__kWh": "Meterstand elektriciteit, levering normaal (kWh)",
       "e_ret_lo_cum__kWh": "Meterstand elektriciteit, teruglevering dal (kWh)",
-      "e_ret_hi_cum__kWh": "Meterstand elektriciteit, teruglevering piek (kWh)",
+      "e_ret_hi_cum__kWh": "Meterstand elektriciteit, teruglevering normaal (kWh)",
       "g_use_cum__m3": "Meterstand gasverbruik (m³)",
       "battery_voltage__V": "Batterijspanning (V)",
       "occupancy__p": "Aantal personen aanwezig",
@@ -586,7 +590,11 @@
       "rel_humidity__0": "Relatieve luchtvochtigheid",
       "onboarded__p": "Aantal personen geregistreerd",
       "dsmr_version__0": "DSMR Versie",
+      "dsmr_version__cat": "DSMR Versie",
       "meter_code__str": "Metercode",
+      "e_meter_time__str": "Tijd volgens de meter (elektriciteit)",
+      "g_meter_time__str": "Tijd volgens de meter (gas)",
+      "meter_clock_skew__s": "Afwijking van de meterklok (s)",
       "e_ret_cum__kWh": "Meterstand elektriciteit, teruglevering (kWh)",
       "e_use_cum__kWh": "Meterstand elektriciteit, levering (kWh)",
       "battery_remaining__h": "Batterij, resterende tijd (h)",
@@ -683,6 +691,40 @@
       "error": "Er is een fout opgetreden."
     }
   },
+  "own_name": {
+    "choose": "Eigen naam geven",
+    "option": "Eigen naam…",
+    "current": "Naam: {{name}}",
+    "title": "Hoe wilt u deze module noemen?",
+    "placeholder": "Bijvoorbeeld: Zolder links",
+    "notice": "Deze naam wordt ook op de server van het onderzoek bewaard, net als eerdere namen, zodat bekend is waar de module stond. De onderzoeker kan de naam zien. Typ daarom geen namen van personen, adressen of andere privégegevens.",
+    "privacy": "Lees de privacyverklaring",
+    "save": "Opslaan",
+    "error_title": "Naam niet opgeslagen"
+  },
+  "rooms": {
+    "choose": "Kies de kamer",
+    "current": "Kamer: {{room}}",
+    "title": "In welke kamer staat de module?",
+    "add_module": "Nog een {{name}} toevoegen",
+    "error_title": "Kamer niet opgeslagen",
+    "error": "Controleer de internetverbinding en probeer het opnieuw. Lukt het dan nog niet, dan ondersteunt de server dit nog niet.",
+    "names": {
+      "living_room": "Woonkamer",
+      "kitchen": "Keuken",
+      "bedroom": "Slaapkamer",
+      "study": "Werkkamer",
+      "kids_room": "Kinderkamer",
+      "dining_room": "Eetkamer",
+      "bathroom": "Badkamer",
+      "hallway": "Hal",
+      "landing": "Overloop",
+      "attic": "Zolder",
+      "utility_room": "Bijkeuken",
+      "garage": "Garage",
+      "other": "Andere ruimte"
+    }
+  },
   "common": {
     "refresh_status": {
       "fetching": "Bijwerken…",
@@ -698,7 +740,7 @@
     "no": "Nee",
     "yes": "Ja",
     "retry": "Opnieuw proberen",
-    "back_to_home": "Terug naar home",
+    "back_to_home": "Terug naar databronnen",
     "go_back": "Ga terug",
     "explanation": "Uitleg",
     "password": "Wachtwoord",

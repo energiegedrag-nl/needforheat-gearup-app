@@ -111,6 +111,10 @@ export default function WifiOverviewScreen({ navigation, route }: WifiOverviewSc
       return;
     }
 
+    askPassword(network);
+  };
+
+  const askPassword = (network: WifiEntry) => {
     // Prompt the user to use the stored password if the network is present in storedWifiNetworks
     const storedNetwork = storedWifiNetworks?.find(n => n.name === network.name);
     if (storedNetwork) {

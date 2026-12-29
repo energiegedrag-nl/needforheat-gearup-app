@@ -110,3 +110,23 @@ export async function fetchDevices() {
 
   return parsedDevices;
 }
+
+/** Store in which room a device is (lib/rooms). */
+export async function setDeviceRoom({ name, room }: { name: string; room: string }) {
+  const response = await fetch(`${API_URL}/device/${name}/room`, {
+    ...(await FETCH_HEADERS()),
+    method: "PUT",
+    body: JSON.stringify({ room }),
+  });
+  await handleRequestErrors(response);
+}
+
+/** Store what the participant calls a device; "" for no own name. */
+export async function setDeviceOwnName({ name, ownName }: { name: string; ownName: string }) {
+  const response = await fetch(`${API_URL}/device/${name}/own_name`, {
+    ...(await FETCH_HEADERS()),
+    method: "PUT",
+    body: JSON.stringify({ own_name: ownName }),
+  });
+  await handleRequestErrors(response);
+}

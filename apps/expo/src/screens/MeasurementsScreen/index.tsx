@@ -21,10 +21,12 @@ import usePullToRefresh, { showsFetching } from "@/hooks/usePullToRefresh";
 import { UserContext } from "@/providers/UserProvider";
 import useChartSources from "@/hooks/charts/useChartSources";
 import { LEVELS, Level } from "@/lib/charts/catalog";
+import { selectDevice } from "@/lib/charts/selectDevice";
 import { MANUAL_NAMES_STALE_TIME_MS } from "@/lib/queryCache/policy";
 import { PERIOD_UNITS, Period, PeriodUnit, defaultPeriodUnit, isCurrent, periodAt } from "@/lib/charts/periods";
 import { DataSourceType } from "@/types/api";
 import { getTimeZone } from "@/utils/timezone";
+import { deviceSuffix, withSuffix } from "@/lib/rooms";
 import { capitalizeFirstLetter, getManualUrl } from "@/utils/tools";
 
 export default function MeasurementsScreen() {
@@ -43,7 +45,12 @@ export default function MeasurementsScreen() {
   // Measurements are fetched per chart; refreshing shows here as for the home screen.
   const fetchingMeasurements = useIsFetching(["measurementsSchema"]) > 0;
   const { refreshing, onRefresh } = usePullToRefresh(() =>
-    Promise.all([devicesQuery.refetch(), queryClient.refetchQueries(["measurementsSchema"], { type: "active" })])
+    Promise.all([
+      devicesQuery.refetch(),
+      // What a device measures: right after pairing the list was still almost empty, and without it there is no chart.
+      queryClient.refetchQueries(["properties"], { type: "active" }),
+      queryClient.refetchQueries(["measurementsSchema"], { type: "active" }),
+    ])
   );
   const isFetchingAny =
     refreshing || fetchingMeasurements || showsFetching(devicesQuery.isFetching, devicesQuery.dataUpdatedAt);
@@ -70,7 +77,7 @@ export default function MeasurementsScreen() {
   const [compareDevices, setCompareDevices] = useState(false);
   const [withPrevious, setWithPrevious] = useState(false);
   const comparing = compareDevices && hasMultipleDevices;
-  const { groups, propertiesOf, nameOf, titleOf } = useChartSources(devices, deviceIdentifierName, comparing, resolvedLanguage ?? "nl-NL");
+  const { groups, propertiesOf, nameOf, titleOf } = useChartSources(devices, deviceIdentifierName, comparing, resolvedLanguage ?? "nl-NL", name => deviceSuffix(name, devices, t));
   const [period, setPeriod] = useState<Period | undefined>();
   const [openLevels, setOpenLevels] = useState<Level[]>([]);
   const periodKey = comparing
@@ -113,9 +120,12 @@ export default function MeasurementsScreen() {
   }, [now]);
 
   useEffect(() => {
-    // The first device once the devices are known (also when they arrive after the screen opened).
-    if (devices?.length && !deviceIdentifierName) {
-      setDeviceIdentifierName(devices[0].name);
+    // The first device once the devices are known (also when they arrive after the screen opened), and again when the
+    // chosen one is no longer in the account.
+    const next = selectDevice(devices, deviceIdentifierName);
+    if (next !== deviceIdentifierName) {
+      setDeviceIdentifierName(next);
+      setDisplayName(null);
     }
   }, [devices]);
 
@@ -132,6 +142,9 @@ export default function MeasurementsScreen() {
     staleTime: MANUAL_NAMES_STALE_TIME_MS,
     retry: 1,
   });
+
+  const typeName = capitalizeFirstLetter(displayName ?? fetchedData?.[resolvedLanguage]);
+  const suffix = deviceSuffix(deviceIdentifierName, devices, t);
 
   if (isLoading) {
     return (
@@ -169,9 +182,9 @@ export default function MeasurementsScreen() {
             <Text>
               {comparing
                 ? t("screens.measurements.compare.all_devices")
-                : displayName === null
-                  ? capitalizeFirstLetter(fetchedData?.[resolvedLanguage]) || t("screens.measurements.graph.no_devices")
-                  : capitalizeFirstLetter(displayName) || t("screens.measurements.graph.no_devices")}
+                : typeName
+                  ? withSuffix(typeName, suffix)
+                  : t("screens.measurements.graph.no_devices")}
             </Text>
             <Icon name="chevron-down" size={16} color={theme.colors.grey2} />
           </TouchableOpacity>

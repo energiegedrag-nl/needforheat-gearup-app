@@ -11,7 +11,7 @@ import { InvalidQrCodeException } from "@/exceptions/InvalidQrCodeException";
 import { MismatchedDeviceNameException } from "@/exceptions/MismatchedDeviceNameException";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useCameraPermission from "@/hooks/useCameraPermission/useCameraPermission";
-import { parseProvisioningQr, sameDevice } from "@/lib/provisioning/qrCode";
+import { isSwitchedOffQr, parseProvisioningQr, sameDevice } from "@/lib/provisioning/qrCode";
 import { HomeStackParamList } from "@/types/navigation";
 
 type QrScannerScreenProps = NativeStackScreenProps<HomeStackParamList, "QrScannerScreen">;
@@ -79,6 +79,11 @@ export default function QrScannerScreen({ navigation, route }: QrScannerScreenPr
 
   const onBarCodeScanned = ({ data } : BarcodeScanningResult) => {
     setScanned(true);
+
+    if (isSwitchedOffQr(data)) {
+      onError(t("screens.home_stack.qr_scanner.errors.switched_off") as string);
+      return;
+    }
 
     try {
       // v2 "NFH:" + Base32 (firmware v3.4+) or v1 JSON.

@@ -39,6 +39,10 @@ describe("units of property names", () => {
 });
 
 describe("uploaded values as a person reads them", () => {
+  it("shows a category as uploaded, also when it looks like a number", () => {
+    expect(formatValue("5.0", splitPropertyName("dsmr_version__cat").suffix, "nl-NL")).toBe("5.0");
+  });
+
   it("uses the local style and keeps the uploaded digits", () => {
     expect(formatValue("155", "W_K_1", "nl-NL")).toBe("155 W/K");
     expect(formatValue("15000", "Wh_K_1", "nl-NL")).toBe("15.000 Wh/K");

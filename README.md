@@ -21,7 +21,7 @@ This repository contains the source code for the GearUp version of the NeedForHe
 - [Credits](#credits)
 
 ## General info
-The app is activated with a personal invitation link (`https://energiegedrag.nl/nfh/…`), made per participant in the [Energiegedrag Cockpit](https://github.com/energiegedrag-nl/energiegedrag-cockpit) and sent by mail or on paper as a QR code. On Android the link opens the app directly (App Link) and activates the participant's pseudonymous account; no names or e-mail addresses are stored on the server.
+The app is activated with a personal invitation link (`https://energiegedrag.nl/nfh/…`), made per participant in the [Energiegedrag Cockpit](https://github.com/energiegedrag-nl/energiegedrag-cockpit) and sent by mail or on paper as a QR code. On Android the link opens the app directly (App Link) and activates the participant's pseudonymous account; no names or e-mail addresses of participants are asked for or stored on the server. A participant can type a name for a module, which is stored; the app asks not to put personal data in it.
 
 The user is then asked to proceed by scanning, one-by-one, the QR-code that is attached to each NFH measurement device that has been sent to the home address of the user. \
 For each device scanned, the proper device installation instructions are retrieved from the NeedForHeat server and presented. The app then connects with the device, which then scans for available wifi networks. The user is asked to select their home wifi network from the list of available networks and supply the password for that network. \
@@ -65,13 +65,14 @@ For adding or updating a language or translation see [Translating - Getting Star
 - Provisioning of NeedForHeat measurement devices:
   - scanning the QR code of a device (QR v1 and v2, `NFH:` with a 64-bit proof of possession; typing errors are tolerated);
   - device-specific installation instructions from the manual server, in the app's language;
-  - Bluetooth Low Energy (BLE) connection to provision the home Wi-Fi network (WPA2 and WPA2/WPA3 mixed);
+  - Bluetooth Low Energy (BLE) connection to provision the home Wi-Fi network (WPA2, WPA3 and WPA2/WPA3 mixed);
   - choice of test or production server, sent to the device;
   - verification of successful provisioning by waiting for the first measurement, with the same four steps as on the device's screen ("Koppelen").
 - Dutch and English, following the phone or chosen in the app; manuals, FAQ and privacy pages open in the app's language.
 - Light and dark mode (following the phone or chosen in the app), also passed on to the manual pages; one brand file for colours, icon and name, shared with the manuals and the Cockpit (see [BRANDING.md](BRANDING.md)).
 - Manuals open inside the app with the brand banner and the app's fonts.
 - Info, FAQ and privacy links of the participant's campaign (default: the generic pages on the manual server).
+- Several modules of the same type in one home, each with its own card. A module that measures a room can get a room from a list; any module can get an own name of up to 20 characters. Room and own name are stored on the server; the app says so where the name is typed.
 
 ### **Ready but not field tested:**
 - **Data source list and monitoring**
@@ -157,7 +158,6 @@ We use and gratefully acknowlegde the efforts of the makers of the following sou
 - [intl](https://github.com/andyearnshaw/Intl.js), by Andy Earnshaw, licensed under [MIT](https://github.com/andyearnshaw/Intl.js/blob/master/LICENSE.txt)
 - [json5](https://github.com/json5/json5), by Aseem Kishore and Jordan Harband, licensed under [MIT](https://github.com/json5/json5/blob/main/LICENSE.md)
 - [luxon](https://github.com/moment/luxon), by Isaac Cambron, licensed under [MIT](https://github.com/moment/luxon/blob/master/license.md)
-- [mathjs](https://github.com/josdejong/mathjs), by Jos de Jong, licensed under [Apache 2.0](https://github.com/josdejong/mathjs/blob/develop/LICENSE)
 
 ---
 
@@ -176,7 +176,6 @@ We use and gratefully acknowlegde the efforts of the makers of the following sou
 - [react-native-localize](https://github.com/zoontek/react-native-localize), by Mathieu Acthernoene (aka zoontek), licensed under [MIT](https://github.com/zoontek/react-native-localize/blob/master/LICENSE)
 - [react-native-maps](https://github.com/react-native-maps/react-native-maps), by Airbnb, licensed under [MIT](https://github.com/react-native-maps/react-native-maps/blob/master/LICENSE)
 - [react-native-permissions](https://github.com/zoontek/react-native-permissions), by Mathieu Acthernoene (aka zoontek), licensed under [MIT](https://github.com/zoontek/react-native-permissions/blob/master/LICENSE.md)
-- [react-native-prompt-android](https://github.com/naoufal/react-native-prompt-android), by Naoufal, licensed under [MIT](https://github.com/naoufal/react-native-prompt-android/blob/master/LICENSE)
 - [react-native-push-notification](https://github.com/zo0r/react-native-push-notification), by zo0r (aka Dieam), licensed under [MIT](https://github.com/zo0r/react-native-push-notification/blob/master/LICENSE)
 - [react-native-reanimated](https://github.com/software-mansion/react-native-reanimated), by Software Mansion, licensed under [MIT](https://github.com/software-mansion/react-native-reanimated/blob/master/LICENSE)
 - [react-native-render-html](https://github.com/meliorence/react-native-render-html), by Pierre-Marc Airoldi, licensed under [MIT](https://github.com/meliorence/react-native-render-html/blob/master/LICENSE)

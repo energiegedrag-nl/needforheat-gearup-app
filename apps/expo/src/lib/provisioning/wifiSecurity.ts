@@ -17,10 +17,10 @@ export const WifiAuthMode = {
 /**
  * Whether the device can join a network with this security.
  *
- * WPA2/WPA3 mixed (7) works: the device connects with WPA2. Not supported: WPA2/WPA3 Enterprise (5), WPA3 only (6,
- * needs firmware on ESP-IDF 5.x, where PMF is on by default) and WAPI or newer modes. Unknown: let the device try.
+ * WPA3 only (6) and WPA2/WPA3 mixed (7) work with firmware on ESP-IDF 6 (generic firmware v5), tested on 29-12-2026.
+ * Not supported: WPA2/WPA3 Enterprise (5), WAPI and newer modes. Unknown: let the device try.
  */
 export function isSupportedWifiSecurity(security?: number | null): boolean {
   if (security === undefined || security === null) return true;
-  return security <= WifiAuthMode.WPA_WPA2_PSK || security === WifiAuthMode.WPA2_WPA3_PSK;
+  return security <= WifiAuthMode.WPA2_WPA3_PSK && security !== WifiAuthMode.WPA2_ENTERPRISE;
 }

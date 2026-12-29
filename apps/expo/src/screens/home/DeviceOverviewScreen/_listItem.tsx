@@ -1,5 +1,5 @@
 import { NavigationProp, useNavigation } from "@react-navigation/native";
-import { Button, ListItem, makeStyles, useTheme } from "@rneui/themed";
+import { Button, ListItem, Text, makeStyles, useTheme } from "@rneui/themed";
 import { useQuery } from "@tanstack/react-query";
 import * as Burnt from "burnt";
 import { format } from "date-fns";
@@ -17,6 +17,7 @@ import useDeviceIntervals from "@/hooks/device/useDeviceIntervals";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useOpenManualPage from "@/hooks/useOpenManualPage";
 import { MANUAL_NAMES_STALE_TIME_MS } from "@/lib/queryCache/policy";
+import { withSuffix } from "@/lib/rooms";
 import { deviceSchedule, nextUploadAfter } from "@/lib/schedule";
 import { AllDataSourcesResponse, DataSourceType } from "@/types/api";
 import { HomeStackParamList } from "@/types/navigation";
@@ -37,10 +38,14 @@ type WifiNetworkListItemProps = {
   onSwipeEnd?: () => void;
   allItemsDone: boolean;
   refreshAfter20Seconds: () => void;
+  /** Tells this device from others of its type: its room, else the end of its name. */
+  suffix?: string;
+  /** Set on the last module of a type that a home can have several of: shows the button to add another. */
+  canAddAnother?: boolean;
 };
 
 export default function DeviceListItem(props: WifiNetworkListItemProps) {
-  const { item, onSwipeBegin, onSwipeEnd, allItemsDone, refreshAfter20Seconds } = props;
+  const { item, onSwipeBegin, onSwipeEnd, allItemsDone, refreshAfter20Seconds, suffix, canAddAnother } = props;
   const { navigate } = useNavigation<NavigationProp<HomeStackParamList>>();
   const openManualPage = useOpenManualPage();
   const { theme } = useTheme();
@@ -278,7 +283,7 @@ export default function DeviceListItem(props: WifiNetworkListItemProps) {
         </View>
         <ListItem.Content>
           <ListItem.Title style={{ color: locked ? theme.colors.grey3 : theme.colors.text }}>
-            {getNormalName()}
+            {withSuffix(getNormalName(), suffix)}
           </ListItem.Title>
           {item.connected === 2 && item.data_source?.category !== "energy_query_type" ? (
             item.latest_upload && item.latest_upload > 0 ? (
@@ -324,11 +329,25 @@ export default function DeviceListItem(props: WifiNetworkListItemProps) {
           />
         ) : null}
       </ListItem.Swipeable>
+      {canAddAnother ? (
+        <TouchableOpacity testID="add-another-module" style={style.addAnother} onPress={openManual} accessibilityRole="button">
+          <Icon name="add" size={18} color={theme.colors.tint} />
+          <Text style={{ color: theme.colors.tint }}>{t("rooms.add_module", { name: getNormalName().toLowerCase() })}</Text>
+        </TouchableOpacity>
+      ) : null}
     </>
   );
 }
 
 const useStyles = makeStyles(theme => ({
+  addAnother: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "center",
+    gap: 4,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+  },
   listItem: {
     flexDirection: "row",
     width: "100%",

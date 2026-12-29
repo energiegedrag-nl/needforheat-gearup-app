@@ -1,4 +1,4 @@
-import { base32Decode, parseProvisioningQr, sameDevice } from "./qrCode";
+import { base32Decode, isSwitchedOffQr, parseProvisioningQr, sameDevice } from "./qrCode";
 
 // Same vectors as needforheat-generic-firmware test/host/provisioning_code_test.cpp (computed with Python).
 describe("provisioning QR v2", () => {
@@ -25,6 +25,17 @@ describe("provisioning QR v2", () => {
   });
   it("decodes the RFC 4648 vector", () => {
     expect(String.fromCharCode(...(base32Decode("MZXW6YTBOI") ?? []))).toBe("foobar");
+  });
+});
+
+describe("QR code of a device that is switched off", () => {
+  it("recognises the link on the screen, which is no pairing code", () => {
+    expect(isSwitchedOffQr("HTTPS://ENERGIEGEDRAG.NL/NFH/4F45")).toBe(true);
+    expect(parseProvisioningQr("HTTPS://ENERGIEGEDRAG.NL/NFH/4F45")).toBeNull();
+  });
+  it("does not take a pairing code or an invitation for it", () => {
+    expect(isSwitchedOffQr("NFH:EENCWPCNLYASGRLHRGV4333G")).toBe(false);
+    expect(isSwitchedOffQr("https://energiegedrag.nl/nfh/activate?prod_token=K7MQ4XRT9WDH2CJP")).toBe(false);
   });
 });
 

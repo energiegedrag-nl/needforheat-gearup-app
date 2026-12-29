@@ -65,8 +65,28 @@ export function deviceSuffix(name: string | null | undefined, devices: Device[] 
 
 export const withSuffix = (name: string, suffix?: string) => (suffix ? `${name} · ${suffix}` : name);
 
-/** The devices of a type, one list for each, with that device in front: what takes the first of a type then shows it. */
-export function eachOfTypeFirst<T extends Device>(devices: T[] | undefined, type: string): T[][] {
+/**
+ * The devices of a type, one list for each, with that device in front: what takes the first of a type then shows it.
+ * With fewer devices than the campaign asks for (wanted), a list without that type for each one still to add.
+ */
+export function eachOfTypeFirst<T extends Device>(devices: T[] | undefined, type: string, wanted = 0): T[][] {
   const all = devices ?? [];
-  return all.filter(d => d.type === type).map(device => [device, ...all.filter(d => d !== device)]);
+  const lists = all.filter(d => d.type === type).map(device => [device, ...all.filter(d => d !== device)]);
+  while (lists.length < wanted) lists.push(all.filter(d => d.type !== type));
+  return lists;
+}
+
+type ListItem = { category: string; item: { Name: string } };
+
+/** How many of this data source the campaign asks for: a device type can be in its list more than once. */
+export function timesInList(source: ListItem, items: ListItem[] | undefined): number {
+  if (source.category !== "device_type") return 1;
+  return Math.max(1, (items ?? []).filter(i => i.category === source.category && i.item.Name === source.item.Name).length);
+}
+
+/** Whether this is a repeat of a device type earlier in the list; the first one then stands for all of them. */
+export function isRepeat(source: ListItem, items: ListItem[] | undefined): boolean {
+  if (source.category !== "device_type") return false;
+  const first = (items ?? []).find(i => i.category === source.category && i.item.Name === source.item.Name);
+  return first !== undefined && first !== source;
 }

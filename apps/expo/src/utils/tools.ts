@@ -8,7 +8,7 @@ import { deviceSchedule, intervalMinutes, missedUploads, ReportedIntervals } fro
 
 import { Maybe } from "@/types";
 import { AllDataSourcesResponse, DataSourceListType, DataSourceType, cloudFeedsResponse } from "@/types/api";
-import { eachOfTypeFirst } from "@/lib/rooms";
+import { eachOfTypeFirst, isRepeat, timesInList } from "@/lib/rooms";
 
 export function readableDateTime(date: Maybe<string | Date>, language: string) {
   if (!date) {
@@ -199,7 +199,7 @@ export function processDataSource(
 
 /**
  * The entries of a data source: one for each device of its type in the account (a home can have a module in several
- * rooms), otherwise one.
+ * rooms), and one for each the campaign still asks for (the type is in its list more than once); otherwise one.
  */
 export function processDataSources(
   dataSource: DataSourceType,
@@ -208,7 +208,9 @@ export function processDataSources(
   energyQueryData: AllDataSourcesResponse[] | undefined,
   dataSourceList: DataSourceListType
 ): AllDataSourcesResponse[] {
-  const lists = dataSource.category === "device_type" ? eachOfTypeFirst(data, dataSource.item.Name) : [];
+  if (isRepeat(dataSource, dataSourceList?.items)) return []; // the first of this type has the entries of all
+  const wanted = timesInList(dataSource, dataSourceList?.items);
+  const lists = dataSource.category === "device_type" ? eachOfTypeFirst(data, dataSource.item.Name, wanted) : [];
   return (lists.length ? lists : [data]).map(list =>
     processDataSource(dataSource, list, cloudFeedData, energyQueryData, dataSourceList)
   );

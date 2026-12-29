@@ -1,6 +1,6 @@
 import en from "../lang/en-US.json";
 import nl from "../lang/nl-NL.json";
-import { ROOMS, deviceSuffix, eachOfTypeFirst, hasRoom, roomFor, roomName, withSuffix } from "./rooms";
+import { ROOMS, deviceSuffix, eachOfTypeFirst, hasRoom, isRepeat, roomFor, roomName, timesInList, withSuffix } from "./rooms";
 
 const t = (key: string) => (nl.rooms.names as Record<string, string>)[key.replace("rooms.names.", "")];
 const LRM = "nfh-co2-occupancy-scd41-m5coreink-firmware";
@@ -46,5 +46,21 @@ describe("rooms", () => {
       ["776B-2", "776B-1", "4F45-979798"],
     ]);
     expect(eachOfTypeFirst(undefined, LRM)).toEqual([]);
+  });
+
+  it("keeps a place for each device the campaign still asks for", () => {
+    const p1 = { name: "4F45-979798", type: "nfh-p1-reader-firmware" };
+    const names = (wanted: number) =>
+      eachOfTypeFirst([p1, lrm("776B-1")], LRM, wanted).map(list => list.map(d => d.name));
+    expect(names(1)).toEqual([["776B-1", "4F45-979798"]]);
+    expect(names(3)).toEqual([["776B-1", "4F45-979798"], ["4F45-979798"], ["4F45-979798"]]);
+    expect(eachOfTypeFirst(undefined, LRM, 2)).toEqual([[], []]);
+  });
+
+  it("counts a device type that is in the list more than once", () => {
+    const source = (category: string, Name: string) => ({ category, item: { Name } });
+    const items = [source("device_type", LRM), source("energy_query_type", "q"), source("device_type", LRM), source("energy_query_type", "q")];
+    expect(items.map(i => timesInList(i, items))).toEqual([2, 1, 2, 1]);
+    expect(items.map(i => isRepeat(i, items))).toEqual([false, false, true, false]);
   });
 });

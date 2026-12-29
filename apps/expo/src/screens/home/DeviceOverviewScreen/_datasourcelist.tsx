@@ -15,7 +15,7 @@ import useDevices from "@/hooks/device/useDevices";
 import useEnergyQueries from "@/hooks/energyquery/useEnergyQueries";
 import usePullToRefresh, { showsFetching } from "@/hooks/usePullToRefresh";
 import { UserContext } from "@/providers/UserProvider";
-import { deviceSuffix, hasRoom } from "@/lib/rooms";
+import { deviceSuffix, timesInList } from "@/lib/rooms";
 import { AllDataSourcesResponse, DataSourceListType } from "@/types/api";
 import { processDataSources } from "@/utils/tools";
 
@@ -58,7 +58,6 @@ export default function DataSourceList({
   const [itemData, setItemData] = useState<AllDataSourcesResponse[]>([]);
   const [allItemsDone, setAllItemsDone] = useState(true);
   const [progress, setProgress] = useState("0/0");
-  const connectedState: number[] = [];
 
   const [scrollEnabled, setScrollEnabled] = useState(true);
   const onSwipeBegin = useCallback(() => setScrollEnabled(false), []);
@@ -72,11 +71,9 @@ export default function DataSourceList({
       dataSourceList.items.forEach(dataSource => {
         const entries = processDataSources(dataSource, data, cloudFeedData, energyQueryData, dataSourceList);
 
-        // Progress counts data sources, not the devices of one.
-        if (entries.some(entry => entry.connected === 2)) {
-          connectedState.push(dataSource.id);
-          connectedCount++;
-        }
+        // Progress counts what the campaign asks for, not the devices added on top of that.
+        const paired = entries.filter(entry => entry.connected === 2).length;
+        connectedCount += Math.min(paired, timesInList(dataSource, dataSourceList.items));
         newData.push(...entries);
       });
 
@@ -125,10 +122,11 @@ export default function DataSourceList({
   }, [itemData]);
 
   // "Add another" goes below the last module of a type, once all of that type are paired.
-  const lastWithRoom = (dataSourceId?: number) => {
+  const lastModule = (dataSourceId?: number) => {
     const entries = itemData.filter(entry => entry.data_source?.id === dataSourceId);
     const last = entries[entries.length - 1];
-    return hasRoom(last?.type) && entries.every(entry => entry.connected === 2) ? last : undefined;
+    if (last?.data_source?.category !== "device_type") return undefined;
+    return entries.every(entry => entry.connected === 2) ? last : undefined;
   };
 
   const refreshAfter20Seconds = () => {
@@ -155,7 +153,7 @@ export default function DataSourceList({
         data={itemData || data}
         contentContainerStyle={{ flexGrow: 1 }}
         style={{ width: "100%" }}
-        keyExtractor={item => item.name}
+        keyExtractor={(item, index) => (item.connected === 2 ? item.name : `${item.name}-${index}`)}
         renderItem={({ item }) => (
           <DeviceListItem
             {...{
@@ -165,7 +163,7 @@ export default function DataSourceList({
               allItemsDone,
               refreshAfter20Seconds,
               suffix: item.data_source?.category === "device_type" ? deviceSuffix(item.name, data, t) : undefined,
-              canAddAnother: item === lastWithRoom(item.data_source?.id),
+              canAddAnother: item === lastModule(item.data_source?.id),
             }}
           />
         )}

@@ -7,6 +7,7 @@ import Box from "@/components/elements/Box";
 import useTranslation from "@/hooks/translation/useTranslation";
 import useOpenManualPage from "@/hooks/useOpenManualPage";
 import useCampaignPageUri from "@/hooks/user/useCampaignPageUri";
+import useUser from "@/hooks/user/useUser";
 import { InfoStackParamList } from "@/types/navigation";
 import { ListItemTouchableOpacity } from "@/lib/listItemTouchables";
 
@@ -43,6 +44,7 @@ export default function InfoScreen({ navigation }: InfoScreenProps) {
   const styles = useStyles();
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const { user } = useUser();
   const campaignPageUri = useCampaignPageUri();
   const openManualPage = useOpenManualPage();
 

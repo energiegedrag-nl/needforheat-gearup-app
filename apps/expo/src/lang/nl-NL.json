@@ -693,6 +693,7 @@
   },
   "own_name": {
     "choose": "Eigen naam geven",
+    "option": "Eigen naam…",
     "current": "Naam: {{name}}",
     "title": "Hoe wilt u deze module noemen?",
     "placeholder": "Bijvoorbeeld: Zolder links",

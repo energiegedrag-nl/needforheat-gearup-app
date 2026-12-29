@@ -21,7 +21,7 @@ export const ROOMS = [
 
 const MAX_OF_A_KIND = 9;
 
-type Device = { name: string; type?: string | null; room?: string | null; own_name?: string | null };
+export type Device = { name: string; type?: string | null; room?: string | null; own_name?: string | null };
 
 /** As on the server (needforheat/device/ownname.go). */
 export const MAX_OWN_NAME_LENGTH = 20;

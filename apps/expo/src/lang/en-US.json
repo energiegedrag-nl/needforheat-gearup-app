@@ -692,6 +692,7 @@
   },
   "own_name": {
     "choose": "Give it a name",
+    "option": "Own name…",
     "current": "Name: {{name}}",
     "title": "What do you want to call this module?",
     "placeholder": "For example: Attic left",

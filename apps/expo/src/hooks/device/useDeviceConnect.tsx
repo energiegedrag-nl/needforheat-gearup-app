@@ -18,7 +18,7 @@ export default function useDeviceConnect({ device, proofOfPossession }: useDevic
     setIsConnected(false);
 
     try {
-      // Resolves once the BLE session (security 1 + proof of possession) is established.
+      // Resolves once the BLE session (encrypted, with the proof of possession) is established.
       await connectBleDevice(device.deviceName, proofOfPossession);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : undefined;

@@ -47,9 +47,9 @@ export default function DataSourceList({
     cloudFeeds.isFetching ||
     energyQueries.isFetching ||
     isRefreshingUser;
-  const updatedAt = Math.min(
-    ...[devices.dataUpdatedAt, energyQueries.dataUpdatedAt].filter(time => time > 0).concat([Infinity])
-  );
+  // The time of the devices only: they are what ages here. The energy queries are not fetched again by time
+  // (useEnergyQueries), so counting them in would leave the line at an old time after every refresh.
+  const updatedAt = devices.dataUpdatedAt;
   // "Could not update" only when the last attempt failed after the last success (not for an old error).
   const refreshFailed = [devices, energyQueries, cloudFeeds].some(
     query => query.isError && query.errorUpdatedAt > query.dataUpdatedAt
@@ -144,11 +144,7 @@ export default function DataSourceList({
     <View style={{ flex: 1 }}>
       {/* Progress right under the title, then when the list was brought up to date. */}
       <ProgressBar progress={progress} />
-      <RefreshStatus
-        fetching={isFetchingAny}
-        updatedAt={Number.isFinite(updatedAt) ? updatedAt : 0}
-        failed={refreshFailed}
-      />
+      <RefreshStatus fetching={isFetchingAny} updatedAt={updatedAt} failed={refreshFailed} />
       <FlatList<AllDataSourcesResponse>
         data={itemData || data}
         contentContainerStyle={{ flexGrow: 1 }}

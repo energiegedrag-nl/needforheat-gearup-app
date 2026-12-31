@@ -1,3 +1,10 @@
+## [4.13.1](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.13.0...v4.13.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **app:** time of the last update on the data sources screen ([e0cc056](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/e0cc056b8c2f412b898ea9b0a6363d25b74e1ad7))
+
 # [4.13.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.12.0...v4.13.0) (2026-12-29)
 
 

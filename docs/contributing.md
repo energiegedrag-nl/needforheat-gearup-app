@@ -1,9 +1,11 @@
 # Contribution Guidelines
+The [general contribution rules](https://github.com/energiegedrag-nl/.github/blob/main/CONTRIBUTING.md) of energiegedrag-nl apply to this repository. This page adds what is specific to the app.
+
 ## Prerequisites
-Make sure you have read the [Developing - Getting Started](./docs/developing.md) guide.
+Make sure you have read the [Developing - Getting Started](./developing.md) guide.
 
 ## Creating an issue
-If you have found a bug, room for improvement, missing documentation or have a question you can create an issue on [GitHub](https://github.com/Need-for-Heat/need-for-heat/issues). \
+If you have found a bug, room for improvement, missing documentation or have a question you can create an issue on [GitHub](https://github.com/energiegedrag-nl/needforheat-gearup-app/issues). \
 Make sure to write as much details as possible in the description of your issue. That way, other contributors will be more easily able to understand and help.
 
 ## Changing or adding code

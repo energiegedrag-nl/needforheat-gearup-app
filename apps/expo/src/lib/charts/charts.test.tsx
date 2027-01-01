@@ -1,4 +1,5 @@
-import { describe, expect, it } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import { Settings } from "luxon";
 
 import { chooseBucket, completeMeter, endsInGap, fitsQuarters, linePoints, meterBars, splitAtGaps, timelineBands, typicalInterval } from "./buckets";
 import { catalogOf, chartTitles, mergeCatalogs } from "./catalog";
@@ -13,6 +14,15 @@ const H = 3600_000;
 const D = 24 * H;
 /** Saturday 12 December 2026, 14:35 in Amsterdam (13:35 UTC). */
 const NOW = Date.UTC(2026, 11, 12, 13, 35);
+
+// The labels leave out the current year, so the tests may not depend on the real date.
+const realNow = Settings.now;
+beforeEach(() => {
+  Settings.now = () => NOW;
+});
+afterEach(() => {
+  Settings.now = realNow;
+});
 
 describe("chart kind from the property name", () => {
   it("draws measurements as lines with their unit", () => {
@@ -166,6 +176,12 @@ describe("periods", () => {
     expect(periodLabel(periodAt("week", NOW, ZONE), "nl", ZONE)).toBe("7 – 13 dec");
     expect(periodLabel(periodAt("month", NOW, ZONE), "en", ZONE)).toBe("December 2026");
     expect(periodLabel(periodAt("year", NOW, ZONE), "nl", ZONE)).toBe("2026");
+  });
+
+  it("adds the year to periods in another year", () => {
+    Settings.now = () => Date.UTC(2027, 0, 1, 12);
+    expect(periodLabel(periodAt("7d", NOW, ZONE), "nl", ZONE)).toBe("6 – 12 dec 2026");
+    expect(periodLabel(periodAt("day", NOW, ZONE), "nl", ZONE)).toBe("za 12 dec 2026");
   });
 });
 

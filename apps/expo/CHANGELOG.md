@@ -1,3 +1,10 @@
+## [4.14.1](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.14.0...v4.14.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* show new chart texts of a firmware the same day, also in the list of latest measurements ([501a275](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/501a2756e4fff100fd13ddadbb9e7342a3f98912))
+
 # [4.14.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.13.1...v4.14.0) (2027-01-02)
 
 

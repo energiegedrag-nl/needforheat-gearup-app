@@ -25,6 +25,9 @@ type ChartProps = {
   period: { start: number; end: number };
   zone: string;
   height?: number;
+  /** Timelines: the text of each value; `stateOrder` fixes the colours (see ChartInput). */
+  states?: Record<string, string>;
+  stateOrder?: string[];
   /** Told what the chart shows (bucket), e.g. to write "per day" above it. */
   onModel?: (model: ChartModel) => void;
 };
@@ -37,7 +40,7 @@ const MIN_SPAN: Record<ChartKind, number> = { line: 30 * 60_000, bars: 3600_000,
  * and move it in time and in value at once, one finger moves it in time when zoomed, tap or drag for the value
  * under the finger, double tap or the button to see everything again.
  */
-export default function Chart({ kind, unit, step, bounds, series, period, zone, height = 220, onModel }: ChartProps) {
+export default function Chart({ kind, unit, step, bounds, series, period, zone, height = 220, states, stateOrder, onModel }: ChartProps) {
   const { theme } = useTheme();
   const { scheme } = useAppearance();
   const { t, resolvedLanguage } = useTranslation();
@@ -95,16 +98,17 @@ export default function Chart({ kind, unit, step, bounds, series, period, zone, 
               previous: String(t("screens.measurements.chart.previous_period")),
               gap: String(t("screens.measurements.chart.gap")),
               noData: t("screens.measurements.graph.no_data"),
-              states: { true: t("common.yes"), false: t("common.no"), "1": t("common.yes"), "0": t("common.no") },
+              states,
             },
+            stateOrder,
           })
         : undefined,
-    [kind, unit, step, bounds, series, view, yView, zone, locale, now, width, height, chart, selected, t]
+    [kind, unit, step, bounds, series, view, yView, zone, locale, now, width, height, chart, selected, states, stateOrder, t]
   );
 
   useEffect(() => {
     if (model) onModel?.(model);
-  }, [model?.bucket, model?.empty, model?.quarters]);
+  }, [model?.bucket, model?.empty, model?.quarters, JSON.stringify(model?.states)]);
 
   // Gestures, as photo viewers and map apps do: while the fingers move, what is drawn is only moved and stretched
   // (a transform on the UI thread, no new layout, no new SVG); when they let go the chart is laid out once for the new

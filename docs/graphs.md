@@ -74,6 +74,15 @@ A participant sees the **main** charts of a device first: what the device is for
 
 `match` is a property name or a regular expression for whole names (`e_use_(lo_|hi_)?cum__kWh`); `chart` puts properties in one chart (titles under `charts`), `below` draws a meter below the zero line. Main charts come in the order of the file, so follow the order of the manual. Format: [needforheat-manual-server, docs/device-repo-manuals.md](https://github.com/energiegedrag-nl/needforheat-manual-server/blob/main/docs/device-repo-manuals.md). Examples: the living room module and the P1 reader.
 
+- **Categories**: the programmer of the firmware defines the values of a category and what they mean. The firmware uploads a property that ends in `__cat` with a short fixed label (`alkaline`); the server passes it on as it is. How people read it, per language, stands under `values` in charts.json, in the order of the colours:
+
+  ```json
+  { "match": "bbase_cells_type__cat", "level": "diagnostic",
+    "values": { "NiMH": { "nl-NL": "Oplaadbaar (NiMH)", "en-US": "Rechargeable (NiMH)" },
+                "alkaline": { "nl-NL": "Alkaline", "en-US": "Alkaline" } } }
+  ```
+
+  The app draws a coloured bar with a legend, and knows no categories itself: a value without a text is shown as it is. An older category uploaded as a code (1, 2) works the same way, with the codes under `values`; `"0"` is drawn grey, for off or unknown.
 - **Names**: a campaign's display names on the server (`property_labels`, set in the Cockpit) come first, then `names` in charts.json, then the app's translations (`hooks.property_translation`).
 - **Built-in default**: `CATALOG` in `apps/expo/src/lib/charts/catalog.ts` holds the same for the NeedForHeat device types; it applies to whatever charts.json leaves out, and when the manual server can not be reached.
 - Settings that tell a participant nothing over time (intervals, versions) go in `NOT_CHARTED` in `kinds.ts`. A property that is listed nowhere still gets a chart, under *More measurements*.

@@ -100,7 +100,12 @@ export type ChartInput = {
   formatNumber: (value: number, decimals: number) => string;
   /** Texts in the language of the app. */
   words: { pending: string; total: string; net?: string; previous?: string; gap?: string; noData: string; states?: Record<string, string> };
+  /** Timelines: the known values of a category in a fixed order, so that a value keeps its colour in every period. */
+  stateOrder?: string[];
 };
+
+/** A value of a timeline in view, for the legend. */
+export type State = { value: string; label: string; color: string };
 
 export type ChartModel = {
   prims: Prim[];
@@ -112,6 +117,8 @@ export type ChartModel = {
   empty: boolean;
   /** Bars per hour that become quarters of an hour when zoomed in. */
   quarters?: boolean;
+  /** Timelines: the values in view with their colours. */
+  states?: State[];
 };
 
 const FONT = 11;
@@ -431,13 +438,16 @@ function layoutTimeline(input: ChartInput): ChartModel {
     bands.forEach(b => values.includes(b.value) || values.push(b.value));
     return bands;
   });
-  // Colour per value in order of first appearance; yes/no get a fixed meaning (yes = first colour, no = grey).
+  // Colour per value: known values of a category in their fixed order, others in order of first appearance; yes/no
+  // get a fixed meaning (yes = first colour, no = grey).
+  const order = [...(input.stateOrder ?? []), ...values.filter(v => !input.stateOrder?.includes(v))];
   const colorOf = (v: string) => {
     if (["false", "0", "off"].includes(v.toLowerCase())) return theme.grid;
-    const rest = values.filter(w => !["false", "0", "off"].includes(w.toLowerCase()));
+    const rest = order.filter(w => !["false", "0", "off"].includes(w.toLowerCase()));
     return theme.series[rest.indexOf(v) % theme.series.length];
   };
   const label = (v: string) => input.words.states?.[v.toLowerCase()] ?? v;
+  const states = order.filter(v => values.includes(v)).map(v => ({ value: v, label: label(v), color: colorOf(v) }));
   bandsPer.forEach((bands, row) => {
     const top = plot.y + row * ROW + 3;
     if (many) prims.push({ t: "text", x: 0, y: top + ROW / 2 + 1, text: input.series[row].label, color: input.theme.text, size: FONT });
@@ -463,7 +473,7 @@ function layoutTimeline(input: ChartInput): ChartModel {
       .filter((l): l is { color: string; text: string } => !!l);
     tooltip(input, frame, at, [formatTime(at, "raw", input), ...lines.map(l => l.text)], lines.map(l => l.color), prims);
   }
-  return { prims, plot, bucket: "raw", yDomain: { min: 0, max: 1 }, empty: bandsPer.every(b => b.length === 0) };
+  return { prims, plot, bucket: "raw", yDomain: { min: 0, max: 1 }, empty: bandsPer.every(b => b.length === 0), states };
 }
 
 /** Time of a point or bucket for the tooltip: "vr 12 dec 14:35", "vr 12 dec 14:00–15:00", "december 2026". */

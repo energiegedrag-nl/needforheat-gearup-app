@@ -48,6 +48,25 @@ describe("chart kind from the property name", () => {
     expect(chartFor("mode__cat").kind).toBe("timeline");
   });
 
+  it("takes the texts of a category from charts.json of the firmware", () => {
+    const values = { NiMH: { "nl-NL": "Oplaadbaar (NiMH)", "en-US": "Rechargeable (NiMH)" }, alkaline: { "nl-NL": "Alkaline", "en-US": "Alkaline" } };
+    const catalog = mergeCatalogs([{ properties: [{ match: "bbase_cells_type__cat", level: "diagnostic", values }] }]);
+    const [group] = groupProperties(["bbase_cells_type__cat"], catalog);
+    expect(group).toMatchObject({ kind: "timeline", unit: "", level: "diagnostic" });
+    expect(group.members[0].values).toEqual(values);
+    // Without charts.json it is still a timeline, with the values as the firmware sends them.
+    expect(groupProperties(["bbase_cells_type__cat"])[0].kind).toBe("timeline");
+  });
+
+  it("draws an older category uploaded as a code as a timeline when charts.json gives its values", () => {
+    const values = { "1": { "nl-NL": "Oplaadbaar (NiMH)", "en-US": "Rechargeable (NiMH)" } };
+    const catalog = mergeCatalogs([{ properties: [{ match: "bbase_cells_type", level: "diagnostic", values }, { match: "bbase_.*", level: "diagnostic" }] }]);
+    const kindOf = (property: string) => groupProperties([property], catalog)[0].kind;
+    expect(kindOf("bbase_cells_type")).toBe("timeline");
+    // Other numbers without a unit stay lines.
+    expect(kindOf("bbase_starts")).toBe("line");
+  });
+
   it("offers no chart for settings and diagnostics", () => {
     expect(isCharted("upload_interval__s")).toBe(false);
     expect(isCharted("measurement_interval__s")).toBe(false);
@@ -417,6 +436,31 @@ describe("layout", () => {
     expect(model.empty).toBe(false);
     // Every label inside the chart.
     for (const p of model.prims) if (p.t === "text") expect(p.x).toBeLessThanOrEqual(base.width);
+  });
+
+  it("keeps the colour of a category value in every period, and tells the legend what is in view", () => {
+    const draw = (values: string[]) =>
+      layoutChart({
+        ...base,
+        kind: "timeline",
+        unit: "",
+        words: { ...base.words, states: { "0": "Nog onbekend", "1": "Oplaadbaar", "2": "Alkaline" } },
+        stateOrder: ["0", "1", "2"],
+        series: [{ key: "c", label: "Cellen", readings: values.map((value, i) => ({ time: base.view.start + i * H, value })) as never }],
+      });
+    const alkaline = { value: "2", label: "Alkaline", color: theme.series[1] };
+    expect(draw(["2", "2"]).states).toEqual([alkaline]);
+    expect(draw(["2", "1", "0"]).states).toEqual([
+      { value: "0", label: "Nog onbekend", color: theme.grid },
+      { value: "1", label: "Oplaadbaar", color: theme.series[0] },
+      alkaline,
+    ]);
+  });
+
+  it("shows a label as it is, also a value the catalog does not know", () => {
+    const readings = ["NiMH", "9"].map((value, i) => ({ time: base.view.start + i * H, value }));
+    const model = layoutChart({ ...base, kind: "timeline", unit: "", series: [{ key: "c", label: "C", readings: readings as never }] });
+    expect(model.states?.map(s => s.label)).toEqual(["NiMH", "9"]);
   });
 
   it("stacks tariffs and totals them in the tooltip", () => {

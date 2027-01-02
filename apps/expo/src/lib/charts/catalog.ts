@@ -37,7 +37,12 @@ export type CatalogEntry = {
   below?: boolean;
   /** The name of the property per language ("nl-NL", "en-US"), without the unit. */
   names?: Record<string, string>;
+  /** A category: how people read each value, per language. Comes from charts.json only: the firmware defines its values. */
+  values?: Values;
 };
+
+/** The meaning of the values of a category, per value and language: { "alkaline": { "nl-NL": "Alkaline", ... } }. */
+export type Values = Record<string, Record<string, string>>;
 
 export const CATALOG: CatalogEntry[] = [
   // Living room module (needforheat-living-room-module-firmware), FAQ question 1: "Wat meet de woonkamermodule?"
@@ -57,19 +62,19 @@ export const CATALOG: CatalogEntry[] = [
   { match: /^onboarded__p$/, level: "diagnostic" },
 ];
 
-export type CatalogInfo = { level: Level; rank: number; chart?: string; below: boolean; names?: Record<string, string> };
+export type CatalogInfo = { level: Level; rank: number; chart?: string; below: boolean; names?: Record<string, string>; values?: Values };
 
 /** What the catalog says about a property; `rank` is its place in the list (unknown properties last). */
 export function catalogOf(property: string, catalog: CatalogEntry[] = CATALOG): CatalogInfo {
   const rank = catalog.findIndex(e => e.match.test(property));
   if (rank < 0) return { level: "more", rank: catalog.length, below: false };
   const entry = catalog[rank];
-  return { level: entry.level, rank, chart: entry.chart, below: !!entry.below, names: entry.names };
+  return { level: entry.level, rank, chart: entry.chart, below: !!entry.below, names: entry.names, values: entry.values };
 }
 
 /** A catalog as fetched (charts.json): `match` is a property name or a regular expression for whole names. */
 export type RemoteCatalog = {
-  properties: { match: string; level: Level; chart?: string; below?: boolean; names?: Record<string, string> }[];
+  properties: { match: string; level: Level; chart?: string; below?: boolean; names?: Record<string, string>; values?: Values }[];
   charts?: Record<string, Record<string, string>>;
 };
 
@@ -82,7 +87,7 @@ export function mergeCatalogs(remotes: (RemoteCatalog | undefined)[], builtIn: C
   for (const remote of remotes) {
     for (const p of remote?.properties ?? []) {
       try {
-        entries.push({ match: new RegExp(`^(?:${p.match})$`), level: p.level, chart: p.chart, below: p.below, names: p.names });
+        entries.push({ match: new RegExp(`^(?:${p.match})$`), level: p.level, chart: p.chart, below: p.below, names: p.names, values: p.values });
       } catch {
         // An invalid pattern in a firmware repository must not break the charts.
       }

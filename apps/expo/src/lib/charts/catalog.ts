@@ -62,6 +62,12 @@ export const CATALOG: CatalogEntry[] = [
   { match: /^onboarded__p$/, level: "diagnostic" },
 ];
 
+/** How people read a value of a category (case does not matter); undefined when charts.json does not say. */
+export function valueText(values: Values | undefined, value: string, locale: string): string | undefined {
+  const names = Object.entries(values ?? {}).find(([v]) => v.toLowerCase() === value.toLowerCase())?.[1];
+  return names?.[locale] ?? names?.["en-US"];
+}
+
 export type CatalogInfo = { level: Level; rank: number; chart?: string; below: boolean; names?: Record<string, string>; values?: Values };
 
 /** What the catalog says about a property; `rank` is its place in the list (unknown properties last). */

@@ -50,6 +50,8 @@ export default function MeasurementsScreen() {
       // What a device measures: right after pairing the list was still almost empty, and without it there is no chart.
       queryClient.refetchQueries(["properties"], { type: "active" }),
       queryClient.refetchQueries(["measurementsSchema"], { type: "active" }),
+      // The names and the meaning of categories, as the firmware defines them (charts.json).
+      queryClient.refetchQueries(["remoteCharts"], { type: "active" }),
     ])
   );
   const isFetchingAny =

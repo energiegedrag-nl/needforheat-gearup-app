@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { Settings } from "luxon";
 
 import { chooseBucket, completeMeter, endsInGap, fitsQuarters, linePoints, meterBars, splitAtGaps, timelineBands, typicalInterval } from "./buckets";
-import { catalogOf, chartTitles, mergeCatalogs } from "./catalog";
+import { catalogOf, chartTitles, mergeCatalogs, valueText } from "./catalog";
 import { chartFor, groupAcrossSources, groupProperties, isCharted } from "./kinds";
 import { serverAggregate, toReadings } from "./readings";
 import { layoutChart, ChartInput } from "./layout";
@@ -56,6 +56,14 @@ describe("chart kind from the property name", () => {
     expect(group.members[0].values).toEqual(values);
     // Without charts.json it is still a timeline, with the values as the firmware sends them.
     expect(groupProperties(["bbase_cells_type__cat"])[0].kind).toBe("timeline");
+  });
+
+  it("reads a value of a category as charts.json says, also without regard to case", () => {
+    const values = { "1": { "nl-NL": "Oplaadbaar (NiMH)", "en-US": "Rechargeable (NiMH)" }, alkaline: { "en-US": "Alkaline" } };
+    expect(valueText(values, "1", "nl-NL")).toBe("Oplaadbaar (NiMH)");
+    expect(valueText(values, "Alkaline", "nl-NL")).toBe("Alkaline");
+    expect(valueText(values, "2", "nl-NL")).toBeUndefined();
+    expect(valueText(undefined, "1", "nl-NL")).toBeUndefined();
   });
 
   it("draws an older category uploaded as a code as a timeline when charts.json gives its values", () => {

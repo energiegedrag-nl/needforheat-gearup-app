@@ -2,8 +2,8 @@ import { MANUAL_URL } from "@env";
 import { useQueries } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
-import { fetchRemoteCharts } from "@/api/charts";
 import { fetchDeviceProperties } from "@/api/device";
+import { remoteChartsQuery } from "@/hooks/charts/useRemoteCharts";
 import usePropertyLabels from "@/hooks/propertylabels/usePropertyLabels";
 import { catalogOf, chartTitles, mergeCatalogs } from "@/lib/charts/catalog";
 import { ChartGroup, groupAcrossSources, groupProperties } from "@/lib/charts/kinds";
@@ -39,7 +39,7 @@ export default function useChartSources(devices: Device[] | undefined, selected:
     queries: shown.map(d => ({ queryKey: ["properties", d.name], queryFn: () => fetchDeviceProperties(d.name) })),
   });
   const chartQueries = useQueries({
-    queries: types.map(type => ({ queryKey: ["remoteCharts", type], queryFn: () => fetchRemoteCharts(type), staleTime: ONE_DAY__ms, retry: false })),
+    queries: types.map(type => remoteChartsQuery(type)),
   });
   const nameQueries = useQueries({
     queries: compare ? types.map(type => ({ queryKey: ["typeName", type], queryFn: () => fetchTypeName(type), staleTime: ONE_DAY__ms, retry: false })) : [],

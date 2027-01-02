@@ -7,6 +7,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, View } from "react-nativ
 import RefreshStatus from "@/components/common/RefreshStatus";
 import RoomPicker from "@/components/common/RoomPicker";
 import Box from "@/components/elements/Box";
+import useRemoteCharts from "@/hooks/charts/useRemoteCharts";
 import useDeviceBattery from "@/hooks/device/useDeviceBattery";
 import useDeviceIntervals from "@/hooks/device/useDeviceIntervals";
 import useDevices from "@/hooks/device/useDevices";
@@ -18,6 +19,7 @@ import useBatteryText from "@/hooks/useBatteryText";
 import useIntervalText from "@/hooks/useIntervalText";
 import useNow from "@/hooks/useNow";
 import usePullToRefresh, { showsFetching } from "@/hooks/usePullToRefresh";
+import { catalogOf, mergeCatalogs, valueText } from "@/lib/charts/catalog";
 import {
   deviceSchedule,
   formatInterval,
@@ -54,7 +56,8 @@ export default function UploadedDataScreen({ navigation, route }: UploadedDataSc
   // The latest upload as the server has it now (asked for every minute while this screen is open; a new upload also
   // fetches the measurements again, see hooks/device/useDevices), else as it was when the screen was opened.
   const devicesQuery = useDevices({ live: isDevice });
-  const latestUpload = devicesQuery.data?.find(d => d.name === name)?.latest_upload ?? route.params.latestUpload;
+  const device = isDevice ? devicesQuery.data?.find(d => d.name === name) : undefined;
+  const latestUpload = device?.latest_upload ?? route.params.latestUpload;
   // "Next upload at" and "late" move on with the clock.
   useNow();
   const [options] = useState(() =>
@@ -69,6 +72,9 @@ export default function UploadedDataScreen({ navigation, route }: UploadedDataSc
   const style = useStyles();
   const locale = resolvedLanguage === "nl-NL" ? "nl-NL" : "en-US";
   const { data: labels } = usePropertyLabels(locale);
+  // Names and the meaning of categories as the firmware defines them, the same as in the charts.
+  const chartsQuery = useRemoteCharts(device?.type);
+  const catalog = useMemo(() => mergeCatalogs([chartsQuery.data]), [chartsQuery.data]);
   const words = {
     yes: t("screens.home_stack.uploaded_screen.yes") as string,
     no: t("screens.home_stack.uploaded_screen.no") as string,
@@ -93,7 +99,12 @@ export default function UploadedDataScreen({ navigation, route }: UploadedDataSc
   const { refreshing, onRefresh } = usePullToRefresh(() =>
     Promise.all(
       isDevice
-        ? [devicesQuery.refetch(), measurementsQuery.refetch(), batteryQuery.refetch()]
+        ? [
+            devicesQuery.refetch(),
+            measurementsQuery.refetch(),
+            batteryQuery.refetch(),
+            ...(device?.type ? [chartsQuery.refetch()] : []),
+          ]
         : [energyQuery.refetch(), measurementsQuery.refetch()]
     )
   );
@@ -164,13 +175,15 @@ export default function UploadedDataScreen({ navigation, route }: UploadedDataSc
         ) : (
           rows.map(m => {
             const { name: propertyName, suffix } = splitPropertyName(m.property.name);
+            const { names, values } = catalogOf(m.property.name, catalog);
             return (
               <View key={m.property.name} style={style.row} testID="uploaded-property">
                 <Text style={style.name}>
                   {labels?.[m.property.name] ??
+                    names?.[locale] ??
                     (FALLBACK_LABELS[m.property.name] ? t(FALLBACK_LABELS[m.property.name]) : propertyName)}
                 </Text>
-                <Text style={style.value}>{formatValue(m.value, suffix, locale, words)}</Text>
+                <Text style={style.value}>{valueText(values, m.value, locale) ?? formatValue(m.value, suffix, locale, words)}</Text>
               </View>
             );
           })

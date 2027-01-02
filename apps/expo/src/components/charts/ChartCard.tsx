@@ -9,7 +9,7 @@ import useChartSeries from "@/hooks/charts/useChartSeries";
 import useTranslation from "@/hooks/translation/useTranslation";
 import { meterTotal, Reading } from "@/lib/charts/buckets";
 import { ChartGroup, PropertyChart, groupOf, tariffOf } from "@/lib/charts/kinds";
-import { ChartModel } from "@/lib/charts/layout";
+import { ChartModel, State } from "@/lib/charts/layout";
 import { Period } from "@/lib/charts/periods";
 import { chartTheme } from "@/lib/charts/theme";
 import { formatNumber, formatValue, splitPropertyName } from "@/lib/units/units";
@@ -49,6 +49,7 @@ export default function ChartCard({ source, group, propertiesOf, period, zone, n
   const locale = resolvedLanguage ?? "nl";
   const [bucket, setBucket] = useState<string>();
   const [quarters, setQuarters] = useState(false);
+  const [statesInView, setStatesInView] = useState<State[]>([]);
 
   const propertyName = useCallback(
     (property: string) =>
@@ -86,6 +87,20 @@ export default function ChartCard({ source, group, propertiesOf, period, zone, n
       defaultValue: [...propertiesInGroup].map(propertyName).join(" · "),
     });
 
+  // The texts of a timeline: what the catalog says a code means, yes and no for a boolean; any other value (a
+  // `__cat` label, text) is shown as it is.
+  const { property: firstProperty, values } = group.members[0];
+  const isBool = splitPropertyName(firstProperty).suffix === "bool";
+  const states = useMemo(() => {
+    if (values) {
+      const language = locale.startsWith("nl") ? "nl-NL" : "en-US";
+      return Object.fromEntries(Object.entries(values).map(([v, names]) => [v.toLowerCase(), names[language] ?? names["en-US"] ?? v]));
+    }
+    const [yes, no] = [String(t("common.yes")), String(t("common.no"))];
+    return isBool ? { true: yes, false: no, "1": yes, "0": no } : undefined;
+  }, [values, isBool, locale, t]);
+  const stateOrder = useMemo(() => (values ? Object.keys(values) : undefined), [values]);
+
   const previousWord = String(t("screens.measurements.chart.previous_period"));
   const { series: fetched, isLoading, isError } = useChartSeries(
     source,
@@ -100,6 +115,7 @@ export default function ChartCard({ source, group, propertiesOf, period, zone, n
   const onModel = useCallback((model: ChartModel) => {
     setBucket(model.empty ? undefined : model.bucket);
     setQuarters(!model.empty && !!model.quarters);
+    setStatesInView(model.states ?? []);
   }, []);
 
   // Tap a name in the legend to hide or show its series, as in Home Assistant; at least one stays.
@@ -135,7 +151,7 @@ export default function ChartCard({ source, group, propertiesOf, period, zone, n
       headline =
         typeof last.value === "number"
           ? `${formatNumber(last.value, decimalsFor(last.value), locale)}${group.unit ? ` ${group.unit}` : ""}`
-          : formatValue(String(last.value), splitPropertyName(member.property).suffix, locale, { yes: t("common.yes"), no: t("common.no") });
+          : states?.[String(last.value).toLowerCase()] ?? formatValue(String(last.value), splitPropertyName(member.property).suffix, locale, { yes: t("common.yes"), no: t("common.no") });
       headlineNote = DateTime.fromMillis(last.time, { zone }).setLocale(locale).toFormat("ccc HH:mm");
     }
   }
@@ -188,10 +204,23 @@ export default function ChartCard({ source, group, propertiesOf, period, zone, n
           period={period}
           zone={zone}
           height={height}
+          states={states}
+          stateOrder={stateOrder}
           onModel={onModel}
         />
       )}
-      {current.length > 1 || current.length < series.length ? (
+      {group.kind === "timeline" && statesInView.length ? (
+        // What the colours mean. The names of the devices or properties stand beside their bands.
+        <View style={styles.legend}>
+          {statesInView.map(s => (
+            <View key={s.value} style={styles.legendItem}>
+              <View style={[styles.dot, { backgroundColor: s.color }]} />
+              <Text style={styles.legendText}>{s.label}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {group.kind !== "timeline" && (current.length > 1 || current.length < series.length) ? (
         <View style={styles.legend}>
           {series.map((s, i) => {
             // The previous period has one entry for all its series (below), not one each.

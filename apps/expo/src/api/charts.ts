@@ -58,6 +58,7 @@ export const remoteChartsSchema = z.object({
         chart: z.string().optional(),
         below: z.boolean().optional(),
         names: namesSchema.optional(),
+        values: z.record(namesSchema).optional(),
       })
     )
     .default([]),

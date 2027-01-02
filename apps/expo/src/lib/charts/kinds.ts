@@ -8,10 +8,11 @@
  *   min–max band when there are many points, as in HA's statistics graph;
  * - a cumulative reading (a meter, `_cum` in the name, HA's `total_increasing`) is shown as bars of the change
  *   per hour, day or month, as in HA's energy dashboard; tariffs (`_lo`, `_hi`) are stacked in one bar;
- * - a state (yes/no, a category or text) is a timeline of coloured bands, as in HA's history panel.
+ * - a state (yes/no, a category or text) is a timeline of coloured bands, as in HA's history panel. The
+ *   texts of a category come from charts.json, also for an older one uploaded as a code (1, 2).
  */
 import { parseUnit, splitPropertyName } from "../units/units";
-import { CATALOG, CatalogEntry, LEVELS, Level, catalogOf } from "./catalog";
+import { CATALOG, CatalogEntry, LEVELS, Level, Values, catalogOf } from "./catalog";
 
 export type ChartKind = "line" | "bars" | "timeline";
 
@@ -31,6 +32,8 @@ export type PropertyChart = {
   bounds?: [number | undefined, number | undefined];
   /** A meter drawn below the zero line (see catalog.ts). */
   below?: boolean;
+  /** How people read the values of a category (see catalog.ts). */
+  values?: Values;
   /** In a chart that compares devices: the device this member comes from, and how to call it. */
   source?: string;
   sourceLabel?: string;
@@ -114,7 +117,11 @@ export function groupProperties(properties: string[], catalog: CatalogEntry[] = 
   const infos = new Map(properties.map(p => [p, catalogOf(p, catalog)]));
   for (const property of properties.filter(isCharted)) {
     const info = infos.get(property)!;
-    const chart = { ...chartFor(property), below: info.below };
+    const chart: PropertyChart = {
+      ...chartFor(property),
+      below: info.below,
+      ...(info.values && { kind: "timeline", unit: "", factor: 1, step: false, bounds: undefined, values: info.values }),
+    };
     const key =
       info.chart ??
       (chart.kind === "bars"

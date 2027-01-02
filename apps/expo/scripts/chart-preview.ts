@@ -11,7 +11,8 @@ import { DateTime } from "luxon";
 
 import brand from "../brand.json";
 import { meterTotal, Reading as BucketReading } from "../src/lib/charts/buckets";
-import { chartFor } from "../src/lib/charts/kinds";
+import { RemoteCatalog, mergeCatalogs } from "../src/lib/charts/catalog";
+import { chartFor, groupProperties } from "../src/lib/charts/kinds";
 import { ChartInput, ChartTheme, Prim, layoutChart } from "../src/lib/charts/layout";
 import { CALENDAR_UNITS, Period, ROLLING_UNITS, isRolling, periodAt, periodLabel, shiftPeriod } from "../src/lib/charts/periods";
 import { formatNumber } from "../src/lib/units/units";
@@ -72,6 +73,17 @@ const meterHi = meter(year.start - 2 * H, uploadedUntil, hi);
 const gas = meter(year.start - 2 * H, uploadedUntil, h => (h >= 6 && h < 23 ? 0.18 : 0.05), H);
 
 const scenarios: Scenario[] = [
+  {
+    title: "Soort AAA-cellen BatteryBASE",
+    property: "bbase_cells_type__cat",
+    series: [
+      {
+        label: "Soort AAA-cellen",
+        readings: every(H, week.start, NOW, () => 0).map(r => ({ time: r.time, value: r.time < week.start + 60 * H ? "NiMH" : "alkaline" })),
+      },
+    ],
+    period: week,
+  },
   { title: "Temperatuur – 24 u (standaard)", property: "temp_in__degC", period: day, series: [{ label: "Temperatuur", readings: tempReadings }] },
   { title: "Temperatuur – 24 u, vinger op de lijn", property: "temp_in__degC", period: day, selected: NOW - 9 * H, series: [{ label: "Temperatuur", readings: tempReadings }] },
   { title: "Temperatuur – week (uurgemiddelde, min–max)", property: "temp_in__degC", period: week, series: [{ label: "Temperatuur", readings: tempReadings }] },
@@ -129,8 +141,20 @@ function svg(prims: Prim[], plot: { x: number; y: number; w: number; h: number }
   return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs><clipPath id="${id}"><rect x="${plot.x}" y="${plot.y}" width="${plot.w}" height="${plot.h}"/></clipPath></defs><g clip-path="url(#${id})">${clipped.join("")}</g>${out.join("")}</svg>`;
 }
 
+/** As in docs/manuals/charts.json of the living room module. */
+const CHARTS_JSON: RemoteCatalog = {
+  properties: [
+    {
+      match: "bbase_cells_type__cat",
+      level: "diagnostic",
+      values: { NiMH: { "nl-NL": "Oplaadbaar (NiMH)" }, alkaline: { "nl-NL": "Alkaline" } },
+    },
+  ],
+};
+
 function card(s: Scenario, mode: "light" | "dark", theme: ChartTheme, n: number) {
-  const chart = chartFor(s.property);
+  const chart = groupProperties([s.property], mergeCatalogs([CHARTS_JSON]))[0].members[0];
+  const values = chart.values && Object.fromEntries(Object.entries(chart.values).map(([v, names]) => [v.toLowerCase(), names["nl-NL"]]));
   const height = chart.kind === "timeline" ? 30 * s.series.length + 34 : 220;
   const input: ChartInput = {
     kind: chart.kind,
@@ -147,12 +171,14 @@ function card(s: Scenario, mode: "light" | "dark", theme: ChartTheme, n: number)
     theme,
     selected: s.selected,
     formatNumber: (v, d) => formatNumber(v, d, "nl"),
-    words: { pending: "nog niet ontvangen", total: "Totaal", noData: "Geen gegevens", states: { true: "aan", false: "uit" } },
+    words: { pending: "nog niet ontvangen", total: "Totaal", noData: "Geen gegevens", states: values ?? { true: "aan", false: "uit" } },
+    stateOrder: chart.values && Object.keys(chart.values),
   };
   const model = layoutChart(input);
   const colors = brand[mode];
-  const legend =
-    s.series.length > 1
+  const legend = model.states
+    ? `<div class="legend">${model.states.map(x => `<span><i style="background:${x.color}"></i>${x.label}</span>`).join("")}</div>`
+    : s.series.length > 1
       ? `<div class="legend">${s.series.map((x, i) => `<span><i style="background:${theme.series[i]}"></i>${x.label}</span>`).join("")}</div>`
       : "";
   const units = ["24h", "day", "week", "month", "year"].map(u => `<b class="${u === s.period.unit ? "on" : ""}">${{ "24h": "24 u", day: "Dag", week: "Week", month: "Maand", year: "Jaar" }[u]}</b>`).join("");

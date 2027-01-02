@@ -1,3 +1,10 @@
+# [4.14.0](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.13.1...v4.14.0) (2027-01-02)
+
+
+### Features
+
+* **charts:** show categories as coloured bars with a legend ([701f1a2](https://github.com/energiegedrag-nl/needforheat-gearup-app/commit/701f1a20d1db202f7b2b4a384b6e0fd56e076382))
+
 ## [4.13.1](https://github.com/energiegedrag-nl/needforheat-gearup-app/compare/v4.13.0...v4.13.1) (2026-12-31)
 
 
